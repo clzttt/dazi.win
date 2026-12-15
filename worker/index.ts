@@ -140,7 +140,12 @@ export default {
       });
     }
     if (!type.startsWith("text/html")) {
-      return withHeaders(response, SECURITY_HEADERS);
+      // robots.txt, llms.txt, sitemap.xml: utf-8, for the Chinese in them
+      const charset: Record<string, string> =
+        /^(text\/plain|application\/xml)$/.test(type)
+          ? { "Content-Type": `${type}; charset=utf-8` }
+          : {};
+      return withHeaders(response, { ...charset, ...SECURITY_HEADERS });
     }
 
     const pathname = url.pathname;

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
+    <meta charset="UTF-8" />
     <link
       rel="preload"
       href="/webfonts/RobotoMono-Regular.woff2"
@@ -21,16 +22,53 @@
         if (e.key == "Escape") e.preventDefault();
       });
     </script>
-    <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>打字赢 | 极简、可定制的在线打字测试</title>
+    <title>在线打字速度测试 - 英文/中文/拼音打字练习 | 打字赢</title>
+    <!-- #prerender is the page for crawlers that run no JavaScript; the app
+    removes it when it boots. #splash shows while the scripts load, so a
+    slow connection sees more than an empty page -->
+    <style>
+      html.js #prerender,
+      html:not(.js) #splash {
+        display: none;
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        background: var(--bg-color);
+        color: var(--sub-color);
+        font:
+          600 1.6rem/1 "Lexend Deca",
+          "PingFang SC",
+          "Hiragino Sans GB",
+          "Microsoft YaHei",
+          sans-serif;
+        letter-spacing: 0.04em;
+        pointer-events: none;
+      }
+      #splash .mark {
+        width: 1.75rem;
+        height: 1.75rem;
+        background: var(--main-color);
+        -webkit-mask: url(/images/logo-mark.svg) center / contain no-repeat;
+        mask: url(/images/logo-mark.svg) center / contain no-repeat;
+      }
+    </style>
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
     <!-- fallback theme colors -->
     <style>
       :root {
         --bg-color: #242933;
         --main-color: #88c0d0;
         --caret-color: #88c0d0;
-        --sub-color: #929aaa;
+        --sub-color: #979fae;
         --sub-alt-color: #2e3440;
         --text-color: #d8dee9;
         --error-color: #bf616a;
@@ -74,28 +112,12 @@
       name="msapplication-config"
       content="/images/favicon/browserconfig.xml"
     />
-    <meta name="name" content="打字赢 | 极简、可定制的在线打字测试" />
-    <meta name="image" content="https://dazi.win/images/social.png" />
+    <!-- title, description, canonical, Open Graph and JSON-LD: per page, from
+    content/*.md (vite-plugins/seo.ts) -->
     <meta
       name="description"
-      content="极简设计、高度可定制的在线打字测试。多种测试模式，实时显示速度（WPM）与准确率，帮你稳步提升打字速度。"
+      content="打字赢是免费、无广告的在线打字速度测试：打开即测，实时显示 WPM、字/分和准确率。"
     />
-    <meta
-      name="keywords"
-      content="打字测试, 打字练习, 打字速度, 在线打字, 英文打字, typing test, wpm"
-    />
-    <meta name="author" content="打字赢" />
-    <meta property="og:title" content="打字赢 | 极简、可定制的在线打字测试" />
-    <meta property="og:url" content="https://dazi.win/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://dazi.win/images/social.png" />
-    <meta
-      property="og:description"
-      content="极简设计、高度可定制的在线打字测试。多种测试模式，实时显示速度（WPM）与准确率，帮你稳步提升打字速度。"
-    />
-    <meta name="twitter:title" content="打字赢 | 极简、可定制的在线打字测试" />
-    <meta name="twitter:image" content="https://dazi.win/images/social.png" />
-    <meta name="twitter:card" content="summary_large_image" />
     <meta name="darkreader-lock" />
     <meta http-equiv="Cache-Control" content="no-store" />
     <style>
@@ -120,6 +142,10 @@
   </head>
 
   <body class="loading">
+    <div id="splash" aria-hidden="true" data-nosnippet>
+      <div class="mark"></div>
+      <span>打字赢</span>
+    </div>
     <!-- shown without js or css, so it can't be rendered by solid -->
     <load src="html/warnings.html" />
     <!-- renders the app after the markup above -->

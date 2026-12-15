@@ -5,11 +5,13 @@ import { defineConfig, UserWorkspaceConfig } from "vitest/config";
 import { workspacePackagesAlias } from "./vite-plugins/workspace-packages";
 import { languageHashes } from "./vite-plugins/language-hashes";
 import { envConfig } from "./vite-plugins/env-config";
+import { seo } from "./vite-plugins/seo";
 import solidPlugin from "vite-plugin-solid";
 
 const plugins = [
   languageHashes({ skip: true }),
   envConfig({ isDevelopment: true, clientVersion: "TESTING", env: {} }),
+  seo(),
   solidPlugin({ hot: false }),
 ];
 

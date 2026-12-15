@@ -1455,7 +1455,8 @@ export const themes: Record<ThemeName, Theme> = {
     bg: "#242933",
     caret: "#eceff4",
     main: "#88c0d0",
-    sub: "#929aaa",
+    // upstream #929aaa: 4.4:1 on subAlt, short of WCAG AA (4.5:1)
+    sub: "#979fae",
     subAlt: "#2e3440",
     text: "#d8dee9",
     error: "#bf616a",

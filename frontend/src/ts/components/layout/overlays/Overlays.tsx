@@ -23,6 +23,7 @@ export function Overlays(): JSXElement {
       <button
         type="button"
         id="commandLineMobileButton"
+        aria-label="打开命令行"
         class={cn(
           "fixed bottom-8 left-8 z-99 hidden h-12 w-12 rounded-full bg-main text-center leading-12 text-bg",
           {

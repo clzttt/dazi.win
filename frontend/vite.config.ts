@@ -21,6 +21,7 @@ import { minifyJson } from "./vite-plugins/minify-json";
 import { versionFile } from "./vite-plugins/version-file";
 import { oxlintChecker } from "./vite-plugins/oxlint-checker";
 import { injectPreload } from "./vite-plugins/inject-preload";
+import { seo } from "./vite-plugins/seo";
 import Inspect from "vite-plugin-inspect";
 import { ViteMinifyPlugin } from "vite-plugin-minify";
 import { VitePWA } from "vite-plugin-pwa";
@@ -101,6 +102,7 @@ function getPlugins({
 
   const plugins: PluginOption[] = [
     envConfig({ isDevelopment, clientVersion, env }),
+    seo(),
     languageHashes({ skip: isDevelopment }),
     injectHTML() as PluginOption,
     tailwindcss(),
@@ -130,8 +132,13 @@ function getPlugins({
       injectRegister: null,
       registerType: "autoUpdate",
       manifest: {
+        id: "/",
         short_name: "打字赢",
         name: "打字赢 - 在线打字测试",
+        description:
+          "免费、无广告的在线打字速度测试：实时显示 WPM、字/分和准确率，支持英文、中文和拼音。",
+        lang: "zh-CN",
+        categories: ["education", "utilities"],
         start_url: "/",
         icons: [
           {
@@ -372,7 +379,9 @@ export default defineConfig(({ mode }): UserConfig => {
 
   return {
     plugins: getPlugins({ isDevelopment, useSentry: useSentry, env }),
-    build: getBuildOptions({ enableSourceMaps: useSentry }),
+    // public source maps: the source is open (GPL) anyway, and Lighthouse
+    // flags large scripts without them
+    build: getBuildOptions({ enableSourceMaps: true }),
     css: getCssOptions({ isDevelopment }),
     server: {
       open: env["SERVER_OPEN"] !== "false",

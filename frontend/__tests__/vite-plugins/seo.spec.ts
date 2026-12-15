@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { __testing } from "../../vite-plugins/seo";
+
+const {
+  loadPages,
+  renderAppPage,
+  renderGuidePage,
+  renderMarkdownCopy,
+  renderSitemap,
+  renderLlmsTxt,
+  jsonLd,
+} = __testing;
+
+const pages = loadPages();
+type Page = ReturnType<typeof loadPages>[number];
+
+const page = (path: string): Page => {
+  const found = pages.find((it) => it.path === path);
+  if (found === undefined) throw new Error(`no page ${path}`);
+  return found;
+};
+
+const SHELL =
+  '<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">' +
+  "<title>old</title>" +
+  '<meta name="description" content="old">' +
+  '<meta property="og:title" content="old">' +
+  '<meta name="twitter:card" content="old">' +
+  '<link rel="stylesheet" href="/css/a.css"></head>' +
+  '<body class="loading"><script type="module" src="/js/a.js"></script></body></html>';
+
+const count = (text: string, search: RegExp): number =>
+  text.match(search)?.length ?? 0;
+
+describe("seo content", () => {
+  it("has the home page first and unique paths", () => {
+    expect(pages[0]?.path).toBe("/");
+    expect(new Set(pages.map((it) => it.path)).size).toBe(pages.length);
+  });
+
+  it.each(pages.map((it) => [it.path, it] as const))(
+    "%s has a usable title and description",
+    (_path, it) => {
+      // what Baidu and Google show without cutting it off (CJK)
+      expect(it.title.length).toBeLessThanOrEqual(40);
+      expect(it.description.length).toBeGreaterThanOrEqual(40);
+      expect(it.description.length).toBeLessThanOrEqual(100);
+      expect(it.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(count(it.markdown, /^# /gm)).toBe(1);
+    },
+  );
+
+  it("reads FAQ sections", () => {
+    const faq = page("/guide/wpm").faq;
+    expect(faq.length).toBeGreaterThan(2);
+    expect(faq[0]?.question).toBe("WPM 和 KPM 有什么区别？");
+    // links and emphasis become plain text
+    expect(faq.at(-1)?.answer).toContain("打字速度标准");
+    expect(faq.at(-1)?.answer).not.toContain("](");
+  });
+});
+
+describe("renderAppPage", () => {
+  const html = renderAppPage(SHELL, page("/about"), pages);
+
+  it("replaces the template's head tags with the page's", () => {
+    expect(count(html, /<title>/g)).toBe(1);
+    expect(html).toContain(`<title>${page("/about").title}</title>`);
+    expect(count(html, /name="description"/g)).toBe(1);
+    expect(count(html, /property="og:title"/g)).toBe(1);
+    expect(html).not.toContain('content="old"');
+    expect(html).toContain(
+      '<link rel="canonical" href="https://dazi.win/about">',
+    );
+    expect(html).toContain('href="https://dazi.win/about.md"');
+  });
+
+  it("prerenders the content right after <body>", () => {
+    expect(html).toMatch(/<body class="loading"><div id="prerender">/);
+    expect(count(html, /<h1>/g)).toBe(1);
+    expect(html).toContain('<script type="module" src="/js/a.js">');
+  });
+
+  it("keeps noindex pages out of search", () => {
+    expect(renderAppPage(SHELL, page("/history"), pages)).toContain(
+      '<meta name="robots" content="noindex,follow">',
+    );
+  });
+});
+
+describe("jsonLd", () => {
+  it("describes the site on the home page", () => {
+    const data = JSON.parse(jsonLd(page("/"), pages)) as {
+      "@graph": { "@type": string }[];
+    };
+    const types = data["@graph"].map((it) => it["@type"]);
+    expect(types).toEqual(
+      expect.arrayContaining([
+        "WebPage",
+        "WebSite",
+        "WebApplication",
+        "Organization",
+        "FAQPage",
+      ]),
+    );
+  });
+
+  it("marks guides as articles with a breadcrumb", () => {
+    const text = jsonLd(page("/guide/wpm"), pages);
+    expect(text).toContain('"@type":"Article"');
+    expect(text).toContain('"@type":"BreadcrumbList"');
+    expect(text).not.toContain("<");
+  });
+});
+
+describe("renderGuidePage", () => {
+  it("is a standalone page with a breadcrumb and one h1", () => {
+    const html = renderGuidePage(page("/guide/wpm"), pages, "/css/s.css");
+    expect(html.startsWith("<!doctype html>")).toBe(true);
+    expect(html).toContain('<link rel="stylesheet" href="/css/s.css">');
+    expect(html).toContain('aria-label="当前位置"');
+    expect(count(html, /<h1>/g)).toBe(1);
+    expect(html).toContain('<a href="/guide/typing-speed">');
+    expect(html).not.toContain('<a href="/guide/wpm">');
+  });
+});
+
+describe("text outputs", () => {
+  it("makes Markdown copies with absolute links", () => {
+    const markdown = renderMarkdownCopy(page("/"));
+    expect(markdown).toContain("url: https://dazi.win/\n");
+    expect(markdown).toContain("](https://dazi.win/guide/wpm)");
+    expect(markdown).not.toContain("](/");
+  });
+
+  it("lists indexable pages in the sitemap", () => {
+    const sitemap = renderSitemap(pages);
+    expect(sitemap).toContain("<loc>https://dazi.win/</loc>");
+    expect(sitemap).toContain("<loc>https://dazi.win/guide/wpm</loc>");
+    expect(sitemap).toContain("<loc>https://dazi.win/privacy-policy</loc>");
+    expect(sitemap).not.toContain("/history");
+  });
+
+  it("writes llms.txt in the llmstxt.org shape", () => {
+    const text = renderLlmsTxt(pages);
+    expect(text.startsWith("# 打字赢（dazi.win）\n\n> ")).toBe(true);
+    expect(text).toContain("(https://dazi.win/guide/wpm.md)");
+    expect(text).not.toContain("history");
+  });
+});

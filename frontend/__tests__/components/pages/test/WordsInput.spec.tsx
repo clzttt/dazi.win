@@ -49,13 +49,21 @@ describe("WordsInput", () => {
     expect(onKeyDown).toHaveBeenCalledTimes(1);
   });
 
-  it("blocks pasting", () => {
+  it("blocks pasting in beforeinput, not on the paste event", () => {
     const input = renderInput();
+    // blocking the paste event makes Lighthouse flag a paste-preventing input
     const paste = new Event("paste", { cancelable: true });
-
     input.dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(false);
 
-    expect(paste.defaultPrevented).toBe(true);
+    const insert = new InputEvent("beforeinput", {
+      inputType: "insertFromPaste",
+      data: "pasted",
+      cancelable: true,
+    });
+    input.dispatchEvent(insert);
+
+    expect(insert.defaultPrevented).toBe(true);
   });
 
   it("follows the words input position", () => {

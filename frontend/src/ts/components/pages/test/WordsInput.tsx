@@ -80,6 +80,7 @@ export function WordsInput(): JSXElement {
   return (
     <textarea
       id="wordsInput"
+      aria-label="打字测试输入框"
       ref={(el) => (inputRef = el)}
       class={cn(
         "full-width pointer-events-none absolute -z-1 mx-auto my-0 block h-[1em] w-0 cursor-default resize-none overflow-hidden rounded-none border-none p-0 caret-transparent opacity-0 contain-strict outline-none",
@@ -134,7 +135,9 @@ export function WordsInput(): JSXElement {
       on:beforeinput={onBeforeInput}
       on:input={onInput}
       on:copy={preventDefault}
-      on:paste={preventDefault}
+      // paste is blocked in onBeforeInput (insertFromPaste is not a supported
+      // input type); blocking the paste event too makes Lighthouse report a
+      // paste-preventing input
       on:select={preventDefault}
       on:selectstart={preventDefault}
       on:selectionchange={onSelectionChange}

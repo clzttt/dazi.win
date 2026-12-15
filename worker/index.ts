@@ -1,0 +1,160 @@
+/**
+ * Runs in front of the static build (wrangler.jsonc: `run_worker_first`
+ * sends it page requests only; scripts, styles, fonts and word lists are
+ * served straight from the assets).
+ *
+ * - one host: www.dazi.win redirects to dazi.win (301)
+ * - real 404s: unknown paths get 404.html with a 404 status, not the app
+ * - Markdown for agents: a page requested with `Accept: text/markdown` is
+ *   answered with its Markdown copy (`/about` -> `/about.md`, built by
+ *   frontend/vite-plugins/seo.ts)
+ * - headers: charset, security headers, `X-Robots-Tag` for pages that
+ *   shouldn't be indexed, `Link` to the Markdown copy or the canonical page
+ */
+
+type Env = { ASSETS: { fetch: (request: Request | URL) => Promise<Response> } };
+
+const HOST = "dazi.win";
+const SITE = `https://${HOST}`;
+
+/** Pages that exist but shouldn't be in search results. */
+const NOINDEX = new Set(["/history", "/404"]);
+
+/** What agents may do with the content (contentsignals.org). */
+const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
+const hasExtension = (pathname: string): boolean =>
+  /\.[a-z0-9]+$/i.test(pathname);
+
+const markdownPath = (pathname: string): string =>
+  pathname === "/" ? "/index.md" : `${pathname}.md`;
+
+/** True when the client ranks text/markdown above text/html. */
+function prefersMarkdown(accept: string | null): boolean {
+  if (accept === null || !accept.includes("text/markdown")) return false;
+  const quality = (type: string): number => {
+    for (const part of accept.split(",")) {
+      const [mediaType, ...params] = part.trim().split(";");
+      if (mediaType?.trim() !== type) continue;
+      const q = params.find((it) => it.trim().startsWith("q="));
+      return q === undefined ? 1 : Number(q.trim().slice(2));
+    }
+    return -1;
+  };
+  return quality("text/markdown") >= quality("text/html");
+}
+
+function withHeaders(
+  response: Response,
+  headers: Record<string, string>,
+  status?: number,
+): Response {
+  const result = new Response(response.body, {
+    status: status ?? response.status,
+    statusText: status === undefined ? response.statusText : "",
+    headers: response.headers,
+  });
+  for (const [name, value] of Object.entries(headers)) {
+    result.headers.set(name, value);
+  }
+  return result;
+}
+
+async function notFound(env: Env, url: URL): Promise<Response> {
+  if (hasExtension(url.pathname) && !url.pathname.endsWith(".html")) {
+    return new Response("Not Found", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        ...SECURITY_HEADERS,
+      },
+    });
+  }
+  const page = await env.ASSETS.fetch(new URL("/404", url));
+  return withHeaders(
+    page,
+    {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-cache",
+      ...SECURITY_HEADERS,
+    },
+    404,
+  );
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (url.hostname !== HOST && url.hostname.endsWith(`.${HOST}`)) {
+      return Response.redirect(`${SITE}${url.pathname}${url.search}`, 301);
+    }
+    // one URL per page: /privacy-policy.html -> /privacy-policy (the assets
+    // would answer with a temporary 307)
+    if (url.pathname.endsWith(".html")) {
+      const pathname = url.pathname.replace(/(?:index)?\.html$/, "");
+      return Response.redirect(`${SITE}${pathname || "/"}${url.search}`, 301);
+    }
+    // and /about/ -> /about
+    if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+      const pathname = url.pathname.replace(/\/+$/, "") || "/";
+      return Response.redirect(`${SITE}${pathname}${url.search}`, 301);
+    }
+
+    const isPage = !hasExtension(url.pathname);
+    if (isPage && prefersMarkdown(request.headers.get("Accept"))) {
+      const markdown = await env.ASSETS.fetch(
+        new URL(markdownPath(url.pathname), url),
+      );
+      if (markdown.ok) {
+        return withHeaders(markdown, {
+          "Content-Type": "text/markdown; charset=utf-8",
+          Vary: "Accept",
+          Link: `<${SITE}${url.pathname}>; rel="canonical"`,
+          "Content-Signal": CONTENT_SIGNAL,
+          ...SECURITY_HEADERS,
+        });
+      }
+    }
+
+    const response = await env.ASSETS.fetch(request);
+    if (response.status === 404) return notFound(env, url);
+    if (!response.ok) return response; // redirects, 304s
+
+    const type = response.headers.get("Content-Type") ?? "";
+    if (type.startsWith("text/markdown")) {
+      // a page's Markdown copy: the HTML page is the one to index
+      const pagePath =
+        url.pathname === "/index.md" ? "/" : url.pathname.slice(0, -3);
+      return withHeaders(response, {
+        "Content-Type": "text/markdown; charset=utf-8",
+        Link: `<${SITE}${pagePath}>; rel="canonical"`,
+        "Content-Signal": CONTENT_SIGNAL,
+        ...SECURITY_HEADERS,
+      });
+    }
+    if (!type.startsWith("text/html")) {
+      return withHeaders(response, SECURITY_HEADERS);
+    }
+
+    const pathname = url.pathname;
+    const headers: Record<string, string> = {
+      "Content-Type": "text/html; charset=utf-8",
+      Vary: "Accept",
+      "Content-Signal": CONTENT_SIGNAL,
+      ...SECURITY_HEADERS,
+    };
+    if (NOINDEX.has(pathname)) {
+      headers["X-Robots-Tag"] = "noindex";
+    } else if (isPage) {
+      headers.Link = `<${SITE}${markdownPath(pathname)}>; rel="alternate"; type="text/markdown"`;
+    }
+    return withHeaders(response, headers);
+  },
+};

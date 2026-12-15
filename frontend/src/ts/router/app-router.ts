@@ -13,6 +13,7 @@ import { getRoutePage, getVisiblePage } from "../states/router";
 import { setFocusMode } from "../states/test";
 import type { PageName } from "./routes";
 import { updateTitle } from "../utils/misc";
+import { pageMeta } from "virtual:seo-meta";
 import { capitalizeFirstLetterOfEachWord } from "../utils/strings";
 import { createRouterAuth } from "./create-router-auth";
 import { createAppRouter } from "./create-router";
@@ -63,11 +64,23 @@ createRoot(() =>
 );
 
 function updatePageTitle(page: PageName): void {
-  if (page === "test") {
+  // the head the route's prerendered HTML has (content/*.md), so the page
+  // looks the same to crawlers with and without JavaScript
+  const meta = pageMeta[page === "test" ? "/" : `/${page}`];
+  if (meta !== undefined) {
+    updateTitle(meta.title);
+    setHeadTag('meta[name="description"]', "content", meta.description);
+    setHeadTag('link[rel="canonical"]', "href", meta.canonical);
+  } else if (page === "test") {
     updateTitle();
   } else {
     updateTitle(`${t(capitalizeFirstLetterOfEachWord(page))} | 打字赢`);
   }
+}
+
+/** Sets an attribute of a tag the prerendered head has, if it is there. */
+function setHeadTag(selector: string, attribute: string, value: string): void {
+  document.head.querySelector(selector)?.setAttribute(attribute, value);
 }
 
 function updateOpenGraphUrl(): void {
@@ -77,5 +90,9 @@ function updateOpenGraphUrl(): void {
     tag.setAttribute("property", "og:url");
     document.head.appendChild(tag);
   }
-  tag.setAttribute("content", window.location.href);
+  // like the canonical: no query or hash
+  tag.setAttribute(
+    "content",
+    `${window.location.origin}${window.location.pathname}`,
+  );
 }

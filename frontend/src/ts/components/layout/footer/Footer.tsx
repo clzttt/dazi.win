@@ -3,6 +3,7 @@ import { JSXElement, Show } from "solid-js";
 import { forkFeatures, forkInfo } from "../../../constants/fork";
 import { getIsScreenshotting } from "../../../states/core";
 import { showModal } from "../../../states/modals";
+import { getVisiblePage } from "../../../states/router";
 import { isFocusMode } from "../../../states/test";
 import { cn } from "../../../utils/cn";
 import { isDevEnvironment } from "../../../utils/env";
@@ -17,6 +18,9 @@ export function Footer(): JSXElement {
     <footer
       class={cn("relative text-xs text-sub", {
         "opacity-0": getIsScreenshotting(),
+        // until the first page mounts: a long page would push it down from
+        // the bottom of the screen (a layout shift)
+        invisible: getVisiblePage() === "loading",
       })}
       data-focused={isFocusMode() ? "" : undefined}
       inert={isLoadingShown()}
@@ -49,15 +53,24 @@ export function Footer(): JSXElement {
           />
           <Button
             variant="text"
+            text="打字教程"
+            fa={{
+              icon: "fa-book",
+              fixedWidth: true,
+            }}
+            href="/guide"
+          />
+          <Button
+            variant="text"
             text="terms"
             fa={{
               icon: "fa-file-contract",
               fixedWidth: true,
             }}
-            href="/terms-of-service.html"
+            href="/terms-of-service"
           />
           <Button
-            href="/security-policy.html"
+            href="/security-policy"
             variant="text"
             text="security"
             fa={{
@@ -66,7 +79,7 @@ export function Footer(): JSXElement {
             }}
           />
           <Button
-            href="/privacy-policy.html"
+            href="/privacy-policy"
             variant="text"
             text="privacy"
             fa={{

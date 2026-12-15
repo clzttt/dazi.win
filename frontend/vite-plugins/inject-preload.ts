@@ -6,7 +6,8 @@ export function injectPreload(): Plugin {
   const base = UnpluginInjectPreload({
     files: [
       {
-        outputMatch: /css\/.*\.css$/,
+        // not the stylesheet of the standalone pages (legal, guides)
+        outputMatch: /css\/(?!standalone)[^/]*\.css$/,
         attributes: {
           as: "style",
           type: "text/css",
@@ -15,7 +16,9 @@ export function injectPreload(): Plugin {
         },
       },
       {
-        outputMatch: /.*\.woff2$/,
+        // the solid icons only: brand and regular icons are rare, and on a
+        // slow connection their preloads (80 KB) hold up the app's scripts
+        outputMatch: /fa-solid-900[^/]*\.woff2$/,
         attributes: {
           as: "font",
           type: "font/woff2",

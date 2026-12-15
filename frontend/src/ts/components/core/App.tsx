@@ -3,11 +3,12 @@ import {
   RouterContextProvider,
   RouterProvider as RouteRenderer,
 } from "@tanstack/solid-router";
-import { createEffect, JSXElement } from "solid-js";
+import { createEffect, JSXElement, lazy, onMount, Show } from "solid-js";
 
 import { queryClient } from "../../queries";
 import { router } from "../../router/app-router";
 import { getGlobalOffsetTop, isAppReady } from "../../states/core";
+import { getRoutePage } from "../../states/router";
 import { isFocusMode } from "../../states/test";
 import { cn } from "../../utils/cn";
 import { convertRemToPixels } from "../../utils/numbers";
@@ -28,11 +29,26 @@ import { NoCssDetails } from "./NoCssDetails";
 import { PreventSpaceScroll } from "./PreventSpaceScroll";
 import { Theme } from "./Theme";
 
+// below the first screen, so off the critical path
+const HomeIntro = lazy(async () =>
+  import("../layout/home-intro/HomeIntro").then((m) => ({
+    default: m.HomeIntro,
+  })),
+);
+
 export function App(): JSXElement {
   // on the root, not #app: the focus mode cursor rule then needs no :has(),
   // which is slow to match and invalidate on every style recalc
   createEffect(() => {
     document.documentElement.toggleAttribute("data-focused", isFocusMode());
+  });
+
+  // the copy of the page for crawlers without JavaScript (vite-plugins/seo.ts,
+  // hidden by a style in index.html): the app renders its own
+  onMount(() => document.getElementById("prerender")?.remove());
+  // the static logo shown while the scripts load (index.html)
+  createEffect(() => {
+    if (isAppReady()) document.getElementById("splash")?.remove();
   });
 
   return (
@@ -75,6 +91,10 @@ export function App(): JSXElement {
         <Footer />
         <Advertisement id="ad-footer" visible={"sellout"} />
       </Anime>
+      {/* after #app, which fills the first screen */}
+      <Show when={isAppReady() && getRoutePage() === "test" && !isFocusMode()}>
+        <HomeIntro />
+      </Show>
       <DevTools />
       <NoCssDetails />
     </Providers>

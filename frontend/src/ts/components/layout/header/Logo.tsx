@@ -11,8 +11,7 @@ export function Logo(): JSXElement {
   return (
     <Link
       to="/"
-      class="group/logo flex h-8 w-max shrink-0 items-center gap-2.5 rounded-[0.5rem] px-1 -ml-1"
-      aria-label="打字赢 首页"
+      class="group/logo -ml-1 flex h-8 w-max shrink-0 items-center gap-2.5 rounded-[0.5rem] px-1"
       style={{
         "font-family":
           '"Lexend Deca", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif',
@@ -24,23 +23,24 @@ export function Logo(): JSXElement {
     >
       <div
         aria-hidden="true"
-        class={cn(
-          "aspect-square h-7 w-7 shrink-0 bg-main transition-colors",
-          {
-            "bg-sub": isFocusMode(),
-          },
-        )}
+        class={cn("aspect-square h-7 w-7 shrink-0 bg-main transition-colors", {
+          "bg-sub": isFocusMode(),
+        })}
         style={{
           mask: "url(/images/logo-mark.svg) center / contain no-repeat",
           "-webkit-mask":
             "url(/images/logo-mark.svg) center / contain no-repeat",
         }}
       ></div>
+      {/* the link's name where the text below is hidden; no aria-label, which
+      would hide the visible text from voice control */}
+      <span class="sr-only sm:hidden">打字赢 首页</span>
       <div class="hidden items-baseline gap-2 sm:flex">
-        <h1
+        {/* not the h1: each page has its own (vite-plugins/seo.ts) */}
+        <div
           // chinese can break between any two characters: keep it on one line
           class={cn(
-            "m-0 whitespace-nowrap text-[1.35rem] leading-none font-semibold tracking-[0.04em] text-text transition-colors duration-250",
+            "m-0 text-[1.35rem] leading-none font-semibold tracking-[0.04em] whitespace-nowrap text-text transition-colors duration-250",
             {
               "text-sub": isFocusMode(),
             },
@@ -48,10 +48,10 @@ export function Logo(): JSXElement {
           data-ui-element="logoText"
         >
           打字赢
-        </h1>
+        </div>
         <span
           class={cn(
-            "whitespace-nowrap text-[0.8rem] leading-none font-normal tracking-[0.03em] text-sub/80 transition-colors duration-125 group-focus-visible/logo:text-transparent",
+            "text-[0.8rem] leading-none font-normal tracking-[0.03em] whitespace-nowrap text-sub transition-colors duration-125 group-focus-visible/logo:text-transparent",
             {
               "text-transparent": isFocusMode(),
             },

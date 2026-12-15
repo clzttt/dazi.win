@@ -1,15 +1,37 @@
-// Cloudflare Workers static assets: serves the offline frontend build.
+// Cloudflare Worker + static assets: serves the offline frontend build.
 // Build first (`pnpm run build-fe`), then `npx wrangler deploy`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dazi-win",
   "compatibility_date": "2026-12-01",
+  // pages go through worker/index.ts (redirects, real 404s, Markdown for
+  // agents, headers); unknown paths reach it too, as no asset matches them
+  "main": "worker/index.ts",
   // served on the custom domains only
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./frontend/dist",
-    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none",
+    // everything but the build's static files (hashed scripts and styles,
+    // fonts, images, word lists, sounds), which need no worker
+    "run_worker_first": [
+      "/*",
+      "!/js/*",
+      "!/css/*",
+      "!/webfonts/*",
+      "!/webfonts-preview/*",
+      "!/images/*",
+      "!/languages/*",
+      "!/quotes/*",
+      "!/layouts/*",
+      "!/themes/*",
+      "!/sounds/*",
+      "!/funbox/*",
+      "!/challenges/*",
+    ],
   },
   "routes": [
     { "pattern": "dazi.win", "custom_domain": true },

@@ -1,4 +1,14 @@
+# 打字赢 dazi.win
+# Everything here is public. Search engines and AI crawlers (OAI-SearchBot,
+# GPTBot, Claude-SearchBot, ClaudeBot, PerplexityBot, Google-Extended,
+# Baiduspider, Bytespider, …) are all welcome.
+# Content signals (https://contentsignals.org): search=yes, ai-input=yes,
+# ai-train=yes, sent as a Content-Signal header with every page (a
+# Content-Signal line here is an "unknown directive" to Lighthouse and
+# Search Console).
+# Pages for AI agents: https://dazi.win/llms.txt
+
 User-agent: *
-Disallow:
+Allow: /
 
 Sitemap: https://dazi.win/sitemap.xml

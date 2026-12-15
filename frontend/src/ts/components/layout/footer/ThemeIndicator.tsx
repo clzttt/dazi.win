@@ -58,7 +58,8 @@ export function ThemeIndicator(): JSXElement {
     <button
       type="button"
       class="textButton"
-      aria-label="按住 Shift 点击切换自定义主题"
+      // starts with the visible text, so voice control can target it
+      aria-label={`${indicator().text}：按住 Shift 点击切换自定义主题`}
       data-balloon-pos="left"
       onClick={handleClick}
     >

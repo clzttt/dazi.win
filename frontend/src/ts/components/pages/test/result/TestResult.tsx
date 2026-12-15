@@ -176,7 +176,7 @@ function Watermark(): JSXElement {
             </Show>
             <span>{date}</span>
             <span>|</span>
-            <span>dazi.win</span>
+            <span>打字赢 dazi.win</span>
           </div>
         );
       }}

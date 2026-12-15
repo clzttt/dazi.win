@@ -429,7 +429,7 @@ export function updateTitle(title?: string): void {
   const local = isDevEnvironment() ? "localhost - " : "";
 
   if (title === undefined || title === "") {
-    document.title = `${local}dazi.win | 极简、可定制的在线打字测试`;
+    document.title = `${local}打字赢 | 极简、可定制的在线打字测试`;
   } else {
     document.title = local + title;
   }

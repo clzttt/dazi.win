@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Email Handler | dazi.win</title>
+    <title>Email Handler | 打字赢</title>
     <link rel="stylesheet" href="styles/email-handler.scss" />
     <link id="favicon" rel="shortcut icon" href="/images/fav.png" />
     <link rel="shortcut icon" href="/images/fav.png" />
@@ -14,21 +14,24 @@
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
-    <meta name="name" content="dazi.win" />
+    <meta name="name" content="打字赢" />
     <meta name="image" content="https://dazi.win/images/social.png" />
-    <meta name="description" content="dazi.win：极简、可定制的在线打字测试。" />
+    <meta
+      name="description"
+      content="打字赢（dazi.win）：极简、可定制的在线打字测试。"
+    />
     <meta name="keywords" content="打字测试, 打字练习, typing test, wpm" />
-    <meta name="author" content="dazi.win" />
-    <meta property="og:title" content="Email Handler | dazi.win" />
+    <meta name="author" content="打字赢" />
+    <meta property="og:title" content="Email Handler | 打字赢" />
     <meta property="og:url" content="https://dazi.win/" />
     <meta property="og:type" content="website" />
     <meta
       property="og:description"
-      content="dazi.win：极简、可定制的在线打字测试。"
+      content="打字赢（dazi.win）：极简、可定制的在线打字测试。"
     />
     <meta property="og:image" content="https://dazi.win/images/social.png" />
     <meta name="theme-color" content="#88c0d0" id="metaThemeColor" />
-    <meta name="twitter:title" content="Email Handler | dazi.win" />
+    <meta name="twitter:title" content="Email Handler | 打字赢" />
     <meta name="twitter:image" content="https://dazi.win/images/social.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
@@ -103,8 +106,8 @@
             ></div>
           </div>
           <div class="text">
-            <div class="top">打字练习</div>
-            dazi
+            <div class="top">dazi.win</div>
+            打字赢
             <span style="color: var(--main-color)">Email Handler</span>
           </div>
         </div>
@@ -381,7 +384,7 @@
           case "resetPassword":
             // Display reset password handler and UI.
             qs("#logo .text span")?.setText("Reset Password");
-            document.title = "Reset Password | dazi.win";
+            document.title = "Reset Password | 打字赢";
             showResetPassword();
             break;
           case "recoverEmail":
@@ -390,7 +393,7 @@
             break;
           case "verifyEmail":
             qs("#logo .text span")?.setText("Verify Email");
-            document.title = "Verify Email | dazi.win";
+            document.title = "Verify Email | 打字赢";
             // Display email verification handler and UI.
             handleVerifyEmail(actionCode, continueUrl);
             break;

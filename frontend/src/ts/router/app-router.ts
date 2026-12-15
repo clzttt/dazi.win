@@ -66,7 +66,7 @@ function updatePageTitle(page: PageName): void {
   if (page === "test") {
     updateTitle();
   } else {
-    updateTitle(`${t(capitalizeFirstLetterOfEachWord(page))} | dazi.win`);
+    updateTitle(`${t(capitalizeFirstLetterOfEachWord(page))} | 打字赢`);
   }
 }
 

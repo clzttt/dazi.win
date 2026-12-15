@@ -130,8 +130,8 @@ function getPlugins({
       injectRegister: null,
       registerType: "autoUpdate",
       manifest: {
-        short_name: "dazi.win",
-        name: "dazi.win 打字测试",
+        short_name: "打字赢",
+        name: "打字赢 - 在线打字测试",
         start_url: "/",
         icons: [
           {

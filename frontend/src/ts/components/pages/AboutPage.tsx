@@ -11,7 +11,7 @@ export function AboutPage(): JSXElement {
       <section>
         <H2 fa={{ icon: "fa-info-circle" }} text="about" />
         <p>
-          dazi.win
+          打字赢（dazi.win）
           是一个极简、可高度定制的在线打字测试网站。它提供多种测试模式，以及主题、音效、平滑光标等丰富的个性化选项。测试时，文字直接显示在你正在输入的位置，实时反馈错字、速度和准确率，尽量还原自然的键盘打字体验。
           <br />
           <br />

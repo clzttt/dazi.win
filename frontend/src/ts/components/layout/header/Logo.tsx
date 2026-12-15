@@ -12,7 +12,7 @@ export function Logo(): JSXElement {
     <Link
       to="/"
       class="group/logo -m-2 flex h-6 w-max gap-2 rounded-[0.8rem] p-2"
-      aria-label="dazi.win 首页"
+      aria-label="打字赢 首页"
       style={{
         "box-sizing": "content-box",
         "font-family": "Lexend Deca ,sans-serif",
@@ -43,15 +43,19 @@ export function Logo(): JSXElement {
           )}
           data-ui-element="logoSubtext"
         >
-          {isDevEnvironment() ? "localhost" : "打字练习"}
+          {isDevEnvironment() ? "localhost" : "dazi.win"}
         </div>
         <h1
-          class={cn("-mt-[0.11em] text-text transition-colors duration-250", {
-            "text-sub": isFocusMode(),
-          })}
+          // chinese can break between any two characters: keep it on one line
+          class={cn(
+            "-mt-[0.11em] whitespace-nowrap text-text transition-colors duration-250",
+            {
+              "text-sub": isFocusMode(),
+            },
+          )}
           data-ui-element="logoText"
         >
-          dazi
+          打字赢
         </h1>
       </div>
     </Link>

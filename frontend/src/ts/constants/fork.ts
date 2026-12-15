@@ -23,7 +23,8 @@ export const forkFeatures: ForkFeatures = {
 
 /** Where this fork lives, and where it came from (GPL-3.0 attribution). */
 export const forkInfo = {
-  name: "dazi.win",
+  name: "打字赢",
+  domain: "dazi.win",
   url: "https://dazi.win",
   repoUrl: "https://github.com/clzttt/dazi.win",
   issuesUrl: "https://github.com/clzttt/dazi.win/issues",

@@ -1,4 +1,4 @@
-# dazi.win
+# 打字赢（dazi.win）
 
 极简、可高度定制的在线打字测试网站：<https://dazi.win>
 
@@ -16,7 +16,7 @@
 
 与上游相比的主要改动：
 
-- 去除 Monkeytype 品牌、标志、周边与赞助入口，换用 dazi.win 的标志与 Nord 默认主题
+- 去除 Monkeytype 品牌、标志、周边与赞助入口，换用打字赢的名称与标志与 Nord 默认主题
 - 移除广告、Google Analytics、Sentry 和上游版本检查
 - 新增“离线模式”：未配置后端（`BACKEND_URL`）时，前端可独立运行，账户、排行榜等在线功能自动隐藏
 - 新增 `frontend/src/ts/i18n`：界面简体中文翻译

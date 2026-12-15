@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>页面不存在 | dazi.win</title>
+    <link rel="stylesheet" href="styles/standalone.scss" />
+    <link rel="icon" type="image/svg+xml" href="/images/favicon/favicon.svg" />
+    <link rel="shortcut icon" href="/images/fav.png" />
+    <meta name="description" content="dazi.win：极简、可定制的在线打字测试。" />
+    <meta property="og:title" content="页面不存在 | dazi.win" />
+    <meta property="og:url" content="https://dazi.win/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://dazi.win/images/social.png" />
+    <meta name="theme-color" content="#242933" id="metaThemeColor" />
+    <style>
+      header {
+        font-size: 2.5rem;
+      }
+      main {
+        color: var(--text-color);
+        line-height: 1.8;
+      }
+      h1 {
+        font-weight: unset !important;
+        color: var(--main-color) !important;
+        font-size: 2rem !important;
+        margin-top: 3rem !important;
+      }
+      body {
+        justify-content: center !important;
+        display: flex !important;
+      }
+      #logo .icon .mark {
+        width: 2.5rem;
+        aspect-ratio: 1;
+        background: var(--main-color);
+        mask: url(/images/logo-mark.svg) center / contain no-repeat;
+        -webkit-mask: url(/images/logo-mark.svg) center / contain no-repeat;
+      }
+      .page404 {
+        display: grid;
+        justify-items: center;
+        gap: 1.5rem;
+        margin-top: 6rem;
+        text-align: center;
+      }
+      .page404 .big {
+        font-size: 10rem;
+        line-height: 10rem;
+        color: var(--sub-color);
+      }
+      a.button {
+        padding: 1rem 2rem;
+        border-radius: var(--roundness);
+        text-decoration: none;
+        background: var(--sub-alt-color);
+        color: var(--text-color);
+      }
+      a.button:hover {
+        background: var(--text-color);
+        color: var(--bg-color);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="app" class="content-grid">
+      <header>
+        <a id="logo" href="/">
+          <div class="icon"><div class="mark"></div></div>
+          <div class="text">
+            dazi
+            <span style="color: var(--main-color)">404</span>
+          </div>
+        </a>
+      </header>
+      <main>
+        <div class="page404">
+          <div class="big">404</div>
+          <div>页面不存在，可能已被移动或删除。</div>
+          <a class="button" href="/">返回首页</a>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

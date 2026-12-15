@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>安全政策 | dazi.win</title>
+    <link rel="stylesheet" href="styles/standalone.scss" />
+    <link rel="icon" type="image/svg+xml" href="/images/favicon/favicon.svg" />
+    <link rel="shortcut icon" href="/images/fav.png" />
+    <meta name="description" content="dazi.win：极简、可定制的在线打字测试。" />
+    <meta property="og:title" content="安全政策 | dazi.win" />
+    <meta property="og:url" content="https://dazi.win/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://dazi.win/images/social.png" />
+    <meta name="theme-color" content="#242933" id="metaThemeColor" />
+    <style>
+      header {
+        font-size: 2.5rem;
+      }
+      main {
+        color: var(--text-color);
+        line-height: 1.8;
+      }
+      h1 {
+        font-weight: unset !important;
+        color: var(--main-color) !important;
+        font-size: 2rem !important;
+        margin-top: 3rem !important;
+      }
+      body {
+        justify-content: center !important;
+        display: flex !important;
+      }
+      #logo .icon .mark {
+        width: 2.5rem;
+        aspect-ratio: 1;
+        background: var(--main-color);
+        mask: url(/images/logo-mark.svg) center / contain no-repeat;
+        -webkit-mask: url(/images/logo-mark.svg) center / contain no-repeat;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="app" class="content-grid">
+      <header>
+        <a id="logo" href="/">
+          <div class="icon"><div class="mark"></div></div>
+          <div class="text">
+            dazi
+            <span style="color: var(--main-color)">安全政策</span>
+          </div>
+        </a>
+      </header>
+      <main>
+        <p>
+          我们重视本站的安全。如果你发现了安全漏洞，请负责任地向我们披露，在我们修复之前不要公开。
+        </p>
+        <h1>如何报告</h1>
+        <p>
+          请通过 GitHub 的
+          <a
+            href="https://github.com/clzttt/dazi.win/security/advisories/new"
+            target="_blank"
+            rel="noopener"
+          >
+            私密安全通告
+          </a>
+          向我们报告，尽量附上复现步骤和影响范围。我们会尽快确认并处理。
+        </p>
+        <h1>范围</h1>
+        <p>
+          本政策适用于 dazi.win 网站及其
+          <a
+            href="https://github.com/clzttt/dazi.win"
+            target="_blank"
+            rel="noopener"
+          >
+            源代码仓库
+          </a>
+          。请勿对本站进行拒绝服务攻击、社会工程或任何可能影响其他用户的测试。
+        </p>
+      </main>
+    </div>
+  </body>
+</html>

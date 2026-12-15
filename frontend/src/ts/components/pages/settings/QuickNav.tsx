@@ -10,12 +10,12 @@ export function QuickNav(props: { class?: string }): JSXElement {
       <div
         class={cn(
           "mx-auto rounded bg-sub-alt text-em-xs",
-          "grid w-full grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]",
-          "lg:block lg:w-max lg:grid-cols-none",
+          "grid w-full grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]",
+          "lg:flex lg:w-max lg:items-center lg:px-2",
         )}
       >
         <Button
-          class={cn(buttonClass, "pl-6")}
+          class={buttonClass}
           variant="text"
           href="#group_behavior"
           text="behavior"
@@ -78,7 +78,7 @@ export function QuickNav(props: { class?: string }): JSXElement {
           }}
         />
         <Button
-          class={cn(buttonClass, "pr-6")}
+          class={buttonClass}
           variant="text"
           href="#group_dangerZone"
           text="danger zone"

@@ -17,10 +17,10 @@ import { Anime } from "../../common/anime";
 import { Button } from "../../common/Button";
 
 const variables = cn(
-  "[--card-gap:0.25em] [--font-size:0.5em] [--horizontal-padding:0.4em] [--vertical-padding:0.5rem]",
-  "md:[--card-gap:1em] md:[--font-size:0.6em] md:[--horizontal-padding:0.45em] md:[--vertical-padding:0.75rem]",
-  "lg:[--card-gap:1em] lg:[--font-size:0.75em] lg:[--horizontal-padding:0.5em] lg:[--vertical-padding:0.75rem]",
-  "xl:[--card-gap:2em] xl:[--font-size:0.75em] xl:[--horizontal-padding:1em] xl:[--vertical-padding:0.75rem]",
+  "[--card-gap:0.25em] [--font-size:0.65em] [--horizontal-padding:0.4em] [--vertical-padding:0.5rem]",
+  "md:[--card-gap:0.75em] md:[--font-size:0.75em] md:[--horizontal-padding:0.5em] md:[--vertical-padding:0.65rem]",
+  "lg:[--card-gap:1em] lg:[--font-size:0.8125em] lg:[--horizontal-padding:0.65em] lg:[--vertical-padding:0.7rem]",
+  "xl:[--card-gap:1.5em] xl:[--font-size:0.8125em] xl:[--horizontal-padding:0.85em] xl:[--vertical-padding:0.7rem]",
 );
 const buttonClass = "px-(--horizontal-padding) py-(--vertical-padding)";
 const cardClass =
@@ -98,7 +98,7 @@ function PuncAndNum(): JSXElement {
         duration: durationMs,
       }}
     >
-      <div class={cardClass}>
+      <div class={cn("flex items-center", cardClass)}>
         <For each={buttons}>
           {(configKey) => (
             <TCButton
@@ -122,7 +122,7 @@ function Mode(): JSXElement {
   const modeOptions = ["time", "words", "quote", "zen", "custom"] as const;
 
   return (
-    <div class={cn("z-2", cardClass)}>
+    <div class={cn("z-2 flex items-center", cardClass)}>
       <For each={modeOptions}>
         {(modeOption) => (
           <TCButton
@@ -154,7 +154,7 @@ function Mode2(): JSXElement {
   const [customRef, customElement] = useRefWithUtils();
 
   const sClass =
-    "z-2 col-start-1 row-start-1 grid w-max place-self-start grid-flow-col ml-(--card-gap)";
+    "z-2 col-start-1 row-start-1 grid w-max place-self-start grid-flow-col items-center ml-(--card-gap)";
 
   const getElements = () => {
     const time = timeElement();

@@ -11,11 +11,12 @@ export function Logo(): JSXElement {
   return (
     <Link
       to="/"
-      class="group/logo -m-2 flex h-6 w-max gap-2 rounded-[0.8rem] p-2"
+      class="group/logo -m-2 flex w-max items-center gap-2.5 rounded-[0.8rem] p-2"
       aria-label="打字赢 首页"
       style={{
         "box-sizing": "content-box",
-        "font-family": "Lexend Deca ,sans-serif",
+        "font-family":
+          '"Lexend Deca", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif',
       }}
       data-ui-element="logo"
       onClick={() => {
@@ -24,19 +25,22 @@ export function Logo(): JSXElement {
     >
       <div
         aria-hidden="true"
-        class={cn("aspect-square h-full bg-main transition-colors", {
-          "bg-sub": isFocusMode(),
-        })}
+        class={cn(
+          "aspect-square h-8 w-8 shrink-0 bg-main transition-colors",
+          {
+            "bg-sub": isFocusMode(),
+          },
+        )}
         style={{
           mask: "url(/images/logo-mark.svg) center / contain no-repeat",
           "-webkit-mask":
             "url(/images/logo-mark.svg) center / contain no-repeat",
         }}
       ></div>
-      <div class="hidden h-6 place-content-center text-[2rem] leading-0 sm:grid">
+      <div class="hidden flex-col justify-center sm:flex">
         <div
           class={cn(
-            "-mt-[1.65em] hidden pl-[0.5em] text-[0.315em] leading-0 text-sub transition-colors duration-125 group-focus-visible/logo:text-transparent lg:block",
+            "mb-0.5 text-[0.65rem] leading-none tracking-[0.06em] text-sub transition-colors duration-125 group-focus-visible/logo:text-transparent",
             {
               "text-transparent": isFocusMode(),
             },
@@ -48,7 +52,7 @@ export function Logo(): JSXElement {
         <h1
           // chinese can break between any two characters: keep it on one line
           class={cn(
-            "-mt-[0.11em] whitespace-nowrap text-text transition-colors duration-250",
+            "m-0 whitespace-nowrap text-[1.45rem] font-semibold leading-none tracking-[0.04em] text-text transition-colors duration-250",
             {
               "text-sub": isFocusMode(),
             },

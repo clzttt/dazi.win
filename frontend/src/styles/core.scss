@@ -1,6 +1,8 @@
 :root {
   --roundness: 0.5rem;
-  --font: "Roboto Mono", "Vazirharf", monospace;
+  --font:
+    "Roboto Mono", "Vazirharf", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", monospace;
   // scroll-behavior: smooth;
   scroll-padding-top: 2rem;
   font-weight: 400;
@@ -342,7 +344,7 @@ kbd {
 [aria-label][data-balloon-pos]::after {
   font-family: var(--font);
   font-size: var(--balloon-font-size);
-  line-height: var(--balloon-font-size);
+  line-height: 1.45;
 }
 
 // this here to prevent tooltips from showing when an element is focused via mouse click

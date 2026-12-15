@@ -30,6 +30,10 @@ export function Font(): JSXElement {
         : undefined,
       '"Roboto Mono"',
       '"Vazirharf"',
+      '"PingFang SC"',
+      '"Hiragino Sans GB"',
+      '"Microsoft YaHei"',
+      '"Noto Sans SC"',
       "monospace",
     ].filter((it) => it !== undefined);
 

@@ -50,23 +50,23 @@ export function ResultMainStats(props: Props): JSXElement {
       )}
     >
       <div class="text-[2rem]" data-ui-element="resultStat">
-        <div class="flex items-center leading-[0.5em] text-sub">
+        <div class="mb-1 flex items-center leading-tight text-sub">
           <div>{unit() === "cpm" ? "字/分" : unit()}</div>
           <Crown />
         </div>
         <Balloon
           data-ui-element="resultStatValue"
-          class="text-[2em] text-main"
+          class="text-[2em] leading-none text-main tabular-nums"
           text={speedBalloon(props.result.wpm)}
         >
           {speedText(props.result.wpm)}
         </Balloon>
       </div>
       <div class="text-[2rem]" data-ui-element="resultStat">
-        <div class="leading-[0.5em] text-sub">准确率</div>
+        <div class="mb-1 leading-tight text-sub">准确率</div>
         <Balloon
           data-ui-element="resultStatValue"
-          class="text-[2em] text-main"
+          class="text-[2em] leading-none text-main tabular-nums"
           text={accBalloon()}
           break
         >
@@ -93,7 +93,7 @@ function Crown(): JSXElement {
         class={cn(
           "grid h-[1.7rem] w-[1.7rem] items-center justify-items-center rounded text-[0.7rem] transition-[opacity,background,color,outline]",
           "[grid-template-areas:'icon'] *:[grid-area:icon]",
-          "my-[-0.85rem] ml-2",
+          "ml-2",
           crownColors[type()],
         )}
         text={resultState.crown.text}

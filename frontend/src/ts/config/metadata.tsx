@@ -16,7 +16,7 @@ import {
   setPrefersArabicLazyMode,
 } from "../states/lazy-mode";
 import { showNoticeNotification } from "../states/notifications";
-import { getAutoCpm, prefersCpm, setAutoCpm } from "../states/speed-unit";
+import { setAutoCpm } from "../states/speed-unit";
 import { setRandomTheme } from "../theme/state";
 import { FaObject } from "../types/font-awesome";
 import { Validation } from "../types/validation";
@@ -408,24 +408,6 @@ const configMetadataEntries = {
     changeRequiresRestart: true,
     group: "test",
     description: "Change in which language you want to type.",
-    // chinese is counted in characters: wpm <-> cpm (states/speed-unit)
-    afterSet: ({ nosave, currentConfig }) => {
-      if (nosave) return;
-      const unit = currentConfig.typingSpeedUnit;
-      const language = currentConfig.language;
-      // setters imports this module: load it lazily
-      void import("./setters").then(({ setConfig }) => {
-        if (prefersCpm(language)) {
-          if (unit !== "wpm") return;
-          setConfig("typingSpeedUnit", "cpm");
-          setAutoCpm(true);
-          showNoticeNotification("中文按字计速：速度单位已切换为 字/分（cpm）");
-        } else if (getAutoCpm()) {
-          setAutoCpm(false);
-          if (unit === "cpm") setConfig("typingSpeedUnit", "wpm");
-        }
-      });
-    },
     commandline: {
       subgroup: {
         options: "fromSchema",

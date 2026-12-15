@@ -119,7 +119,7 @@ export function Setting(props: SettingProps): JSXElement {
           )}
         >
           <Show when={description() !== ""}>
-            <div>{description()}</div>
+            <div class="leading-relaxed">{description()}</div>
           </Show>
           <Show when={inputs() !== undefined}>
             <div>{inputs()}</div>

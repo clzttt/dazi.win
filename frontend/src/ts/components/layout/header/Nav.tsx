@@ -93,6 +93,7 @@ export function Nav(): JSXElement {
         dataset={{
           "data-nav-item": "test",
         }}
+        balloon={{ text: "打字测试", position: "down" }}
         onClick={() => {
           if (getRoutePage() === "test") void restartTest();
         }}
@@ -136,6 +137,7 @@ export function Nav(): JSXElement {
         dataset={{
           "data-nav-item": "about",
         }}
+        balloon={{ text: "关于", position: "down" }}
         to="/about"
       />
       <Button
@@ -146,6 +148,7 @@ export function Nav(): JSXElement {
         }}
         class={buttonClass()}
         to="/settings"
+        balloon={{ text: "设置", position: "down" }}
         dataset={{
           "data-nav-item": "settings",
         }}

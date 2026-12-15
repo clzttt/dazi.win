@@ -30,8 +30,12 @@ export function AverageNotice(): JSXElement {
     let acc = undefined;
 
     if (getConfig.showAverage === "both" || getConfig.showAverage === "speed") {
+      const unitLabel =
+        getConfig.typingSpeedUnit === "cpm"
+          ? "字/分"
+          : getConfig.typingSpeedUnit;
       speed = formatTypingSpeed(last10()?.wpm ?? 0, {
-        suffix: ` ${getConfig.typingSpeedUnit}`,
+        suffix: ` ${unitLabel}`,
       });
     }
 

@@ -17,7 +17,9 @@
 }
 
 :root {
-  --font: "Roboto Mono", monospace;
+  --font:
+    "Roboto Mono", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", monospace;
   --bg-color: #242933;
   --main-color: #88c0d0;
   --caret-color: #88c0d0;
@@ -48,9 +50,9 @@ header {
   #logo {
     // margin-bottom: 0.6rem;
     cursor: pointer;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
     transition: none;
     text-decoration: none;
     color: var(--text-color);
@@ -59,11 +61,10 @@ header {
     margin-right: -0.25rem;
 
     .icon {
-      width: 2.5rem;
+      width: 2.25rem;
       display: grid;
       align-items: center;
       background-color: transparent;
-      // margin-bottom: 0.15rem;
       svg path {
         transition: 0.25s;
         fill: var(--main-color);
@@ -81,14 +82,19 @@ header {
           opacity 0.125s;
       }
       position: relative;
-      font-size: 2rem;
-      line-height: 2rem;
-      font-family: "Lexend Deca", sans-serif;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.45em;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      font-family:
+        "Lexend Deca", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+        "Noto Sans SC", sans-serif;
       transition: color 0.25s;
-      font-weight: unset;
+      font-weight: 600;
+      letter-spacing: 0.02em;
       margin-block-start: unset;
       margin-block-end: unset;
-      margin-top: -0.23em;
     }
     white-space: nowrap;
     user-select: none;

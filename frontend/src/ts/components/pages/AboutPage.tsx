@@ -7,12 +7,11 @@ import { QuickRestartHotkey } from "../core/hotkeys/QuickRestartHotkey";
 
 export function AboutPage(): JSXElement {
   return (
-    <div class="content-grid grid gap-8">
+    <div class="content-grid grid content-start gap-8 leading-relaxed">
       <section>
         <H2 fa={{ icon: "fa-info-circle" }} text="about" />
-        <p>
-          打字赢（dazi.win）
-          是一个极简、可高度定制的在线打字测试网站。它提供多种测试模式，以及主题、音效、平滑光标等丰富的个性化选项。测试时，文字直接显示在你正在输入的位置，实时反馈错字、速度和准确率，尽量还原自然的键盘打字体验。
+        <p class="leading-relaxed">
+          打字赢（dazi.win）是一个极简、可高度定制的在线打字测试网站。它提供多种测试模式，以及主题、音效、平滑光标等丰富的个性化选项。测试时，文字直接显示在你正在输入的位置，实时反馈错字、速度和准确率，尽量还原自然的键盘打字体验。
           <br />
           <br />
           选择你喜欢的模式开始测试，记录进步，稳步提升打字速度。你的设置和成绩只保存在当前浏览器中。
@@ -20,57 +19,59 @@ export function AboutPage(): JSXElement {
       </section>
       <section>
         <H3 fa={{ icon: "fa-align-left" }} text="word set" />
-        <p>
+        <p class="leading-relaxed">
           默认使用最常见的 200
           个英文单词生成测试。你可以在设置中切换到扩展词库（最常见的 1000
-          个单词），或者直接换成其他语言。
+          个单词），或者直接换成简体中文、拼音、代码等其他语言。
         </p>
       </section>
       <section>
         <H3 fa={{ icon: "fa-keyboard" }} text="keybinds" />
-        <p>
+        <p class="leading-relaxed">
           按 <QuickRestartHotkey /> 可以重新开始测试。按 <CommandlineHotkey />{" "}
           打开命令行，不用鼠标就能使用全部功能。命令行支持英文和中文搜索。
         </p>
       </section>
       <section>
         <H3 fa={{ icon: "fa-list-ol" }} text="stats" />
-        <dl class="grid">
-          <dt class="col-1 mr-4">wpm</dt>
-          <dd class="col-2">
-            - 每分钟单词数：正确单词中的字符总数（含空格）除以 5，再换算到 60
-            秒。
+        <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2.5">
+          <dt class="font-medium text-main">wpm</dt>
+          <dd class="m-0">
+            每分钟单词数：正确单词中的字符总数（含空格）除以 5，再换算到 60 秒。
           </dd>
 
-          <dt class="col-1 mr-4">raw wpm</dt>
-          <dd class="col-2">- 原始速度：计算方式同 wpm，但包含错误的单词。</dd>
-
-          <dt class="col-1 mr-4">acc</dt>
-          <dd class="col-2">- 准确率：正确按键所占的百分比。</dd>
-
-          <dt class="col-1 mr-4">char</dt>
-          <dd class="col-2">
-            - 字符统计：正确字符 / 错误字符 / 多余字符 /
-            漏打字符，测试结束后计算。
+          <dt class="font-medium text-main">字/分 (cpm)</dt>
+          <dd class="m-0">
+            每分钟字符数：中文模式下默认自动切换为该单位，更贴合中文打字速度习惯。
           </dd>
 
-          <dt class="col-1 mr-4">consistency</dt>
-          <dd class="col-2">
-            - 稳定性：基于原始速度的波动（变异系数）换算到 0 到 100，越接近 100%
+          <dt class="font-medium text-main">raw wpm</dt>
+          <dd class="m-0">原始速度：计算方式同 wpm，但包含错误的单词。</dd>
+
+          <dt class="font-medium text-main">acc</dt>
+          <dd class="m-0">准确率：正确按键所占的百分比。</dd>
+
+          <dt class="font-medium text-main">char</dt>
+          <dd class="m-0">
+            字符统计：正确字符 / 错误字符 / 多余字符 / 漏打字符，测试结束后计算。
+          </dd>
+
+          <dt class="font-medium text-main">consistency</dt>
+          <dd class="m-0">
+            稳定性：基于原始速度的波动（变异系数）换算到 0 到 100，越接近 100%
             越稳定。
           </dd>
         </dl>
       </section>
       <section>
         <H3 fa={{ icon: "fa-chart-area" }} text="results screen" />
-        <p>
-          完成测试后可以看到
-          wpm、原始速度、准确率、字符统计、测试时长和测试类型等信息。图表上的主色线是每秒的速度，灰线是原始速度，红色叉号表示出错的位置。把鼠标移到图表上可以查看详细数据。
+        <p class="leading-relaxed">
+          完成测试后可以看到速度、原始速度、准确率、字符统计、测试时长和测试类型等信息。图表上的主色线是每秒的速度，虚线是原始速度，红色叉号表示出错的位置。把鼠标移到图表上可以查看详细数据。
         </p>
       </section>
       <section>
         <H3 fa={{ icon: "fa-bug" }} text="bug report or feature request" />
-        <p>
+        <p class="leading-relaxed">
           发现问题或有功能建议？欢迎到{" "}
           <a href={forkInfo.issuesUrl} target="_blank" rel="noopener">
             GitHub Issues
@@ -80,7 +81,7 @@ export function AboutPage(): JSXElement {
       </section>
       <section>
         <H3 fa={{ icon: "fa-code" }} text="credits" />
-        <p>
+        <p class="leading-relaxed">
           本站基于开源项目{" "}
           <a href={forkInfo.upstreamUrl} target="_blank" rel="noopener">
             Monkeytype

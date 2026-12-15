@@ -2,6 +2,7 @@ import * as ConfigSchemas from "@monkeytype/schemas/configs";
 import { ZodType as ZodSchema } from "zod";
 import { saveToLocalStorage } from "../config/persistence";
 import { showNoticeNotification } from "../states/notifications";
+import { getAutoCpm, prefersCpm, setAutoCpm } from "../states/speed-unit";
 import {
   canSetConfigWithCurrentFunboxes,
   canSetFunboxWithConfig,
@@ -142,6 +143,23 @@ function setConfigUntracked<T extends keyof ConfigSchemas.Config>(
     nosave: options?.nosave ?? false,
     currentConfig: getConfig,
   });
+
+  // chinese is counted in characters: wpm <-> cpm (states/speed-unit)
+  if (key === "language" && !options?.nosave) {
+    const unit = getConfig.typingSpeedUnit;
+    const language = getConfig.language;
+    if (prefersCpm(language)) {
+      if (unit === "wpm") {
+        setConfig("typingSpeedUnit", "cpm");
+        setAutoCpm(true);
+        showNoticeNotification("中文按字计速：速度单位已切换为 字/分（cpm）");
+      }
+    } else if (getAutoCpm()) {
+      setAutoCpm(false);
+      if (unit === "cpm") setConfig("typingSpeedUnit", "wpm");
+    }
+  }
+
   return true;
 }
 

@@ -93,8 +93,8 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       )}
     >
       <div data-ui-element="resultStat">
-        <div class="text-sub">测试类型</div>
-        <div class="text-main" data-ui-element="resultStatValue">
+        <div class="mb-1 text-sub">测试类型</div>
+        <div class="leading-snug text-main" data-ui-element="resultStatValue">
           <Lines lines={testType()} />
         </div>
         <Suspense>
@@ -103,28 +103,34 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       </div>
       <Show when={other().length > 0}>
         <div data-ui-element="resultStat">
-          <div class="text-sub">其他</div>
-          <div class="text-main" data-ui-element="resultStatValue">
+          <div class="mb-1 text-sub">其他</div>
+          <div class="leading-snug text-main" data-ui-element="resultStatValue">
             <Lines lines={other()} />
           </div>
         </div>
       </Show>
 
       <div data-ui-element="resultStat">
-        <div class="text-sub">原始速度</div>
+        <div class="mb-1 text-sub">原始速度</div>
         <Balloon
           data-ui-element="resultStatValue"
-          class={cn("text-[2em] leading-[1em] text-main", mobileBalloonClass)}
+          class={cn(
+            "text-[2em] leading-[1.05em] text-main tabular-nums",
+            mobileBalloonClass,
+          )}
           text={speedBalloon(props.result.rawWpm)}
         >
           {formatTypingSpeed(props.result.rawWpm)}
         </Balloon>
       </div>
       <div data-ui-element="resultStat">
-        <div class="text-sub">字符</div>
+        <div class="mb-1 text-sub">字符</div>
         <Balloon
           data-ui-element="resultStatValue"
-          class={cn("text-[2em] leading-[1em] text-main", mobileBalloonClass)}
+          class={cn(
+            "text-[2em] leading-[1.05em] text-main tabular-nums",
+            mobileBalloonClass,
+          )}
           text={"正确\n错误\n多打\n漏打"}
           break
         >
@@ -133,20 +139,26 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       </div>
 
       <div data-ui-element="resultStat">
-        <div class="text-sub">稳定性</div>
+        <div class="mb-1 text-sub">稳定性</div>
         <Balloon
           data-ui-element="resultStatValue"
-          class={cn("text-[2em] leading-[1em] text-main", mobileBalloonClass)}
+          class={cn(
+            "text-[2em] leading-[1.05em] text-main tabular-nums",
+            mobileBalloonClass,
+          )}
           text={consistencyBalloon()}
         >
           {formatPercentage(props.result.consistency)}
         </Balloon>
       </div>
       <div data-ui-element="resultStat">
-        <div class="text-sub">用时</div>
+        <div class="mb-1 text-sub">用时</div>
         <Balloon
           data-ui-element="resultStatValue"
-          class={cn("text-[2em] leading-[1em] text-main", mobileBalloonClass)}
+          class={cn(
+            "text-[2em] leading-[1.05em] text-main tabular-nums",
+            mobileBalloonClass,
+          )}
           text={timeBalloon()}
         >
           <div>{timeText()}</div>
@@ -198,7 +210,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
 
 // on narrow screens the stats sit at the left edge, so left align their balloons
 const mobileBalloonClass = "max-sm:after:left-0 max-sm:after:[transform:none]";
-const timeNoteClass = "ml-[0.2rem] text-[0.75rem] leading-[0.75rem] text-sub";
+const timeNoteClass = "mt-1 text-[0.75rem] leading-tight text-sub";
 
 function Lines(props: { lines: string[] }): JSXElement {
   return (

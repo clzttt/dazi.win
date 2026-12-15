@@ -49,7 +49,7 @@ export function Nav(): JSXElement {
   onCleanup(() => document.removeEventListener("click", handleClickOutside));
 
   const buttonClass = () =>
-    cn("aspect-square", {
+    cn("h-8 w-8 p-0 text-[0.95rem] leading-none", {
       "opacity-(--nav-focus-opacity)": isFocusMode(),
     });
 
@@ -81,7 +81,7 @@ export function Nav(): JSXElement {
     !isOfflineMode() && (serverConfig.data?.users.signUp ?? true);
 
   return (
-    <nav class={cn("z-5 flex w-full items-center gap-1 md:gap-2")}>
+    <nav class={cn("z-5 flex w-full items-center gap-1")}>
       <Button
         variant="text"
         fa={{

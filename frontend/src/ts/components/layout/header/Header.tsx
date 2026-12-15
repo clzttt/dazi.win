@@ -10,7 +10,7 @@ import { Nav } from "./Nav";
 export function Header(): JSXElement {
   return (
     <header
-      class={cn("flex items-center gap-4", {
+      class={cn("flex h-8 items-center gap-3", {
         "opacity-0": getIsScreenshotting(),
       })}
       data-ui-element="header"
@@ -18,6 +18,15 @@ export function Header(): JSXElement {
       inert={isLoadingShown()}
     >
       <Logo />
+      <div
+        aria-hidden="true"
+        class={cn(
+          "hidden h-4 w-px shrink-0 bg-sub/25 transition-opacity sm:block",
+          {
+            "opacity-0": isFocusMode(),
+          },
+        )}
+      ></div>
       <Nav />
     </header>
   );

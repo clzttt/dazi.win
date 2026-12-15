@@ -8,6 +8,7 @@ import {
 } from "vite";
 import path from "node:path";
 import fs from "node:fs";
+import { SENTRY_ENABLED } from "./src/ts/constants/fork";
 import injectHTML from "vite-plugin-html-inject";
 import childProcess from "child_process";
 import autoprefixer from "autoprefixer";
@@ -274,7 +275,7 @@ function getBuildOptions({
             },
             {
               name: "vendor-firebase",
-              test: /node_modules\/@firebase\//,
+              test: /node_modules\/@?firebase\//,
             },
             {
               name: "vendor-tanstack",
@@ -381,6 +382,18 @@ export default defineConfig(({ mode }): UserConfig => {
     resolve: {
       alias: [
         ...workspacePackagesAlias,
+        // sentry is off in this fork: don't ship its 400 KB chunk at all
+        ...(SENTRY_ENABLED
+          ? []
+          : [
+              {
+                find: /^@sentry\/browser$/,
+                replacement: path.resolve(
+                  __dirname,
+                  "vite-plugins/empty-module.ts",
+                ),
+              },
+            ]),
         ...(firebaseConfigAlias(isDevelopment) !== undefined
           ? [
               {

@@ -4,6 +4,7 @@ import { tryCatch } from "@monkeytype/util/trycatch";
 import { RequiredProperties } from "../utils/misc";
 import { cachedFetchJson } from "../utils/json-data";
 import { removeLanguageSize } from "../utils/strings";
+import { envConfig } from "virtual:env-config";
 
 export type Quote = QuoteDataQuote & {
   group: number;
@@ -56,6 +57,11 @@ function quotesLanguage(language: Language): string {
   return normalized.startsWith("swiss_german") ? "german" : normalized;
 }
 
+/** Whether the language has quotes at all (without loading them). */
+export function hasQuotes(language: Language): boolean {
+  return envConfig.quoteLanguages?.includes(quotesLanguage(language)) ?? true;
+}
+
 // the last loaded quotes: everything that loads quotes uses the test's language
 let cached: { language: string; quotes: LanguageQuotes } | null = null;
 
@@ -64,6 +70,7 @@ export async function getLanguageQuotes(
 ): Promise<LanguageQuotes> {
   const quotesLang = quotesLanguage(language);
   if (cached?.language === quotesLang) return cached.quotes;
+  if (!hasQuotes(language)) return emptyLanguageQuotes;
 
   const { data, error } = await tryCatch(
     cachedFetchJson<QuoteData>(`quotes/${quotesLang}.json`),

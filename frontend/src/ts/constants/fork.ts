@@ -9,10 +9,15 @@ type ForkFeatures = {
   upstreamVersionCheck: boolean;
 };
 
+// plain constants, so the bundler drops the code (and the vendor chunks) they
+// turn off
+export const ANALYTICS_ENABLED = false;
+export const SENTRY_ENABLED = false;
+
 export const forkFeatures: ForkFeatures = {
   ads: false,
-  analytics: false,
-  sentry: false,
+  analytics: ANALYTICS_ENABLED,
+  sentry: SENTRY_ENABLED,
   upstreamVersionCheck: false,
 };
 

@@ -9,6 +9,7 @@ import {
 } from "../../../../config/metadata";
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
+import { tMaybe } from "../../../../i18n";
 import { showNoticeNotification } from "../../../../states/notifications";
 import { showSimpleModal } from "../../../../states/simple-modal";
 import FileStorage from "../../../../utils/file-storage";
@@ -45,11 +46,10 @@ export function FontFamily(): JSXElement {
       extraSearchKeywords={getOptionSearchKeywords("fontFamily")}
       description={
         <>
-          {configMetadata.fontFamily.description}
+          {tMaybe(configMetadata.fontFamily.description)}
           <br />
           <div class="mt-2 text-em-xs">
-            Note: Local fonts are not sent to the server and will not persist
-            across devices.
+            注意：本地字体只保存在当前浏览器，不会上传，也不会在其他设备上生效。
           </div>
         </>
       }
@@ -113,7 +113,7 @@ export function FontFamily(): JSXElement {
                   class="inline-flex w-full cursor-pointer items-center justify-center gap-[0.5em] rounded border-0 bg-sub-alt p-[0.5em] text-text transition-[color,background,opacity] duration-125 hover:bg-text hover:text-bg"
                 >
                   <Fa icon="fa-file-import" />
-                  use local font
+                  使用本地字体
                 </label>
                 <Separator text="or" />
               </>

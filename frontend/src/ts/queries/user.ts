@@ -29,6 +29,8 @@ import {
   runMutation,
 } from "./utils/optimistic-mutation";
 import { createSessionQuery } from "./utils/session-query";
+import { getLocalBest } from "../local-results/store";
+import { isOfflineMode } from "../utils/env";
 
 /** The cached user. Readonly: writes go through `userQuery.update`. */
 export type CachedUser = DeepReadonly<UserData>;
@@ -385,6 +387,32 @@ export function getLocalPB<M extends Mode>(
   funboxes: FunboxMetadata[],
 ): PersonalBest | undefined {
   if (!funboxes.every((f) => f.canGetPb)) return undefined;
+
+  if (isOfflineMode()) {
+    const best = getLocalBest({
+      mode,
+      mode2,
+      punctuation,
+      numbers,
+      language,
+      difficulty,
+      lazyMode,
+    });
+    if (best === undefined) return undefined;
+    return {
+      wpm: best.wpm,
+      acc: best.acc,
+      raw: best.rawWpm,
+      consistency: best.consistency,
+      difficulty,
+      // the language of a stored result is one of ours: saved from a test
+      language: language as Language,
+      lazyMode,
+      numbers,
+      punctuation,
+      timestamp: best.timestamp,
+    };
+  }
 
   const byMode2: Readonly<Record<string, readonly PersonalBest[]>> | undefined =
     getUserData()?.personalBests?.[mode];

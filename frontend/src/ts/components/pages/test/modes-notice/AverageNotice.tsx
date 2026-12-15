@@ -3,16 +3,29 @@ import { createMemo, JSXElement } from "solid-js";
 import { isAuthenticated } from "../../../../auth/state";
 import { useUserAverage10LiveQuery } from "../../../../collections/results";
 import { getConfig } from "../../../../config/store";
+import { getLocalAverage10 } from "../../../../local-results/store";
+import { getCurrentQuote } from "../../../../states/test";
+import { isOfflineMode } from "../../../../utils/env";
 import { formatAccuracy, formatTypingSpeed } from "../../../../utils/format";
+import { getMode2 } from "../../../../utils/misc";
 import { Notice } from "./Notice";
 
 export function AverageNotice(): JSXElement {
-  const last10 = useUserAverage10LiveQuery({
+  const accountLast10 = useUserAverage10LiveQuery({
     isEnabled: () => isAuthenticated() && getConfig.showAverage !== "off",
   });
+  // offline: the last 10 results saved in this browser
+  const last10 = createMemo(() =>
+    isOfflineMode()
+      ? getLocalAverage10({
+          ...getConfig,
+          mode2: getMode2(getConfig, getCurrentQuote()),
+        })
+      : accountLast10(),
+  );
 
   const displayText = createMemo(() => {
-    if (last10() === undefined) return "no average";
+    if (last10() === undefined) return "暂无平均成绩";
     let speed = undefined;
     let acc = undefined;
 
@@ -24,7 +37,7 @@ export function AverageNotice(): JSXElement {
 
     if (getConfig.showAverage === "both" || getConfig.showAverage === "acc") {
       acc = formatAccuracy(last10()?.acc ?? 0, {
-        suffix: " acc",
+        suffix: " 准确率",
       });
     }
 
@@ -33,7 +46,10 @@ export function AverageNotice(): JSXElement {
 
   return (
     <Notice
-      when={isAuthenticated() && getConfig.showAverage !== "off"}
+      when={
+        (isAuthenticated() || isOfflineMode()) &&
+        getConfig.showAverage !== "off"
+      }
       icon="fa-chart-bar"
       openCommandline="showAverage"
       text={displayText()}

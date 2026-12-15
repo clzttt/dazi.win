@@ -14,6 +14,8 @@ export type Command = {
   /** display of the parent command, only set for commands built into the single list */
   singleListParentDisplay?: string;
   singleListDisplayNoIcon?: string;
+  /** a name (theme, font, tag...): shown as is, never translated */
+  noTranslate?: boolean;
   subgroup?: CommandsSubgroup;
   found?: boolean;
   fa?: FaObject;

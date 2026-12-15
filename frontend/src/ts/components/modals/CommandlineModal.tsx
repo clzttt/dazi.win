@@ -19,7 +19,7 @@ import {
 } from "../../commandline/types";
 import { getConfig } from "../../config/store";
 import { createInputEventHandler } from "../../elements/input-validation";
-import { t } from "../../i18n";
+import { t, tCommand } from "../../i18n";
 import { logAnalyticsEvent } from "../../integrations/analytics";
 import {
   getCommandlineShowSettings,
@@ -867,7 +867,7 @@ export function CommandlineModal(): JSXElement {
                         />
                       </Show>
                     </Show>
-                    {t(command.display)}
+                    {tCommand(command)}
                   </div>
                   <Show when={isThemeCommand}>
                     <div

@@ -49,7 +49,9 @@ describe("boot", () => {
     expect(initConnection).toHaveBeenCalledOnce();
     expect(Psa.init).toHaveBeenCalledOnce();
     expect(loadFromLocalStorage).toHaveBeenCalledOnce();
-    expect(startAuth).toHaveBeenCalledOnce();
+    // the auth provider is imported on demand (firebase stays out of the
+    // first load)
+    await vi.waitFor(() => expect(startAuth).toHaveBeenCalledOnce());
 
     auth.resolve(undefined);
     await Promise.resolve();

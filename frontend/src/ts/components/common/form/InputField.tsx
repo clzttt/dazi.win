@@ -3,6 +3,7 @@ import { format as dateFormat } from "date-fns/format";
 import { Accessor, createSignal, JSXElement, Show } from "solid-js";
 import { ZodDate, ZodFirstPartyTypeKind, ZodNumber, ZodTypeAny } from "zod";
 
+import { t } from "../../../i18n";
 import { cn } from "../../../utils/cn";
 import { getZodType, unwrapSchema } from "../../../utils/zod";
 import { Button } from "../Button";
@@ -96,7 +97,7 @@ export function InputField(props: {
               : "password"
             : (props.type ?? "text")
         }
-        placeholder={props.placeholder ?? ""}
+        placeholder={t(props.placeholder ?? "")}
         autocomplete={props.autocomplete}
         name={props.field().name as string}
         value={convertValueToString(props.field().state.value)}

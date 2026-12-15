@@ -35,6 +35,7 @@ export function update(): void {
     subgroup.list.push({
       id: `setCustomThemeId${theme._id}`,
       display: theme.name.replace(/_/gi, " "),
+      noTranslate: true,
       configValue: theme._id,
       hover: (): void => {
         previewTheme("custom", [...theme.colors]);

@@ -21,6 +21,14 @@ export function setRememberLazyMode(value: boolean): void {
   rememberLazyModeLS.set(value);
 }
 
+/**
+ * Languages that start in lazy mode: arabic (diacritics) and pinyin (tone
+ * marks, most people type pinyin without them).
+ */
+export function defaultsToLazyMode(language: string): boolean {
+  return language.startsWith("arabic") || language.startsWith("pinyin");
+}
+
 export function getPrefersArabicLazyMode(): boolean {
   return arabicLazyModeLS.get();
 }

@@ -56,6 +56,7 @@ function update(): void {
       subgroup.list.push({
         id: `toggleTag${tag._id}`,
         display: tag.name,
+        noTranslate: true,
         sticky: true,
         active: () => {
           return isTagActive(tag._id);

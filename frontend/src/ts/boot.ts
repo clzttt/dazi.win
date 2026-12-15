@@ -3,11 +3,11 @@ import { loadFromLocalStorage } from "./config/lifecycle";
 import * as Cookies from "./cookies";
 import * as Psa from "./elements/psa";
 import { startAuth, startWithoutAuth } from "./auth/actions";
-import { firebaseAuthProvider } from "./auth/providers/firebase";
 import { initConnection } from "./states/connection";
 import { setAppReady, setVersion } from "./states/core";
 import { isDevEnvironment, isOfflineMode } from "./utils/env";
 import { fetchLatestVersion } from "./utils/version";
+import { loadLocalResults } from "./local-results/store";
 
 /** App startup work that doesn't touch the DOM: starts the config load and
  * auth, then waits for both before the app is ready. Call once, right after
@@ -18,14 +18,19 @@ export async function boot(): Promise<void> {
   if (!isOfflineMode()) Psa.init();
 
   const configLoaded = loadFromLocalStorage();
+  // no account: results, pbs and averages live in this browser
+  if (isOfflineMode()) void loadLocalResults();
   void fetchLatestVersion().then((data) => {
     if (data === null) return;
     setVersion(data);
   });
 
+  // firebase is loaded on demand: the offline build never downloads it
   const authStarted = isOfflineMode()
     ? startWithoutAuth()
-    : startAuth(firebaseAuthProvider);
+    : import("./auth/providers/firebase").then(
+        async ({ firebaseAuthProvider }) => startAuth(firebaseAuthProvider),
+      );
   // no analytics, ads or error reporting: nothing to ask consent for
   const accepted = Cookies.getAcceptedCookies();
 

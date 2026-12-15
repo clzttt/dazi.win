@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { t, tCommand } from "../i18n";
 import { Command } from "./types";
 
 type Match = { matchCount: number; matchStrength: number };
@@ -58,7 +58,7 @@ export function findMatchingCommands(
     // also match the Chinese display (see i18n)
     const aliasSplit = [
       ...(command.alias !== undefined ? splitWords(command.alias) : []),
-      ...splitWords(t(command.display)),
+      ...splitWords(tCommand(command)),
       ...(command.singleListParentDisplay !== undefined
         ? splitWords(t(command.singleListParentDisplay))
         : []),

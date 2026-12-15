@@ -17,6 +17,8 @@ import {
   setPaceCaretWpm,
 } from "../../states/test";
 import { getActiveWordIndex, isTestActive } from "./state";
+import { getLocalAverage10 } from "../../local-results/store";
+import { isOfflineMode } from "../../utils/env";
 
 type Settings = {
   wpm: number;
@@ -86,7 +88,9 @@ export async function init(): Promise<void> {
       getTestSettings().lazyMode,
     );
   } else if (getConfig.paceCaret === "average") {
-    wpm = Math.round((await getUserAverage10Once({ ...getConfig, mode2 })).wpm);
+    wpm = isOfflineMode()
+      ? Math.round(getLocalAverage10({ ...getTestSettings(), mode2 })?.wpm ?? 0)
+      : Math.round((await getUserAverage10Once({ ...getConfig, mode2 })).wpm);
   } else if (getConfig.paceCaret === "daily") {
     wpm = Math.round((await getUserDailyBestOnce({ ...getConfig, mode2 })).wpm);
   } else if (getConfig.paceCaret === "custom") {

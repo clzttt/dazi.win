@@ -32,7 +32,7 @@ export function addSeconds(s: number): void {
 /** Time typed today (or this session, signed out), eg. "05:12 today". Reactive. */
 export function getTimeTodayString(): string {
   const secString = DateTime.secondsToString(Math.round(seconds()), true, true);
-  return secString + (addedAllToday() ? " today" : " session");
+  return (addedAllToday() ? "今日 " : "本次 ") + secString;
 }
 
 /** Starts the count from today's saved results (the results are loaded). */

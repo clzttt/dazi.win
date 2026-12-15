@@ -1,6 +1,7 @@
 import { createMemo } from "solid-js";
 
 import { getConfig } from "../../../../config/store";
+import { t } from "../../../../i18n";
 import { getActiveTags } from "../../../../queries/tags";
 import { showCommandline } from "../../../../states/commandline";
 import { getCustomTextIndicator } from "../../../../states/core";
@@ -138,7 +139,7 @@ function LoadedChallenge() {
 function ZenMode() {
   return (
     <Notice when={getConfig.mode === "zen"}>
-      <Kbd hotkey="Shift+Enter" /> to finish zen
+      按 <Kbd hotkey="Shift+Enter" /> 结束禅模式
     </Notice>
   );
 }
@@ -218,7 +219,7 @@ function PaceCaretNotice() {
       suffix: ` ${getConfig.typingSpeedUnit}`,
     });
 
-    return `${type} pace ${speed}`;
+    return `${t(type)}配速 ${speed}`;
   });
 
   return (

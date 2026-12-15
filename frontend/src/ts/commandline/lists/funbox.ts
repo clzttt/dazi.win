@@ -23,6 +23,7 @@ for (const funbox of getAllFunboxes()) {
   list.push({
     id: `changeFunbox${funbox.name}`,
     display: funbox.name.replace(/_/g, " "),
+    noTranslate: true,
     available: () => {
       const activeNames = getActiveFunboxNames();
       if (activeNames.includes(funbox.name)) return true;

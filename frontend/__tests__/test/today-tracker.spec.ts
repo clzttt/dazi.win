@@ -20,7 +20,7 @@ describe("today tracker", () => {
     TodayTracker.addSeconds(30);
     TodayTracker.addSeconds(15);
 
-    expect(TodayTracker.getTimeTodayString()).toBe("00:00:45 today");
+    expect(TodayTracker.getTimeTodayString()).toBe("今日 00:00:45");
   });
 
   it("starts over on the next day, across a month boundary", async () => {
@@ -31,7 +31,7 @@ describe("today tracker", () => {
     vi.setSystemTime(new Date(2026, 1, 1, 0, 1));
     TodayTracker.addSeconds(15);
 
-    expect(TodayTracker.getTimeTodayString()).toBe("00:00:15 today");
+    expect(TodayTracker.getTimeTodayString()).toBe("今日 00:00:15");
   });
 
   it("keeps adding up after rolling over to a new day", async () => {
@@ -43,6 +43,6 @@ describe("today tracker", () => {
     TodayTracker.addSeconds(15);
     TodayTracker.addSeconds(20);
 
-    expect(TodayTracker.getTimeTodayString()).toBe("00:00:35 today");
+    expect(TodayTracker.getTimeTodayString()).toBe("今日 00:00:35");
   });
 });

@@ -33,6 +33,7 @@ function update(): void {
     subgroup.list.push({
       id: `applyPreset${preset._id}`,
       display: preset.name,
+      noTranslate: true,
       exec: async (): Promise<void> => {
         await applyPreset(preset._id);
       },

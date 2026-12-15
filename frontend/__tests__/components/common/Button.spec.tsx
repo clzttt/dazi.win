@@ -187,12 +187,12 @@ describe("Button component", () => {
           //
         }}
         text="Hello"
-        balloon={{ text: "test" }}
+        balloon={{ text: "balloon text" }}
       />
     ));
 
     const button = container.querySelector("button");
-    expect(button).toHaveAttribute("aria-label", "test");
+    expect(button).toHaveAttribute("aria-label", "balloon text");
     expect(button).toHaveAttribute("data-balloon-pos", "up");
   });
 
@@ -203,12 +203,12 @@ describe("Button component", () => {
           //
         }}
         text="Hello"
-        balloon={{ text: "test", position: "down" }}
+        balloon={{ text: "balloon text", position: "down" }}
       />
     ));
 
     const button = container.querySelector("button");
-    expect(button).toHaveAttribute("aria-label", "test");
+    expect(button).toHaveAttribute("aria-label", "balloon text");
     expect(button).toHaveAttribute("data-balloon-pos", "down");
   });
 
@@ -217,12 +217,12 @@ describe("Button component", () => {
       <Button
         href="http://example.com"
         text="Hello"
-        balloon={{ text: "test" }}
+        balloon={{ text: "balloon text" }}
       />
     ));
 
     const anchor = container.querySelector("a");
-    expect(anchor).toHaveAttribute("aria-label", "test");
+    expect(anchor).toHaveAttribute("aria-label", "balloon text");
     expect(anchor).toHaveAttribute("data-balloon-pos", "up");
   });
 
@@ -231,12 +231,12 @@ describe("Button component", () => {
       <Button
         href="http://example.com"
         text="Hello"
-        balloon={{ text: "test", position: "down" }}
+        balloon={{ text: "balloon text", position: "down" }}
       />
     ));
 
     const anchor = container.querySelector("a");
-    expect(anchor).toHaveAttribute("aria-label", "test");
+    expect(anchor).toHaveAttribute("aria-label", "balloon text");
     expect(anchor).toHaveAttribute("data-balloon-pos", "down");
   });
 

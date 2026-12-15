@@ -1,14 +1,9 @@
-import {
-  Analytics as AnalyticsType,
-  getAnalytics,
-  logEvent,
-  setAnalyticsCollectionEnabled,
-} from "firebase/analytics";
-import { forkFeatures } from "../constants/fork";
-import { getFirebaseApp } from "./firebase-app";
+import type { Analytics as AnalyticsType } from "firebase/analytics";
+import { ANALYTICS_ENABLED } from "../constants/fork";
 import { createErrorMessage } from "../utils/error";
 
 let analytics: AnalyticsType | undefined;
+let firebaseAnalytics: typeof import("firebase/analytics") | undefined;
 // set before the app loads, so a second activation can't race the first
 let activated = false;
 
@@ -16,19 +11,19 @@ export async function logAnalyticsEvent(
   eventName: string,
   params?: Record<string, string>,
 ): Promise<void> {
-  if (analytics === undefined) {
+  if (analytics === undefined || firebaseAnalytics === undefined) {
     console.log("Analytics unavailable");
     return;
   }
   try {
-    logEvent(analytics, eventName, params);
+    firebaseAnalytics.logEvent(analytics, eventName, params);
   } catch (e) {
     console.log("Analytics unavailable");
   }
 }
 
 export async function activateAnalytics(): Promise<void> {
-  if (!forkFeatures.analytics) return;
+  if (!ANALYTICS_ENABLED) return;
   if (activated) {
     console.warn("Analytics already activated");
     return;
@@ -36,8 +31,11 @@ export async function activateAnalytics(): Promise<void> {
   activated = true;
   console.log("Activating Analytics");
   try {
-    analytics = getAnalytics(await getFirebaseApp());
-    setAnalyticsCollectionEnabled(analytics, true);
+    // loaded on demand: firebase stays out of the first load
+    firebaseAnalytics = await import("firebase/analytics");
+    const { getFirebaseApp } = await import("./firebase-app");
+    analytics = firebaseAnalytics.getAnalytics(await getFirebaseApp());
+    firebaseAnalytics.setAnalyticsCollectionEnabled(analytics, true);
     document.body.insertAdjacentHTML(
       "beforeend",
       `

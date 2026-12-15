@@ -1,10 +1,11 @@
-import { JSXElement } from "solid-js";
+import { JSXElement, Show } from "solid-js";
 
-import { forkInfo } from "../../../constants/fork";
+import { forkFeatures, forkInfo } from "../../../constants/fork";
 import { getIsScreenshotting } from "../../../states/core";
 import { showModal } from "../../../states/modals";
 import { isFocusMode } from "../../../states/test";
 import { cn } from "../../../utils/cn";
+import { isDevEnvironment } from "../../../utils/env";
 import { Button } from "../../common/Button";
 import { isLoadingShown } from "../../core/PageSwitcher";
 import { Keytips } from "./Keytips";
@@ -76,7 +77,10 @@ export function Footer(): JSXElement {
         </div>
         <div class="flex flex-col items-end text-right lg:flex-row">
           <ThemeIndicator />
-          <VersionButton />
+          {/* without the upstream release check it has no version to show */}
+          <Show when={forkFeatures.upstreamVersionCheck || isDevEnvironment()}>
+            <VersionButton />
+          </Show>
         </div>
       </div>
     </footer>

@@ -111,6 +111,21 @@ export function Nav(): JSXElement {
           to="/leaderboards"
         />
       </Show>
+      <Show when={isOfflineMode()}>
+        <Button
+          variant="text"
+          fa={{
+            icon: "fa-history",
+            fixedWidth: true,
+          }}
+          class={buttonClass()}
+          dataset={{
+            "data-nav-item": "history",
+          }}
+          balloon={{ text: "本地成绩", position: "down" }}
+          to="/history"
+        />
+      </Show>
       <Button
         variant="text"
         fa={{

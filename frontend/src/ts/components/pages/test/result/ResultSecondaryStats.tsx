@@ -58,9 +58,9 @@ export function ResultSecondaryStats(props: Props): JSXElement {
     decimals()
       ? formatPercentage(props.result.keyConsistency, {
           showDecimalPlaces: true,
-          suffix: " key",
+          suffix: " 按键",
         })
-      : `${props.result.consistency}% (${props.result.keyConsistency}% key)`;
+      : `${props.result.consistency}% (按键 ${props.result.keyConsistency}%)`;
 
   const afkPercent = (): number =>
     roundTo2((props.result.afkDuration / props.result.testDuration) * 100 || 0);
@@ -73,7 +73,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
   };
 
   const timeBalloon = (): string => {
-    const afk = `${props.result.afkDuration}s afk ${afkPercent()}%`;
+    const afk = `挂机 ${props.result.afkDuration}s ${afkPercent()}%`;
     if (decimals()) return afk;
     return `${roundTo2(props.result.testDuration)}s (${afk})`;
   };
@@ -125,7 +125,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
         <Balloon
           data-ui-element="resultStatValue"
           class={cn("text-[2em] leading-[1em] text-main", mobileBalloonClass)}
-          text={"correct\nincorrect\nextra\nmissed"}
+          text={"正确\n错误\n多打\n漏打"}
           break
         >
           {props.result.charStats.join("/")}
@@ -151,7 +151,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
         >
           <div>{timeText()}</div>
           <div class={timeNoteClass} data-ui-element="resultStatSubValue">
-            {afkPercent() > 0 ? `${afkPercent()}% afk` : ""}
+            {afkPercent() > 0 ? `挂机 ${afkPercent()}%` : ""}
           </div>
           <div class={timeNoteClass} data-ui-element="resultStatSubValue">
             {getTimeTodayString()}
@@ -274,7 +274,7 @@ function QuoteSource(props: { quote: Quote }): JSXElement {
   return (
     <div class="max-w-120" data-ui-element="resultStat">
       <div class={cn("text-sub", "flex items-center")}>
-        <span class="mr-2">source</span>
+        <span class="mr-2">出处</span>
         <Show when={isAuthenticated()}>
           <QuoteButtons quote={props.quote} />
         </Show>

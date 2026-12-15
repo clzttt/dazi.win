@@ -3,6 +3,7 @@ import type { JSX, JSXElement, ParentProps } from "solid-js";
 import { splitProps } from "solid-js";
 import { Dynamic } from "solid-js/web";
 
+import { t } from "../../i18n";
 import { getIsScreenshotting } from "../../states/core";
 
 export type BalloonProps = {
@@ -32,7 +33,7 @@ export function buildBalloonHtmlProperties(
     return {};
   }
   return {
-    "aria-label": options.text,
+    "aria-label": t(options.text),
     "data-balloon-pos": options.position ?? "up",
     ...(options.break ? { "data-balloon-break": "" } : {}),
     ...(options.length ? { "data-balloon-length": options.length } : {}),

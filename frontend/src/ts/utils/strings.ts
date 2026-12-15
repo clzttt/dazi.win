@@ -1,6 +1,7 @@
 import { Language } from "@monkeytype/schemas/languages";
 import { STRONG_RTL_CHARACTER } from "./direction-regex";
 import { isSpace } from "@monkeytype/util/strings";
+import { t } from "../i18n";
 
 /**
  * Removes accents from a string.
@@ -156,7 +157,17 @@ export function getLanguageDisplayString(
   } else {
     out = language;
   }
-  return replaceUnderscoresWithSpaces(out);
+  return translateLanguageName(replaceUnderscoresWithSpaces(out));
+}
+
+/** "chinese simplified 1k" -> "简体中文 1k": the dictionary has the bare names. */
+function translateLanguageName(name: string): string {
+  const exact = t(name);
+  if (exact !== name) return exact;
+  const sized = /^(.*) (\d+k)$/.exec(name);
+  if (sized?.[1] === undefined) return name;
+  const base = t(sized[1]);
+  return base === sized[1] ? name : `${base} ${sized[2]}`;
 }
 
 /**

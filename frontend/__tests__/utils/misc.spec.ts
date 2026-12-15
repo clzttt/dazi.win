@@ -12,7 +12,7 @@ import { Language } from "@monkeytype/schemas/languages";
 import { getErrorMessage } from "../../src/ts/utils/error";
 
 describe("misc.ts", () => {
-  describe("getLanguageDisplayString", () => {
+  describe("getLanguageDisplayString (translated)", () => {
     it("should return correctly formatted strings", () => {
       const tests: {
         input: Language;
@@ -22,22 +22,22 @@ describe("misc.ts", () => {
         {
           input: "english",
           noSizeString: false,
-          expected: "english",
+          expected: "英语",
         },
         {
           input: "english_1k",
           noSizeString: false,
-          expected: "english 1k",
+          expected: "英语 1k",
         },
         {
           input: "english_1k",
           noSizeString: true,
-          expected: "english",
+          expected: "英语",
         },
         {
           input: "english_medical",
           noSizeString: false,
-          expected: "english medical",
+          expected: "英语医学词汇",
         },
         {
           input: "arabic_egypt_1k",

@@ -1,7 +1,8 @@
-import { forkFeatures } from "../constants/fork";
+import { SENTRY_ENABLED } from "../constants/fork";
 import { envConfig } from "virtual:env-config";
 
 async function getSentry(): Promise<typeof import("@sentry/browser")> {
+  if (!SENTRY_ENABLED) throw new Error("Sentry is disabled in this build");
   return await import("@sentry/browser");
 }
 
@@ -10,7 +11,7 @@ let debug = false;
 let activated = false;
 
 export async function activateSentry(): Promise<void> {
-  if (!forkFeatures.sentry) return;
+  if (!SENTRY_ENABLED) return;
   if (activated) {
     console.warn("Sentry already activated");
     return;

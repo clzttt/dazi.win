@@ -26,13 +26,13 @@ export function ResultMainStats(props: Props): JSXElement {
   const unit = () => getConfig.typingSpeedUnit;
 
   const speedText = (wpm: number): string =>
-    wpm >= 1000 ? "Infinite" : formatTypingSpeed(wpm);
+    wpm >= 1000 ? "∞" : formatTypingSpeed(wpm);
 
   const accCounts = createMemo(() => getAccuracy(props.eventLog));
 
   const accBalloon = (): string | undefined => {
     const counts = accCounts();
-    const countsText = `${counts.correct} correct\n${counts.incorrect} incorrect`;
+    const countsText = `正确 ${counts.correct}\n错误 ${counts.incorrect}`;
     if (decimals()) return countsText;
     const acc =
       props.result.acc === 100
@@ -51,7 +51,7 @@ export function ResultMainStats(props: Props): JSXElement {
     >
       <div class="text-[2rem]" data-ui-element="resultStat">
         <div class="flex items-center leading-[0.5em] text-sub">
-          <div>{unit()}</div>
+          <div>{unit() === "cpm" ? "字/分" : unit()}</div>
           <Crown />
         </div>
         <Balloon

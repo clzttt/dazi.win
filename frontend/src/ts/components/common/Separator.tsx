@@ -1,5 +1,6 @@
 import { JSXElement, Show } from "solid-js";
 
+import { t } from "../../i18n";
 import { cn } from "../../utils/cn";
 
 export function Separator(props: {
@@ -33,7 +34,7 @@ export function Separator(props: {
             `rounded bg-sub-alt`,
           )}
         ></div>
-        <div>{props.text}</div>
+        <div>{t(props.text ?? "")}</div>
         <div
           class={cn(
             props.vertical ? "h-full w-1" : "h-1 w-full",

@@ -12,6 +12,7 @@ import {
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { useSavedIndicator } from "../../../../hooks/useSavedIndicator";
+import { tMaybe } from "../../../../i18n";
 import { showNoticeNotification } from "../../../../states/notifications";
 import FileStorage from "../../../../utils/file-storage";
 import { getOptions } from "../../../../utils/zod";
@@ -61,13 +62,10 @@ export function CustomBackground(): JSXElement {
       extraSearchKeywords={getOptionSearchKeywords("customBackgroundSize")}
       description={
         <>
-          {configMetadata.customBackground.description}
+          {tMaybe(configMetadata.customBackground.description)}
           <br />
           <div class="mt-2 text-em-xs">
-            Note: The local image is stored in your browser&apos;s local storage
-            and will not be uploaded to the server. This means that if you clear
-            your browser&apos;s local storage or use a different browser, the
-            local image will be lost.
+            注意：本地图片只保存在当前浏览器的本地存储中，不会上传。清除浏览器数据或换用其他浏览器后，本地图片会丢失。
           </div>
         </>
       }
@@ -121,7 +119,7 @@ export function CustomBackground(): JSXElement {
                   class="inline-flex w-full cursor-pointer items-center justify-center gap-[0.5em] rounded border-0 bg-sub-alt p-[0.5em] text-text transition-[color,background,opacity] duration-125 hover:bg-text hover:text-bg"
                 >
                   <Fa icon="fa-file-import" fixedWidth />
-                  use local image
+                  使用本地图片
                 </label>
                 <Separator text="or" />
               </>

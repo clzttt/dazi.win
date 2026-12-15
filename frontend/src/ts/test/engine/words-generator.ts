@@ -44,6 +44,7 @@ import {
   setCurrentQuote,
 } from "../../states/test";
 import * as TestWords from "./test-words";
+import { t } from "../../i18n";
 
 //pin implementation
 const random = Math.random;
@@ -553,9 +554,11 @@ async function getQuoteWordList(
   if (languageQuotes.quotes.length === 0) {
     setConfig("mode", "words");
     throw new WordGenError(
-      `No ${getTestSettings()
-        .language.replace(/_\d*k$/g, "")
-        .replace(/_/g, " ")} quotes found`,
+      `当前语言（${t(
+        getTestSettings()
+          .language.replace(/_\d*k$/g, "")
+          .replace(/_/g, " "),
+      )}）没有名句库，已切换回单词模式`,
     );
   }
 

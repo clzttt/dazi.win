@@ -4,6 +4,8 @@ export type EnvConfig = {
   offline: boolean;
   isDevelopment: boolean;
   clientVersion: string;
+  /** languages with a quotes file (static/quotes); undefined: not known */
+  quoteLanguages?: string[];
   recaptchaSiteKey: string;
   quickLoginEmail: string | undefined;
   quickLoginPassword: string | undefined;

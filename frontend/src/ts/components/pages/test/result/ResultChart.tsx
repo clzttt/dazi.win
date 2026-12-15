@@ -33,6 +33,7 @@ import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { Theme } from "../../../../constants/themes";
 import { createLocalStorageSignal } from "../../../../hooks/createLocalStorageSignal";
+import { t } from "../../../../i18n";
 import { getTag } from "../../../../queries/tags";
 import { getLocalPB } from "../../../../queries/user";
 import { showSuccessNotification } from "../../../../states/notifications";
@@ -52,6 +53,7 @@ import {
 } from "../../../../utils/arrays";
 import { cn } from "../../../../utils/cn";
 import { blendTwoHexColors } from "../../../../utils/colors";
+import { isOfflineMode } from "../../../../utils/env";
 import {
   get as getTypingSpeedUnit,
   TypingSpeedUnitSettings,
@@ -304,7 +306,7 @@ const legend: LegendItem[] = [
     text: "pb",
     icon: "fa-crown",
     legendColor: "[--legend-color:var(--sub-color)]",
-    visible: () => isAuthenticated(),
+    visible: () => isAuthenticated() || isOfflineMode(),
   },
   {
     id: "tagPbLine",
@@ -439,7 +441,7 @@ function buildChartConfig(
         {
           //@ts-expect-error the type is defined incorrectly, have to ignore the error
           clip: false,
-          label: "raw",
+          label: t("raw"),
           data: data.raw,
           hidden: !vis.raw,
           borderColor: rawColor,
@@ -455,7 +457,7 @@ function buildChartConfig(
         {
           //@ts-expect-error the type is defined incorrectly, have to ignore the error
           clip: false,
-          label: "errors",
+          label: t("errors"),
           data: data.err,
           hidden: !vis.errors,
           borderColor: theme.error,
@@ -473,7 +475,7 @@ function buildChartConfig(
         {
           //@ts-expect-error the type is defined incorrectly, have to ignore the error
           clip: false,
-          label: "burst",
+          label: t("burst"),
           data: data.burst,
           hidden: !vis.burst,
           borderColor: theme.sub,
@@ -495,12 +497,12 @@ function buildChartConfig(
           axis: "x",
           ticks: { autoSkip: true, autoSkipPadding: 20 },
           display: true,
-          title: { display: false, text: "Seconds" },
+          title: { display: false, text: t("Seconds") },
         },
         wpm: {
           axis: "y",
           display: true,
-          title: { display: true, text: unit.fullUnitString },
+          title: { display: true, text: t(unit.fullUnitString) },
           beginAtZero: true,
           min,
           max,
@@ -510,7 +512,7 @@ function buildChartConfig(
         raw: {
           axis: "y",
           display: false,
-          title: { display: true, text: "Raw Words per Minute" },
+          title: { display: true, text: t("Raw Words per Minute") },
           beginAtZero: true,
           min,
           max,
@@ -520,7 +522,7 @@ function buildChartConfig(
         burst: {
           axis: "y",
           display: false,
-          title: { display: true, text: "Burst Words per Minute" },
+          title: { display: true, text: t("Burst Words per Minute") },
           beginAtZero: true,
           min,
           max,
@@ -531,7 +533,7 @@ function buildChartConfig(
           axis: "y",
           display: true,
           position: "right",
-          title: { display: true, text: "Errors" },
+          title: { display: true, text: t("Errors") },
           beginAtZero: true,
           max: Math.max(...data.err),
           ticks: { precision: 0, autoSkip: true, autoSkipPadding: 20 },
@@ -663,7 +665,7 @@ export function ResultChart(props: {
                     !active() ? "line-through" : "",
                   )}
                 >
-                  {item.text}
+                  {t(item.text)}
                 </div>
               </Button>
             );

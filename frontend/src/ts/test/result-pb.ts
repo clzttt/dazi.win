@@ -6,6 +6,7 @@ import { getLocalPB } from "../queries/user";
 import { formatTypingSpeed } from "../utils/format";
 import { hideCrown, ResultTag, resultState, showCrown } from "../states/result";
 import { CompletedResult } from "../states/test";
+import { isOfflineMode } from "../utils/env";
 
 export type PbEligibility = {
   value: boolean;
@@ -65,8 +66,9 @@ export function updateCrown(
     if (pbDiff <= 0) {
       hideCrown();
     } else {
-      //show half crown as the pb is not confirmed by the server
-      showCrown("pending", `+${diffText}`);
+      //show half crown as the pb is not confirmed by the server (offline
+      //there is no server: the local pb is the pb)
+      showCrown(isOfflineMode() ? "normal" : "pending", `+${diffText}`);
     }
   } else if (pbDiff <= 0) {
     showCrown(

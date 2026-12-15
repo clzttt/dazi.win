@@ -6,7 +6,7 @@ import {
 } from "@tanstack/solid-router";
 import { JSX, JSXElement, Match, Show, splitProps, Switch } from "solid-js";
 
-import { t } from "../../i18n";
+import { t, tMaybe } from "../../i18n";
 import { cn } from "../../utils/cn";
 import { BalloonProps, buildBalloonHtmlProperties } from "./Balloon";
 import { Fa, FaProps } from "./Fa";
@@ -86,7 +86,8 @@ function ButtonContent(props: {
     <>
       <Show when={props.fa}>{(fa) => <Fa {...fa()} />}</Show>
       <Show when={props.text}>{(text) => <>{t(text())}</>}</Show>
-      {props.children}
+      {/* plain text children ("off", "custom") are translated too */}
+      {tMaybe(props.children)}
     </>
   );
 }

@@ -21,6 +21,7 @@ const createThemeCommand = (theme: ThemeWithName): Command => {
   return {
     id: `changeTheme${capitalizeFirstLetterOfEachWord(theme.name)}`,
     display: theme.name.replace(/_/g, " "),
+    noTranslate: true,
     configValue: theme.name,
     customData: {
       main: theme.main,

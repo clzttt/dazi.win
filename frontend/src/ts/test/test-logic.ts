@@ -3,6 +3,7 @@ import { getLocalPB } from "../queries/user";
 import {
   getRememberLazyMode,
   setRememberLazyMode,
+  defaultsToLazyMode,
   getPrefersArabicLazyMode,
 } from "../states/lazy-mode";
 import Ape from "../ape";
@@ -130,6 +131,8 @@ import { getLiveCachedAccuracy } from "./engine/events/live-cache";
 import { resetModifierState } from "../states/modifiers";
 import { nthElementFromArray } from "../utils/arrays";
 import { appendRenderedWord } from "../states/words-render";
+import { addLocalResult, toLocalResult } from "../local-results/store";
+import { isOfflineMode } from "../utils/env";
 
 let slowTimerNotificationIds: number[] = [];
 
@@ -577,7 +580,9 @@ async function init(token: number): Promise<"ok" | "failed" | "superseded"> {
     if (e instanceof WordGenError || e instanceof Error) {
       lastInitError = e;
     }
-    console.error(e);
+    // a WordGenError is expected (e.g. no quotes for this language): it is
+    // shown to the user below
+    if (!(e instanceof WordGenError)) console.error(e);
     if (e instanceof WordGenError) {
       if (e.message.length > 0) {
         showNoticeNotification(e.message, {
@@ -908,6 +913,9 @@ function onResult({
         return outcome;
       });
     }
+  } else if (isOfflineMode()) {
+    // no backend: the result is kept in this browser (saved below, after
+    // the pb check against the earlier results)
   } else {
     // logged out
     void logAnalyticsEvent("testCompletedNoLogin");
@@ -939,6 +947,11 @@ function onResult({
 
   const pbEligibility = getPbEligibility(completedEvent, dontSave);
   updateCrown(completedEvent, pbEligibility);
+  if (isOfflineMode() && !dontSave) {
+    void addLocalResult(
+      toLocalResult(completedEvent, pbEligibility?.value === true),
+    );
+  }
   setResultState({
     details,
     tags: getResultTags(completedEvent, pbEligibility),
@@ -1169,13 +1182,19 @@ export function repeatTest(): void {
 // lazy mode to the config area, the keymap highlight to Keymap, the zipf check
 // to its funbox definition
 createRoot(() => {
-  // automatically enable lazy mode for arabic
+  // automatically enable lazy mode for arabic and pinyin
   createEffect(
     on(
       () => getConfig.language,
       (language) => {
         if (!untrack(isTestPageMounted)) return;
-        if (language.startsWith("arabic") && getPrefersArabicLazyMode()) {
+        if (defaultsToLazyMode(language) && getPrefersArabicLazyMode()) {
+          if (
+            language.startsWith("pinyin") &&
+            !untrack(() => getConfig.lazyMode)
+          ) {
+            showNoticeNotification("已开启懒惰模式：拼音可以不输入声调");
+          }
           setConfig("lazyMode", true, {
             nosave: true,
           });

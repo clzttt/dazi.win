@@ -11,14 +11,21 @@ import { getDefaultConfig } from "../constants/default-config";
 import { Fonts } from "../constants/fonts";
 import { t } from "../i18n";
 import { getCustomThemes } from "../queries/custom-themes";
-import { setPrefersArabicLazyMode } from "../states/lazy-mode";
+import {
+  defaultsToLazyMode,
+  setPrefersArabicLazyMode,
+} from "../states/lazy-mode";
 import { showNoticeNotification } from "../states/notifications";
+import { getAutoCpm, prefersCpm, setAutoCpm } from "../states/speed-unit";
 import { setRandomTheme } from "../theme/state";
 import { FaObject } from "../types/font-awesome";
 import { Validation } from "../types/validation";
-import { isDevEnvironment } from "../utils/env";
+import { isDevEnvironment, isOfflineMode } from "../utils/env";
 import { reloadAfter } from "../utils/misc";
-import { capitalizeFirstLetter } from "../utils/strings";
+import {
+  capitalizeFirstLetter,
+  getLanguageDisplayString,
+} from "../utils/strings";
 import { DeepReadonly } from "../utils/types";
 import { get as getTypingSpeedUnit } from "../utils/typing-speed-units";
 import { getOptions } from "../utils/zod";
@@ -401,9 +408,30 @@ const configMetadataEntries = {
     changeRequiresRestart: true,
     group: "test",
     description: "Change in which language you want to type.",
+    // chinese is counted in characters: wpm <-> cpm (states/speed-unit)
+    afterSet: ({ nosave, currentConfig }) => {
+      if (nosave) return;
+      const unit = currentConfig.typingSpeedUnit;
+      const language = currentConfig.language;
+      // setters imports this module: load it lazily
+      void import("./setters").then(({ setConfig }) => {
+        if (prefersCpm(language)) {
+          if (unit !== "wpm") return;
+          setConfig("typingSpeedUnit", "cpm");
+          setAutoCpm(true);
+          showNoticeNotification("中文按字计速：速度单位已切换为 字/分（cpm）");
+        } else if (getAutoCpm()) {
+          setAutoCpm(false);
+          if (unit === "cpm") setConfig("typingSpeedUnit", "wpm");
+        }
+      });
+    },
     commandline: {
       subgroup: {
         options: "fromSchema",
+        display: (value) => getLanguageDisplayString(value),
+        // the english name stays searchable
+        alias: (value) => value.replace(/_/g, " "),
       },
     },
   },
@@ -480,9 +508,9 @@ const configMetadataEntries = {
     fa: { icon: "fa-eye-slash" },
     optionsMetadata: {
       true: {
-        // Use an `&ensp;` here so that the `on` button for blind mode will
-        // have the same height on both Chromium and Firefox.
-        displayString: " ",
+        // upstream shows a blank "on" button (a blind joke); spelled out here
+        // so it doesn't look broken
+        displayString: "开",
       },
     },
     displayString: "blind mode",
@@ -909,7 +937,7 @@ const configMetadataEntries = {
       "Replaces accents / diacritics / special characters with their normal letter equivalents.",
     // remember the user's choice for arabic (writes that save are the user's)
     afterSet: ({ nosave, currentConfig }) => {
-      if (!nosave && currentConfig.language.startsWith("arabic")) {
+      if (!nosave && defaultsToLazyMode(currentConfig.language)) {
         setPrefersArabicLazyMode(currentConfig.lazyMode);
       }
     },
@@ -1097,18 +1125,21 @@ const configMetadataEntries = {
     description:
       "Displays a second caret that moves at constant speed. The 'average' option averages the speed of last 10 results. The 'tag pb' option takes the highest PB of any active tag. The 'daily' option takes the highest speed of the last 24 hours.",
     optionsMetadata: {
+      // need an account: hidden without a backend
       tagPb: {
         displayString: "tag pb",
+        visible: !isOfflineMode(),
       },
       average: {},
       custom: {},
-      daily: {},
+      daily: { visible: !isOfflineMode() },
       last: {},
       off: {},
       pb: {},
     },
     isBlocked: ({ value }) => {
       if (document.readyState === "complete") {
+        if (value === "pb" && isOfflineMode()) return false;
         if ((value === "pb" || value === "tagPb") && !isAuthenticated()) {
           showNoticeNotification(
             `Pace caret "pb" and "tag pb" are unavailable without an account`,
@@ -1410,6 +1441,17 @@ const configMetadataEntries = {
     changeRequiresRestart: false,
     group: "appearance",
     description: "Display typing speed in the specified unit.",
+    // the user's own choice: don't switch it back automatically
+    afterSet: ({ nosave }) => {
+      if (!nosave) setAutoCpm(false);
+    },
+    optionsMetadata: {
+      wpm: { displayString: "词/分 (wpm)" },
+      cpm: { displayString: "字/分 (cpm)" },
+      wps: { displayString: "词/秒 (wps)" },
+      cps: { displayString: "字/秒 (cps)" },
+      wph: { displayString: "词/时 (wph)" },
+    },
     commandline: {
       subgroup: {
         options: "fromSchema",

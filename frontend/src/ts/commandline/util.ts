@@ -150,6 +150,16 @@ function buildCommandWithSubgroup<K extends keyof ConfigSchemas.Config>(
   };
 }
 
+/** Config keys whose options are names, not words to translate. */
+const nameConfigKeys = new Set<keyof ConfigSchemas.Config>([
+  "theme",
+  "themeLight",
+  "themeDark",
+  "fontFamily",
+  "layout",
+  "keymapLayout",
+]);
+
 function buildSubgroupCommand<K extends keyof ConfigSchemas.Config>(
   key: keyof ConfigSchemas.Config,
   value: ConfigSchemas.Config[K],
@@ -166,15 +176,21 @@ function buildSubgroupCommand<K extends keyof ConfigSchemas.Config>(
 ): Command {
   const val = value;
 
+  // names (themes, fonts, layouts) are shown untranslated: "dots" is a theme
+  const isName = nameConfigKeys.has(key);
   // same label as the settings page unless the commandline overrides it
   const displayString =
-    commandDisplay?.(value) ?? optionLabel(optionMeta, value);
+    commandDisplay?.(value) ??
+    (isName
+      ? (optionMeta?.displayString ?? String(value).replace(/_/g, " "))
+      : optionLabel(optionMeta, value));
 
   return {
     id: `set${capitalizeFirstLetter(key)}${capitalizeFirstLetter(
       val.toString(),
     )}`,
     display: displayString,
+    noTranslate: isName || undefined,
     configValueMode: commandConfigValueMode?.(value),
     alias: commandAlias?.(value) ?? undefined,
     configValue: val,

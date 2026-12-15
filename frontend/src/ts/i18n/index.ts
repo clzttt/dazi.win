@@ -7,6 +7,11 @@ import { zh } from "./zh";
 export function t(text: string): string {
   const exact = zh[text] ?? zh[text.toLowerCase()];
   if (exact !== undefined) return exact;
+  // "Theme...", "custom..." : the title with its ellipsis
+  if (text.endsWith("...") && text.length > 3) {
+    const base = t(text.slice(0, -3));
+    if (base !== text.slice(0, -3)) return `${base}...`;
+  }
   if (text.includes(" > ")) {
     return text
       .split(" > ")
@@ -14,6 +19,14 @@ export function t(text: string): string {
       .join(" > ");
   }
   return text;
+}
+
+/** A command's display text: names (themes, fonts...) stay as they are. */
+export function tCommand(command: {
+  display: string;
+  noTranslate?: boolean;
+}): string {
+  return command.noTranslate === true ? command.display : t(command.display);
 }
 
 /** `t` for text that may be JSX: only plain strings are translated. */

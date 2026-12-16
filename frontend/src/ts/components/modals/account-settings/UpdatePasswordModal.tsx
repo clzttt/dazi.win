@@ -75,7 +75,7 @@ export function showUpdatePasswordModal(): void {
 
       return {
         status: "success",
-        message: "密码已修改，请用新密码重新登录",
+        message: "密码已修改，所有设备都已退出。请用新密码重新登录",
       };
     },
   });

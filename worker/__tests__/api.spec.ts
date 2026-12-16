@@ -89,6 +89,26 @@ describe("same-origin check", () => {
   });
 });
 
+describe("POST /api/users/signup", () => {
+  it("refuses a name another sign up took meanwhile", async () => {
+    const env = makeEnv();
+    const cookie = await signUp(env);
+    await signUp(env, "other@example.com");
+    // the other account gets the name between the check and the insert
+    await env.DB.exec(
+      "CREATE TRIGGER race BEFORE INSERT ON users BEGIN " +
+        "INSERT INTO users (id, username, created_at) SELECT id, " +
+        "NEW.username, 0 FROM auth_users WHERE email = 'other@example.com'; END",
+    );
+    const response = await call(env, "POST", "/api/users/signup", {
+      body: JSON.stringify({ name: "tester" }),
+      headers: { Cookie: cookie },
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ message: "该用户名已被占用" });
+  });
+});
+
 describe("verification email", () => {
   let env: Env;
   let log: MockInstance<typeof console.log>;

@@ -33,6 +33,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Whether a query failed on a unique index. Drizzle wraps the database's
+ * error (`DrizzleQueryError`, its message the query): the reason is in the
+ * cause.
+ */
+export function isUniqueViolation(error: unknown): boolean {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    if (e.message.includes("UNIQUE")) return true;
+  }
+  return false;
+}
+
 /** Better Auth, or a 503 while the secret isn't configured. */
 export async function requireAuth(c: AppContext): Promise<Auth> {
   if (!isSet(c.env.BETTER_AUTH_SECRET)) {
@@ -436,7 +448,7 @@ export const usersRoutes = new Hono<AppEnv>()
       await db.insert(schema.users).values({ id: user.id, username: name });
     } catch (error) {
       // a sign up racing this one took the name (or this user's row)
-      if (String(error).includes("UNIQUE")) {
+      if (isUniqueViolation(error)) {
         throw new ApiError(409, "该用户名已被占用");
       }
       throw error;
@@ -521,17 +533,32 @@ export const usersRoutes = new Hono<AppEnv>()
       .where(eq(schema.authUsers.email, newEmail))
       .get();
     if (taken !== undefined) throw new ApiError(409, "该邮箱已被其他账号使用");
-    await db
-      .update(schema.authUsers)
-      .set({ email: newEmail, emailVerified: false, updatedAt: new Date() })
-      .where(eq(schema.authUsers.id, user.id));
+    try {
+      await db
+        .update(schema.authUsers)
+        .set({ email: newEmail, emailVerified: false, updatedAt: new Date() })
+        .where(eq(schema.authUsers.id, user.id));
+    } catch (error) {
+      // another account took the address since the check
+      if (isUniqueViolation(error)) {
+        throw new ApiError(409, "该邮箱已被其他账号使用");
+      }
+      throw error;
+    }
     // the new address is to be verified: one email, as the resend's limit
     if (await claimVerificationEmail(db, user.id)) {
       const auth = await requireAuth(c);
-      await auth.api
-        .sendVerificationEmail({ body: { email: newEmail } })
-        .catch((error: unknown) => console.error(error));
+      try {
+        await auth.api.sendVerificationEmail({ body: { email: newEmail } });
+      } catch (error) {
+        // the email changed all the same: the user can resend at once
+        console.error(error);
+        await releaseVerificationEmail(db, user.id);
+      }
     }
+    // every device signs in again, with the new email
+    await deleteSessions(db, user.id);
+    clearSessionCookies(c);
     return c.json({ message: "Email updated", data: null });
   })
   .patch("/password", async (c) => {

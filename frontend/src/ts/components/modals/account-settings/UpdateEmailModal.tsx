@@ -71,7 +71,8 @@ export function showUpdateEmailModal(): void {
 
       return {
         status: "success",
-        message: "邮箱已修改，请查收验证邮件并重新登录",
+        message:
+          "邮箱已修改，所有设备都已退出。请查收验证邮件，并用新邮箱重新登录",
       };
     },
   });

@@ -79,17 +79,66 @@ describe("account settings", () => {
   });
 
   describe("PATCH /api/users/email", () => {
-    it("changes the email, to be verified", async () => {
+    it("changes the email, to be verified, and signs out everywhere", async () => {
       const response = await send("PATCH", "/api/users/email", {
         newEmail: "New@Example.com",
         previousEmail: "tester@example.com",
       });
       expect(response.status).toBe(200);
-      const user = (await (await send("GET", "/api/users")).json<Json>())[
-        "data"
-      ] as Json;
+      expect(response.headers.getSetCookie()).toContainEqual(
+        expect.stringMatching(/^dazi\.session_token=;.*Max-Age=0/),
+      );
+      expect((await send("GET", "/api/users")).status).toBe(401);
+      expect(await createDb(env).select().from(schema.authSessions)).toEqual(
+        [],
+      );
+
+      expect((await signIn("tester@example.com", "Passw0rd!")).status).toBe(
+        401,
+      );
+      const signedIn = await signIn("new@example.com", "Passw0rd!");
+      expect(signedIn.status).toBe(200);
+      const user = (
+        await (
+          await send("GET", "/api/users", undefined, cookiesOf(signedIn))
+        ).json<Json>()
+      )["data"] as Json;
       expect(user["email"]).toBe("new@example.com");
-      expect((await signIn("new@example.com", "Passw0rd!")).status).toBe(200);
+    });
+
+    it("lets the user resend at once when the email failed", async () => {
+      env.RESEND_API_KEY = "re_test";
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response("down", { status: 500 })),
+      );
+      try {
+        const response = await send("PATCH", "/api/users/email", {
+          newEmail: "new@example.com",
+          previousEmail: "tester@example.com",
+        });
+        expect(response.status).toBe(200);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      // no cooldown left behind
+      expect(
+        await createDb(env).select().from(schema.authVerifications),
+      ).toEqual([]);
+    });
+
+    it("keeps the cooldown when the email went out", async () => {
+      await send("PATCH", "/api/users/email", {
+        newEmail: "new@example.com",
+        previousEmail: "tester@example.com",
+      });
+      const rows = await createDb(env)
+        .select({ id: schema.authVerifications.id })
+        .from(schema.authVerifications);
+      expect(rows).toEqual([
+        { id: expect.stringMatching(/^verification-email-sent:/) as string },
+      ]);
     });
 
     it("refuses an email another account has", async () => {
@@ -99,6 +148,23 @@ describe("account settings", () => {
         previousEmail: "tester@example.com",
       });
       expect(response.status).toBe(409);
+    });
+
+    it("refuses an email another account took meanwhile", async () => {
+      // another sign up gets the address between the check and the update
+      await env.DB.exec(
+        "CREATE TRIGGER race BEFORE UPDATE OF email ON auth_users BEGIN " +
+          "INSERT INTO auth_users (id, name, email, created_at, updated_at) " +
+          "VALUES ('racer', 'racer', NEW.email, 0, 0); END",
+      );
+      const response = await send("PATCH", "/api/users/email", {
+        newEmail: "new@example.com",
+        previousEmail: "tester@example.com",
+      });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        message: "该邮箱已被其他账号使用",
+      });
     });
 
     it("needs the current email", async () => {

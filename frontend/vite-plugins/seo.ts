@@ -16,6 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { marked } from "marked";
 import type { Plugin } from "vite";
+import { GOOGLE_TAG } from "./google-tag";
 
 const SITE = "https://dazi.win";
 const SITE_NAME = "打字赢";
@@ -510,6 +511,7 @@ function renderGuidePage(
     `<link rel="manifest" href="/manifest.json">`,
     `<link rel="stylesheet" href="${stylesheet}">`,
     `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7042973247834092" crossorigin="anonymous"></script>`,
+    GOOGLE_TAG,
     `<style>${GUIDE_CSS}</style></head><body>`,
     `<div id="app" class="content-grid">`,
     `<header class="site-header"><a id="logo" href="/"><div class="icon"><div class="mark"></div></div><div class="text">打字赢 <span style="color:var(--main-color)">打字教程</span></div></a>`,

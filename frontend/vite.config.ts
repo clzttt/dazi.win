@@ -21,6 +21,7 @@ import { versionFile } from "./vite-plugins/version-file";
 import { oxlintChecker } from "./vite-plugins/oxlint-checker";
 import { injectPreload } from "./vite-plugins/inject-preload";
 import { seo } from "./vite-plugins/seo";
+import { googleTag } from "./vite-plugins/google-tag";
 import Inspect from "vite-plugin-inspect";
 import { ViteMinifyPlugin } from "vite-plugin-minify";
 import { VitePWA } from "vite-plugin-pwa";
@@ -127,6 +128,7 @@ function getPlugins({
   ];
 
   const prodPlugins: PluginOption[] = [
+    googleTag(),
     fontPreview(),
     fontawesomeSubset(),
     versionFile({ clientVersion }),

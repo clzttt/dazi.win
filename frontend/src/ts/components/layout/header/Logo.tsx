@@ -5,7 +5,6 @@ import { getRoutePage } from "../../../states/router";
 import { isFocusMode } from "../../../states/test";
 import { restartTest } from "../../../test/test-logic";
 import { cn } from "../../../utils/cn";
-import { isDevEnvironment } from "../../../utils/env";
 
 export function Logo(): JSXElement {
   return (
@@ -35,7 +34,7 @@ export function Logo(): JSXElement {
       {/* the link's name where the text below is hidden; no aria-label, which
       would hide the visible text from voice control */}
       <span class="sr-only sm:hidden">打字赢 首页</span>
-      <div class="hidden items-baseline gap-2 sm:flex">
+      <div class="hidden items-center sm:flex">
         {/* not the h1: each page has its own (vite-plugins/seo.ts) */}
         <div
           // chinese can break between any two characters: keep it on one line
@@ -49,20 +48,6 @@ export function Logo(): JSXElement {
         >
           打字赢
         </div>
-        <span
-          class={cn(
-            "text-[0.8rem] leading-none font-normal tracking-[0.03em] whitespace-nowrap text-sub transition-colors duration-125 group-focus-visible/logo:text-transparent",
-            {
-              "text-transparent": isFocusMode(),
-            },
-          )}
-          style={{
-            "font-family": '"Roboto Mono", monospace',
-          }}
-          data-ui-element="logoSubtext"
-        >
-          {isDevEnvironment() ? "localhost" : "dazi.win"}
-        </span>
       </div>
     </Link>
   );

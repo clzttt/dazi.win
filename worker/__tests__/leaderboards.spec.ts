@@ -61,6 +61,21 @@ describe("leaderboards", () => {
       pb.seconds ?? 60,
       JSON.stringify({ afkDuration: pb.afkSeconds ?? 0 }),
     );
+    await addPb(id, pb);
+    if (pb.premium === true) {
+      await run(
+        `insert into subscriptions (id, user_id, provider, provider_sub_id,
+          plan, status, updated_at) values (?, ?, 'creem', ?, 'pro', 'active', 0)`,
+        `s_${name}`,
+        id,
+        `sub_${name}`,
+      );
+    }
+    return id;
+  }
+
+  /** Another personal best of a seeded user (another setting). */
+  async function addPb(id: string, pb: Seed): Promise<void> {
     await run(
       `insert into personal_bests (user_id, mode, mode2, language, punctuation,
         numbers, difficulty, lazy_mode, wpm, acc, raw, consistency, timestamp)
@@ -77,16 +92,13 @@ describe("leaderboards", () => {
       pb.wpm + 2,
       pb.timestamp ?? 1_700_000_000_000,
     );
-    if (pb.premium === true) {
-      await run(
-        `insert into subscriptions (id, user_id, provider, provider_sub_id,
-          plan, status, updated_at) values (?, ?, 'creem', ?, 'pro', 'active', 0)`,
-        `s_${name}`,
-        id,
-        `sub_${name}`,
-      );
-    }
-    return id;
+  }
+
+  /** A user's ranks as their public profile shows them (findRanks). */
+  async function profileRanks(name: string): Promise<unknown> {
+    const response = await call(env, "GET", `/api/users/${name}/profile`);
+    expect(response.status).toBe(200);
+    return ((await response.json<Json>())["data"] as Json)["allTimeLbs"];
   }
 
   async function board(
@@ -156,6 +168,54 @@ describe("leaderboards", () => {
     await seed("expert", { wpm: 99, difficulty: "expert" });
     await seed("lazy", { wpm: 99, lazyMode: true });
     expect(names((await board(ENGLISH_15)).entries)).toEqual(["plain"]);
+  });
+
+  const PINYIN_15 = "language=pinyin&mode=time&mode2=15";
+
+  it("takes lazy mode in pinyin only: tones are optional there", async () => {
+    await seed("py", { wpm: 60, language: "pinyin", lazyMode: true });
+    await seed("zh", {
+      wpm: 99,
+      language: "chinese_simplified",
+      lazyMode: true,
+    });
+    const pinyin = await board(PINYIN_15);
+    expect(names(pinyin.entries)).toEqual(["py"]);
+    expect(pinyin.count).toBe(1);
+    expect(
+      (await board("language=chinese_simplified&mode=time&mode2=15")).count,
+    ).toBe(0);
+  });
+
+  it("lists a pinyin typist once, with their better personal best", async () => {
+    const id = await seed("py", { wpm: 50, language: "pinyin" });
+    await addPb(id, { wpm: 70, acc: 98, language: "pinyin", lazyMode: true });
+
+    const pinyin = await board(PINYIN_15);
+    expect(pinyin.count).toBe(1);
+    expect(pinyin.entries).toHaveLength(1);
+    expect(pinyin.entries[0]).toMatchObject({ name: "py", wpm: 70, rank: 1 });
+    expect(await profileRanks("py")).toEqual({
+      time: { "15": { pinyin: { rank: 1, count: 1 } } },
+    });
+  });
+
+  it("ranks exact ties the same on the page and in a user's ranks", async () => {
+    // same speed, accuracy and time: user id decides, everywhere
+    await seed("tie_b", { wpm: 80, acc: 97, timestamp: 5 });
+    await seed("tie_a", { wpm: 80, acc: 97, timestamp: 5 });
+
+    const { entries } = await board(ENGLISH_15);
+    expect(entries.map((it) => [it["name"], it["rank"]])).toEqual([
+      ["tie_a", 1],
+      ["tie_b", 2],
+    ]);
+    expect(await profileRanks("tie_a")).toEqual({
+      time: { "15": { english: { rank: 1, count: 2 } } },
+    });
+    expect(await profileRanks("tie_b")).toEqual({
+      time: { "15": { english: { rank: 2, count: 2 } } },
+    });
   });
 
   it("leaves out banned users, and users who typed under a minute", async () => {

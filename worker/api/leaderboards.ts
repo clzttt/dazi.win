@@ -2,9 +2,10 @@
  * All-time leaderboards (@monkeytype/contracts leaderboards paths,
  * /api/leaderboards): public, read only. A board is one language and test
  * length, ranked by personal bests set with the plain settings (no
- * punctuation or numbers, normal difficulty, no lazy mode). Personal bests
- * come only from results that passed the server's checks (results.ts);
- * banned users are left out. English as upstream, and Chinese and pinyin.
+ * punctuation or numbers, normal difficulty, no lazy mode but in pinyin),
+ * each user's best one. Personal bests come only from results that passed
+ * the server's checks (results.ts); banned users are left out. English as
+ * upstream, and Chinese and pinyin.
  */
 import { type SQL, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -20,6 +21,9 @@ export const LEADERBOARD_LANGUAGES = [
   "pinyin",
 ] as const;
 export const LEADERBOARD_MODE2 = ["15", "60"] as const;
+/** Boards that take lazy mode too: pinyin is typed without tones by default
+ * (the app turns lazy mode on for it), so most of its results are lazy. */
+export const LAZY_MODE_LANGUAGES = ["pinyin"] as const;
 
 type Board = {
   language: (typeof LEADERBOARD_LANGUAGES)[number];
@@ -62,33 +66,41 @@ export type LeaderboardEntry = {
 };
 
 /**
- * The boards' entries: `filter` narrows them (one board, the mode2s and
- * languages to rank across). Users with less typing time than the site's
- * minimum are left out: typing time as their profile shows it (getTypingStats:
- * time away from the keyboard doesn't count).
+ * The boards' entries, one per user and board (their best: a pinyin typist
+ * can have a lazy and a non-lazy personal best): `filter` narrows them (one
+ * board, the mode2s and languages to rank across). Users with less typing
+ * time than the site's minimum are left out: typing time as their profile
+ * shows it (getTypingStats: time away from the keyboard doesn't count).
  */
 function boardEntries(filter: SQL): SQL {
   const minTime = CONFIGURATION.leaderboards.minTimeTyping;
-  return sql`select pb.user_id, u.username as name, pb.mode2, pb.language,
-      pb.wpm, pb.acc, pb.raw, pb.consistency, pb.timestamp,
-      exists (select 1 from subscriptions s where s.user_id = pb.user_id
-        and s.status in ('active', 'trialing')
-        and (s.current_period_end is null
-          or s.current_period_end >= ${Date.now()})) as is_premium
-    from personal_bests pb join users u on u.id = pb.user_id
-    where pb.mode = 'time' and pb.punctuation = 0 and pb.numbers = 0
-      and pb.difficulty = 'normal' and pb.lazy_mode = 0 and u.banned = 0
-      and ${filter}
-      and (${minTime} = 0 or (select coalesce(sum(r.test_duration
-          + coalesce(r.data_json ->> '$.incompleteTestSeconds', 0)
-          - coalesce(r.data_json ->> '$.afkDuration', 0)), 0)
-        from results r where r.user_id = pb.user_id) >= ${minTime})`;
+  return sql`select * from (
+      select pb.user_id, u.username as name, pb.mode2, pb.language,
+        pb.wpm, pb.acc, pb.raw, pb.consistency, pb.timestamp,
+        exists (select 1 from subscriptions s where s.user_id = pb.user_id
+          and s.status in ('active', 'trialing')
+          and (s.current_period_end is null
+            or s.current_period_end >= ${Date.now()})) as is_premium,
+        row_number() over (partition by pb.user_id, pb.mode2, pb.language
+          order by pb.wpm desc, pb.acc desc, pb.timestamp asc) as best
+      from personal_bests pb join users u on u.id = pb.user_id
+      where pb.mode = 'time' and pb.punctuation = 0 and pb.numbers = 0
+        and pb.difficulty = 'normal' and u.banned = 0
+        and (pb.lazy_mode = 0 or pb.language in (select value
+          from json_each(${JSON.stringify(LAZY_MODE_LANGUAGES)})))
+        and ${filter}
+        and (${minTime} = 0 or (select coalesce(sum(r.test_duration
+            + coalesce(r.data_json ->> '$.incompleteTestSeconds', 0)
+            - coalesce(r.data_json ->> '$.afkDuration', 0)), 0)
+          from results r where r.user_id = pb.user_id) >= ${minTime})
+    ) where best = 1`;
 }
 
 const oneBoard = (board: Board): SQL =>
   sql`pb.mode2 = ${board.mode2} and pb.language = ${board.language}`;
 
-const RANKING = sql`order by wpm desc, acc desc, timestamp asc`;
+/** Total: exact ties go by user id, so a page's ranks and findRanks agree. */
+const RANKING = sql`order by wpm desc, acc desc, timestamp asc, user_id asc`;
 
 function toEntry(row: EntryRow, rank: number): LeaderboardEntry {
   return {
@@ -142,7 +154,7 @@ async function findRanks(
   return db.all<RankRow>(
     sql`select * from (
         select *,
-          rank() over (partition by mode2, language ${RANKING}) as rank,
+          row_number() over (partition by mode2, language ${RANKING}) as rank,
           count(*) over (partition by mode2, language) as count
         from (${boardEntries(filter)})
       ) where user_id = ${userId}`,

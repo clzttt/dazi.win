@@ -2,15 +2,25 @@ import { createSignal, Show } from "solid-js";
 import { envConfig } from "virtual:env-config";
 
 import { getAuthUser, isUserVerified } from "../../../auth/state";
+import { goToBillingPortal } from "../../../billing/actions";
+import {
+  describeMembership,
+  useBillingEnabled,
+} from "../../../billing/membership";
 import { getUserData } from "../../../queries/user";
+import { navigate } from "../../../router/navigate";
 import { hideLoaderBar, showLoaderBar } from "../../../states/loader-bar";
 import { showErrorNotification } from "../../../states/notifications";
 import { Section } from "./utils";
 
 export function AccountTab() {
+  const billingEnabled = useBillingEnabled();
   return (
     <>
       <AccountInfo />
+      <Show when={billingEnabled() || getUserData()?.membership?.isPro}>
+        <MembershipAndBilling />
+      </Show>
       <ExportData />
     </>
   );
@@ -42,6 +52,43 @@ function AccountInfo() {
           </div>
         </Show>
       </div>
+    />
+  );
+}
+
+function MembershipAndBilling() {
+  const [isBusy, setBusy] = createSignal(false);
+  const isPro = (): boolean => getUserData()?.membership?.isPro === true;
+
+  return (
+    <Section
+      title="会员与账单"
+      fa={{ icon: "fa-gem" }}
+      description=<>
+        当前：
+        <span class="text-text">
+          {describeMembership(getUserData()?.membership)}
+        </span>
+        <br />
+        {isPro()
+          ? "在 Creem 账单门户中取消续费、查看发票或更换付款方式。"
+          : "了解 Pro 会员的权益和价格。"}
+      </>
+      button={
+        isPro()
+          ? {
+              text: "管理订阅",
+              disabled: isBusy(),
+              onClick: () => {
+                setBusy(true);
+                void goToBillingPortal().finally(() => setBusy(false));
+              },
+            }
+          : {
+              text: "了解 Pro",
+              onClick: () => void navigate({ to: "/pricing" }),
+            }
+      }
     />
   );
 }

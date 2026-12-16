@@ -14,6 +14,8 @@ import "./dev/unhandled-errors";
 import "./session-data";
 import "./console-globals";
 import "./integrations/ads";
+// no ads for Pro (online builds)
+import "./integrations/ad-free";
 import "./test/engine/tts";
 import { render } from "solid-js/web";
 import { App } from "./components/core/App";

@@ -50,7 +50,8 @@ export const SearchFlagSchema = z
 export type SearchRoutePath =
   | "/leaderboards"
   | "/settings"
-  | "/account-settings";
+  | "/account-settings"
+  | "/pricing";
 
 /** The validated search params of the route at `TPath`. */
 export type RouteSearch<TPath extends SearchRoutePath> = RouteById<

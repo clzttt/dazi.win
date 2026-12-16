@@ -27,7 +27,7 @@ const NOINDEX = new Set(["/history", "/404", "/email-handler"]);
  * (index.html) serves them, once the account API is configured; without
  * it (an offline build) they stay 404s, as the app sends them home. */
 const ACCOUNT_PAGE =
-  /^\/(?:login|account|account-settings|leaderboards|friends|profile(?:\/[^/]+)?)$/;
+  /^\/(?:login|account|account-settings|leaderboards|friends|pricing|profile(?:\/[^/]+)?)$/;
 
 /** What agents may do with the content (contentsignals.org). */
 const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";

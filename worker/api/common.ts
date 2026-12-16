@@ -2,7 +2,7 @@
  * What the API's routes share: errors, the signed in user and their profile,
  * membership, personal bests and typing stats, and reading JSON bodies.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Context } from "hono";
 
 import * as schema from "../db/schema";
@@ -14,7 +14,7 @@ export type AppContext = Context<AppEnv>;
 
 /** An error the client shows: `{ message }` with this status. */
 export class ApiError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 503;
+  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 502 | 503;
 
   constructor(status: ApiError["status"], message: string) {
     super(message);
@@ -98,11 +98,15 @@ export type Membership = {
 
 const FREE: Membership = { plan: "free", status: "active", isPro: false };
 
+/** Pro while a subscription is active or trialing and its period hasn't
+ * ended (a missed cancel event can't keep Pro past it); a lifetime purchase
+ * has no end. With several, the one lasting longest. The subscriptions table
+ * is the only source of Pro: the billing webhook writes it. */
 export async function getMembership(
   db: Db,
   userId: string,
 ): Promise<Membership> {
-  const subscription = await db
+  const rows = await db
     .select()
     .from(schema.subscriptions)
     .where(
@@ -110,17 +114,19 @@ export async function getMembership(
         eq(schema.subscriptions.userId, userId),
         inArray(schema.subscriptions.status, ["active", "trialing"]),
       ),
-    )
-    .orderBy(desc(schema.subscriptions.updatedAt))
-    .get();
+    );
+  const now = Date.now();
+  const endOf = (row: (typeof rows)[number]): number =>
+    row.currentPeriodEnd?.getTime() ?? Number.POSITIVE_INFINITY;
+  const subscription = rows
+    .filter((row) => endOf(row) >= now)
+    .sort((a, b) => endOf(b) - endOf(a))[0];
   if (subscription === undefined) return FREE;
-  const end = subscription.currentPeriodEnd?.getTime();
-  if (end !== undefined && end < Date.now()) return FREE;
   return {
     plan: subscription.plan,
     status: subscription.status,
     isPro: true,
-    currentPeriodEnd: end,
+    currentPeriodEnd: subscription.currentPeriodEnd?.getTime(),
     cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
   };
 }

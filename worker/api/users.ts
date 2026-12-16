@@ -382,6 +382,7 @@ export const usersRoutes = new Hono<AppEnv>()
       tags,
       resultTags,
       presets,
+      subscriptions,
     ] = await Promise.all([
       db
         .select({
@@ -428,6 +429,11 @@ export const usersRoutes = new Hono<AppEnv>()
         .select()
         .from(schema.presets)
         .where(eq(schema.presets.userId, user.id)),
+      db
+        .select()
+        .from(schema.subscriptions)
+        .where(eq(schema.subscriptions.userId, user.id))
+        .orderBy(desc(schema.subscriptions.updatedAt)),
     ]);
     const exported = {
       format: "dazi.win-account",
@@ -466,6 +472,15 @@ export const usersRoutes = new Hono<AppEnv>()
       settings:
         config === undefined ? null : (JSON.parse(config.json) as unknown),
       personalBests,
+      // Pro: plans bought (payments themselves are with Creem)
+      membership: subscriptions.map((row) => ({
+        provider: row.provider,
+        plan: row.plan,
+        status: row.status,
+        currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
+        cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+        updatedAt: row.updatedAt.toISOString(),
+      })),
       tags: tags.map(toTag),
       presets: presets.map((row) => ({
         id: row.id,

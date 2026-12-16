@@ -270,6 +270,32 @@ function normalizeResult(
   } as NormalizedLocalResult<Mode>;
 }
 
+/** The most results one request returns (the API's limit). */
+const RESULTS_PAGE = 1000;
+
+/**
+ * The account's results, newest first, a page at a time: as far back as
+ * its history goes (the configuration's results.limits: 1000, Pro 10000;
+ * the server answers an empty page past it).
+ */
+async function downloadResults(): Promise<ResultMinified[]> {
+  const limits = getServerConfiguration()?.results.limits;
+  const isPro = getUserData()?.isPremium === true;
+  const limit = (isPro ? limits?.premiumUser : limits?.regularUser) ?? 1000;
+  const results: ResultMinified[] = [];
+  while (results.length < limit) {
+    const response = await Ape.results.get({
+      query: { offset: results.length, limit: RESULTS_PAGE },
+    });
+    if (response.status !== 200) {
+      throw new Error(`Error fetching results:${response.body.message}`);
+    }
+    results.push(...response.body.data);
+    if (response.body.data.length < RESULTS_PAGE) break;
+  }
+  return results;
+}
+
 const resultsCollection = createCollection({
   ...queryCollectionOptions({
     ...keepForever,
@@ -285,15 +311,7 @@ const resultsCollection = createCollection({
         : undefined;
       //const options = parseLoadSubsetOptions(ctx.meta?.loadSubsetOptions);
 
-      const response = await Ape.results.get({
-        //query: { limit: options.limit },
-      });
-
-      if (response.status !== 200) {
-        throw new Error(`Error fetching results:${response.body.message}`);
-      }
-
-      const results = response.body.data.map((result) =>
+      const results = (await downloadResults()).map((result) =>
         normalizeResult(result, knownTagIds),
       );
 

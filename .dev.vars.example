@@ -40,6 +40,13 @@ EMAIL_FROM=打字赢 <noreply@dazi.win>
 TURNSTILE_SITE_KEY=
 TURNSTILE_SECRET_KEY=
 
-# ---- Creem (payments, Phase 4: not used yet)
+# ---- Creem (creem.io: Pro membership payments). Off unless the API key,
+# the webhook secret and at least one product are set; a plan is sold only
+# when its product is set. A `creem_test_` key uses Creem's test mode.
+# Webhook URL (Creem dashboard > Developers > Webhooks):
+# <BETTER_AUTH_URL>/api/billing/webhook/creem
 CREEM_API_KEY=
 CREEM_WEBHOOK_SECRET=
+CREEM_PRODUCT_MONTHLY=
+CREEM_PRODUCT_YEARLY=
+CREEM_PRODUCT_LIFETIME=

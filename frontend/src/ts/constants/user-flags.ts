@@ -2,9 +2,9 @@ import { FaSolidIcon } from "../types/font-awesome";
 
 const flags: UserFlag[] = [
   {
-    name: "Prime Ape",
-    description: "Paying for a monthly subscription",
-    icon: "fa-dollar-sign",
+    name: "Pro",
+    description: "打字赢 Pro 会员",
+    icon: "fa-gem",
     test: (it) => it.isPremium === true,
   },
   {

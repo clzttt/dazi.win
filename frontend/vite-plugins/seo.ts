@@ -34,13 +34,14 @@ const LEGAL_PAGES = [
     nav: "隐私政策",
     // true offline and online (the policy covers accounts)
     description:
-      "不登录时设置和成绩只保存在浏览器本地；注册账号后的数据收集、存储、导出与删除说明。",
+      "不登录时设置和成绩只保存在浏览器本地；注册账号和购买会员后的数据收集、存储、导出与删除说明。",
     updated: "2026-12-16",
   },
   {
     path: "/terms-of-service",
     nav: "服务条款",
-    description: "使用打字赢的条款与免责说明。",
+    description:
+      "使用打字赢的条款与免责说明，以及 Pro 会员的付费、续费与退款规则。",
     updated: "2026-12-16",
   },
   {
@@ -487,6 +488,7 @@ function renderGuidePage(
   page: SeoPage,
   pages: SeoPage[],
   stylesheet: string,
+  online = false,
 ): string {
   const isHub = page.path === "/guide";
   const crumbs = isHub
@@ -510,7 +512,8 @@ function renderGuidePage(
     `<link rel="apple-touch-icon" sizes="180x180" href="/images/favicon/apple-touch-icon.png">`,
     `<link rel="manifest" href="/manifest.json">`,
     `<link rel="stylesheet" href="${stylesheet}">`,
-    `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7042973247834092" crossorigin="anonymous"></script>`,
+    online ? PAUSE_ADS_IF_AD_FREE : "",
+    `<script async src="${ADSENSE_SRC}" crossorigin="anonymous"></script>`,
     GOOGLE_TAG,
     `<style>${GUIDE_CSS}</style></head><body>`,
     `<div id="app" class="content-grid">`,
@@ -593,6 +596,31 @@ function renderLlmsFull(pages: SeoPage[]): string {
     .join("\n\n");
 }
 
+// ads -----------------------------------------------------------------------
+
+/** AdSense's script (also in src/index.html): Auto ads once approved. */
+const ADSENSE_SRC =
+  "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7042973247834092";
+
+/** Online builds: no ads for Pro (src/ts/integrations/ad-free.ts). The app
+ * pages load AdSense paused, the app resumes it once the visitor is known not
+ * to be Pro. */
+const PAUSE_ADS =
+  "<script>(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1</script>";
+
+/** The guide pages don't run the app: paused if this browser last saw a Pro
+ * user (the app keeps `adFree` in localStorage). */
+const PAUSE_ADS_IF_AD_FREE =
+  '<script>try{if(localStorage.getItem("adFree")==="1")(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1}catch(e){}</script>';
+
+/** The app shell with AdSense paused before its script loads. */
+function pauseAppAds(html: string): string {
+  const script =
+    /<script\s+async\s+src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/;
+  if (!script.test(html)) return html;
+  return html.replace(script, (tag) => `${PAUSE_ADS}\n    ${tag}`);
+}
+
 // plugin --------------------------------------------------------------------
 
 /** `online`: an accounts build (BACKEND_URL set), see `forMode`. */
@@ -602,6 +630,9 @@ export function seo({ online }: { online: boolean }): Plugin {
     name: "dazi-seo",
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml(html) {
+      return online ? pauseAppAds(html) : html;
     },
     resolveId(id) {
       return id === VIRTUAL_ID || id === META_ID ? `\0${id}` : undefined;
@@ -652,7 +683,7 @@ export function seo({ online }: { online: boolean }): Plugin {
           htmlFile(page.path),
           page.kind === "app"
             ? renderAppPage(shell, page, pages)
-            : renderGuidePage(page, pages, stylesheet),
+            : renderGuidePage(page, pages, stylesheet, online),
         );
         write(markdownPath(page.path).slice(1), renderMarkdownCopy(page));
       }
@@ -673,6 +704,7 @@ export function seo({ online }: { online: boolean }): Plugin {
 
 export const __testing = {
   forMode,
+  pauseAppAds,
   loadPages,
   renderAppPage,
   renderGuidePage,

@@ -2,9 +2,13 @@
  * The site's switches (GET /api/configuration): the client hides what's
  * off. Accounts, saved results, tags, presets, public profiles and the
  * all-time leaderboards are on; daily and XP leaderboards and the rest stay
- * off until their endpoints exist.
+ * off until their endpoints exist. Premium (Pro) is on while billing is
+ * configured (billing/plans.ts).
  */
 import type { Configuration } from "@monkeytype/schemas/configuration";
+
+import { isBillingEnabled } from "./billing/plans";
+import type { Env } from "./env";
 
 export const CONFIGURATION: Configuration = {
   maintenance: false,
@@ -73,3 +77,14 @@ export const CONFIGURATION: Configuration = {
   },
   connections: { enabled: false, maxPerUser: 100 },
 };
+
+/** The configuration this deployment serves: premium follows billing. */
+export function getConfiguration(env: Env): Configuration {
+  return {
+    ...CONFIGURATION,
+    users: {
+      ...CONFIGURATION.users,
+      premium: { enabled: isBillingEnabled(env) },
+    },
+  };
+}

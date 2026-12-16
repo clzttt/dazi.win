@@ -22,22 +22,32 @@ describe("misc.ts", () => {
         {
           input: "english",
           noSizeString: false,
-          expected: "英语",
+          expected: "english",
         },
         {
           input: "english_1k",
           noSizeString: false,
-          expected: "英语 1k",
+          expected: "english 1k",
         },
         {
           input: "english_1k",
           noSizeString: true,
-          expected: "英语",
+          expected: "english",
         },
         {
           input: "english_medical",
           noSizeString: false,
-          expected: "英语医学词汇",
+          expected: "english medical",
+        },
+        {
+          input: "chinese_simplified_1k",
+          noSizeString: false,
+          expected: "简体中文 1k",
+        },
+        {
+          input: "chinese_simplified_1k",
+          noSizeString: true,
+          expected: "简体中文",
         },
         {
           input: "arabic_egypt_1k",

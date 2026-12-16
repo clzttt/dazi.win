@@ -548,16 +548,6 @@ export const zh: Record<string, string> = {
   "min burst": "最低爆发速度",
 
   // ---- languages (button labels)
-  english: "英语",
-  "english 1k": "英语 1k",
-  "english 5k": "英语 5k",
-  "english 10k": "英语 10k",
-  "english 25k": "英语 25k",
-  "english 450k": "英语 450k",
-  "english commonly misspelled": "英语常见拼错词",
-  "english doubleletter": "英语双字母词",
-  "english medical": "英语医学词汇",
-  "english contractions": "英语缩写",
   "chinese simplified": "简体中文",
   "chinese traditional": "繁体中文",
   "code javascript": "代码：JavaScript",

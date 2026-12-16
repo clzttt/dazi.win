@@ -1,4 +1,5 @@
 import { getConfig } from "../../config/store";
+import { getRoutePage } from "../../states/router";
 import { getCompositionData, isWordsInputFocused } from "../../states/test";
 import {
   CreateHotkeyOptions,
@@ -66,6 +67,9 @@ function handleHotkeyOnInteractiveElement(
   e: KeyboardEvent,
   { hotkey }: HotkeyCallbackContext,
 ): boolean {
+  if (hotkey === "Tab" && getRoutePage() === "login") {
+    return true;
+  }
   if (
     hotkey === "Tab" &&
     getConfig.quickRestart === "tab" &&

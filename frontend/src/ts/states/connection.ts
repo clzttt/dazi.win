@@ -15,7 +15,7 @@ export function showOfflineBanner(): void {
   if (bannerAlreadyClosed) return;
   noInternetBannerId ??= addBanner({
     level: "notice",
-    text: "No internet connection",
+    text: "网络连接已断开",
     icon: "fas fa-exclamation-triangle",
     onClose: () => {
       bannerAlreadyClosed = true;
@@ -27,8 +27,8 @@ export function showOfflineBanner(): void {
 const throttledHandleState = debounce(5000, () => {
   if (isOnline()) {
     if (noInternetBannerId !== undefined) {
-      showSuccessNotification("You're back online", {
-        customTitle: "Connection",
+      showSuccessNotification("网络已重新连接", {
+        customTitle: "网络连接",
       });
       removeBanner(noInternetBannerId);
       noInternetBannerId = undefined;

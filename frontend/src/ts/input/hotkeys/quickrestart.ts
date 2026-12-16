@@ -12,7 +12,7 @@ import { isLongTest } from "../../test/engine/test-settings";
 import { wordsHaveNewline } from "../../test/engine/state";
 
 function quickRestart(e: KeyboardEvent): void {
-  if (isAnyPopupVisible()) {
+  if (isAnyPopupVisible() || getRoutePage() === "login") {
     return;
   }
 
@@ -50,7 +50,9 @@ createRoot(() =>
     () => hotkeys.quickRestart,
     quickRestart,
     () => ({
-      enabled: !isLongTest() || getConfig.quickRestart !== "enter",
+      enabled:
+        getRoutePage() !== "login" &&
+        (!isLongTest() || getConfig.quickRestart !== "enter"),
       conflictBehavior: "allow",
     }),
   ),
@@ -66,6 +68,7 @@ createRoot(() =>
     quickRestart,
     () => ({
       enabled:
+        getRoutePage() !== "login" &&
         isLongTest() &&
         getConfig.quickRestart !== "tab" &&
         !(wordsHaveNewline() && getConfig.quickRestart === "enter"),

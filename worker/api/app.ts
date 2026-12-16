@@ -4,7 +4,8 @@
  */
 import { Hono } from "hono";
 
-import { CONFIGURATION } from "./configuration";
+import { billingRoutes } from "./billing/routes";
+import { getConfiguration } from "./configuration";
 import { getEnabledMethods, getSiteUrl } from "./env";
 import { checkRequestOrigin } from "./origin";
 import { leaderboardsRoutes } from "./leaderboards";
@@ -48,7 +49,7 @@ api.on(["GET", "POST"], "/auth/*", async (c) =>
 );
 
 api.get("/configuration", (c) =>
-  c.json({ message: "Configuration retrieved", data: CONFIGURATION }),
+  c.json({ message: "Configuration retrieved", data: getConfiguration(c.env) }),
 );
 
 // announcements: none
@@ -61,3 +62,4 @@ api.route("/configs", configsRoutes);
 api.route("/presets", presetsRoutes);
 api.route("/results", resultsRoutes);
 api.route("/leaderboards", leaderboardsRoutes);
+api.route("/billing", billingRoutes);

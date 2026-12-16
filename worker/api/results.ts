@@ -27,10 +27,12 @@ import {
   type AppContext,
   type AppEnv,
   ApiError,
+  getMembership,
   type Profile,
   readJson,
   requireProfile,
 } from "./common";
+import { CONFIGURATION } from "./configuration";
 
 type ResultRow = typeof schema.results.$inferSelect;
 type NewResult = typeof schema.results.$inferInsert;
@@ -309,8 +311,16 @@ async function toFullResult(
   };
 }
 
-/** The most results one request returns (the contract's limit). */
+/** The most results one request returns (the contract's limit, the
+ * configuration's maxBatchSize): more are read a page at a time. */
 const MAX_LIMIT = 1000;
+
+/** How far back the list goes: the newest 1000 results, 10000 for Pro
+ * (the configuration's results.limits). Past it, pages are empty. */
+const historyLimit = (isPro: boolean): number =>
+  isPro
+    ? CONFIGURATION.results.limits.premiumUser
+    : CONFIGURATION.results.limits.regularUser;
 
 const QuerySchema = z.object({
   limit: z.coerce.number().int().min(0).max(MAX_LIMIT).default(MAX_LIMIT),
@@ -562,7 +572,10 @@ export const resultsRoutes = new Hono<AppEnv>()
     const { user, db } = await requireProfile(c);
     const query = QuerySchema.safeParse(c.req.query());
     if (!query.success) throw new ApiError(422, "查询参数错误");
-    const { limit, offset, onOrAfterTimestamp } = query.data;
+    const { offset, onOrAfterTimestamp } = query.data;
+    const { isPro } = await getMembership(db, user.id);
+    const limit = Math.min(query.data.limit, historyLimit(isPro) - offset);
+    if (limit <= 0) return c.json({ message: "Results retrieved", data: [] });
     const rows = await db
       .select()
       .from(schema.results)

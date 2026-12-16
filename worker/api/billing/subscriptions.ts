@@ -1,0 +1,133 @@
+/**
+ * Webhook events into the subscriptions table: one row per provider
+ * subscription (or lifetime order), unique on (provider, provider_sub_id).
+ * getMembership (common.ts) reads Pro from it, nothing else grants it.
+ */
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+
+import * as schema from "../../db/schema";
+import type { Db } from "../auth";
+import type { BillingEvent } from "./types";
+
+/** "applied", or why the event changed nothing. */
+export type ApplyOutcome =
+  | "applied"
+  | "no change"
+  | "stale"
+  | "unknown subscription"
+  | "unknown user";
+
+/**
+ * Applies the event's change. `updated_at` holds the time of the event that
+ * last wrote the row: an older event delivered late (Creem retries for a
+ * day) doesn't undo a newer one.
+ */
+export async function applyBillingEvent(
+  db: Db,
+  provider: string,
+  event: BillingEvent,
+): Promise<ApplyOutcome> {
+  const change = event.change;
+  if (change === undefined) return "no change";
+  const eventTime = new Date(event.createdAt);
+
+  if (change.kind === "revoke") {
+    const revoked = await db
+      .update(schema.subscriptions)
+      .set({
+        status: change.status,
+        cancelAtPeriodEnd: false,
+        updatedAt: eventTime,
+      })
+      .where(
+        and(
+          eq(schema.subscriptions.provider, provider),
+          inArray(schema.subscriptions.providerSubId, change.providerSubIds),
+        ),
+      )
+      .returning({ id: schema.subscriptions.id });
+    return revoked.length > 0 ? "applied" : "unknown subscription";
+  }
+
+  const existing = await db
+    .select()
+    .from(schema.subscriptions)
+    .where(
+      and(
+        eq(schema.subscriptions.provider, provider),
+        eq(schema.subscriptions.providerSubId, change.providerSubId),
+      ),
+    )
+    .get();
+
+  if (existing !== undefined) {
+    if (existing.updatedAt.getTime() > event.createdAt) return "stale";
+    // a known subscription keeps its user, whatever the event says
+    await db
+      .update(schema.subscriptions)
+      .set({
+        status: change.status,
+        cancelAtPeriodEnd: change.cancelAtPeriodEnd,
+        updatedAt: eventTime,
+        ...(change.plan === undefined ? {} : { plan: change.plan }),
+        ...(change.providerCustomerId === undefined
+          ? {}
+          : { providerCustomerId: change.providerCustomerId }),
+        ...(change.currentPeriodEnd === undefined
+          ? {}
+          : { currentPeriodEnd: change.currentPeriodEnd }),
+      })
+      .where(eq(schema.subscriptions.id, existing.id));
+    return "applied";
+  }
+
+  // a new row needs its buyer and plan (from our checkout's metadata)
+  if (change.userId === undefined || change.plan === undefined) {
+    return "unknown subscription";
+  }
+  const user = await db
+    .select({ id: schema.authUsers.id })
+    .from(schema.authUsers)
+    .where(eq(schema.authUsers.id, change.userId))
+    .get();
+  if (user === undefined) return "unknown user";
+
+  await db
+    .insert(schema.subscriptions)
+    .values({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      provider,
+      providerCustomerId: change.providerCustomerId ?? null,
+      providerSubId: change.providerSubId,
+      plan: change.plan,
+      status: change.status,
+      currentPeriodEnd: change.currentPeriodEnd ?? null,
+      cancelAtPeriodEnd: change.cancelAtPeriodEnd,
+      updatedAt: eventTime,
+    })
+    // two deliveries racing: the first one's row stands
+    .onConflictDoNothing();
+  return "applied";
+}
+
+/** The provider's customer id of the user's latest subscription. */
+export async function findCustomerId(
+  db: Db,
+  provider: string,
+  userId: string,
+): Promise<string | undefined> {
+  const row = await db
+    .select({ customerId: schema.subscriptions.providerCustomerId })
+    .from(schema.subscriptions)
+    .where(
+      and(
+        eq(schema.subscriptions.userId, userId),
+        eq(schema.subscriptions.provider, provider),
+        isNotNull(schema.subscriptions.providerCustomerId),
+      ),
+    )
+    .orderBy(desc(schema.subscriptions.updatedAt))
+    .get();
+  return row?.customerId ?? undefined;
+}

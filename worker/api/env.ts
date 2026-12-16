@@ -16,8 +16,13 @@ export type Env = {
   EMAIL_FROM?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
+  /** `creem_test_…`: Creem's test mode (test-api.creem.io) */
   CREEM_API_KEY?: string;
   CREEM_WEBHOOK_SECRET?: string;
+  /** the Creem product of each plan: a plan is sold only when it's set */
+  CREEM_PRODUCT_MONTHLY?: string;
+  CREEM_PRODUCT_YEARLY?: string;
+  CREEM_PRODUCT_LIFETIME?: string;
 };
 
 /** A sign-in method, as the client knows it (`AuthMethodInfo.id`). */

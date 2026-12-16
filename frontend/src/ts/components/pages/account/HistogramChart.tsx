@@ -26,7 +26,7 @@ export function HistogramChart(props: {
         data={{
           datasets: [
             {
-              label: "Tests",
+              label: "测试次数",
               data: buckets(),
               backgroundColor: getTheme().main,
               borderColor: getTheme().main,
@@ -47,7 +47,7 @@ export function HistogramChart(props: {
               display: true,
               title: {
                 display: false,
-                text: "Bucket",
+                text: "速度区间",
               },
             },
             y: {
@@ -61,7 +61,7 @@ export function HistogramChart(props: {
               display: true,
               title: {
                 display: true,
-                text: "Tests",
+                text: "测试次数",
               },
             },
           },

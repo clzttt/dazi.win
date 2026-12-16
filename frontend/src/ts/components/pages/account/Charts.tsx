@@ -8,16 +8,18 @@ import {
   ResultsQueryState,
 } from "../../../collections/results";
 import { getConfig } from "../../../config/store";
+import { t } from "../../../i18n";
 import { getTags, type Tag } from "../../../queries/tags";
 import { FaSolidIcon } from "../../../types/font-awesome";
 import {
-  capitalizeFirstLetter,
+  getLanguageDisplayString,
   replaceUnderscoresWithSpaces,
 } from "../../../utils/strings";
 import { get as getTypingSpeedUnit } from "../../../utils/typing-speed-units";
 import AsyncContent from "../../common/AsyncContent";
 import { Fa } from "../../common/Fa";
 import { DailyActivityChart } from "./DailyActivityChart";
+import { dateFilterLabels } from "./Filters";
 import { HistogramChart } from "./HistogramChart";
 import { HistoryChart, HistoryChartClickEvent } from "./HistoryChart";
 
@@ -81,16 +83,18 @@ function FilterSummary(props: {
   }): JSXElement => {
     const values = createMemo(() =>
       isAllSet(props.filters[options.group])
-        ? "all"
+        ? "全部"
         : Object.entries(props.filters[options.group])
             .filter(([_, v]) => v)
-            .map(([it]) => options.format?.(it as keyof ResultFilters[T]) ?? it)
+            .map(
+              ([it]) => options.format?.(it as keyof ResultFilters[T]) ?? t(it),
+            )
             .join(", "),
     );
 
     return (
       <span
-        aria-label={capitalizeFirstLetter(options.group)}
+        aria-label={t(options.group === "pb" ? "personal best" : options.group)}
         data-balloon-pos="up"
       >
         <Fa icon={options.icon} fixedWidth />
@@ -104,7 +108,7 @@ function FilterSummary(props: {
       <Item
         group="date"
         icon="fa-calendar"
-        format={replaceUnderscoresWithSpaces}
+        format={(it) => dateFilterLabels[it]}
       />
       <Item group="mode" icon="fa-bars" />
       <Item group="time" icon="fa-clock" />
@@ -112,7 +116,11 @@ function FilterSummary(props: {
       <Item group="difficulty" icon="fa-star" />
       <Item group="punctuation" icon="fa-at" />
       <Item group="numbers" icon="fa-hashtag" />
-      <Item group="language" icon="fa-globe-americas" />
+      <Item
+        group="language"
+        icon="fa-globe-americas"
+        format={(it) => getLanguageDisplayString(it)}
+      />
       <Item
         group="funbox"
         icon="fa-gamepad"

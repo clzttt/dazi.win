@@ -5,7 +5,7 @@ import { UserProfile } from "../profile/UserProfile";
 
 export function MyProfile(): JSXElement {
   return (
-    <Show when={getUserData()} fallback="no user found">
+    <Show when={getUserData()} fallback="未找到用户">
       {(p) => <UserProfile profile={p()} isAccountPage />}
     </Show>
   );

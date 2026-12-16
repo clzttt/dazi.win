@@ -10,11 +10,11 @@ import { getPasswordSchema } from "../../common/form/utils";
 export function showUpdatePasswordModal(): void {
   if (!isAuthenticated()) return;
   if (!isUsingPasswordAuth()) {
-    showNoticeNotification("Password authentication is not enabled");
+    showNoticeNotification("该账号没有设置邮箱密码登录");
     return;
   }
   showSimpleModal({
-    title: "Update password",
+    title: "修改密码",
     schema: z.object({
       previousPass: getPasswordSchema(),
       newPassword: getPasswordSchema({ isNew: true }),
@@ -22,31 +22,31 @@ export function showUpdatePasswordModal(): void {
     }),
     inputs: {
       previousPass: {
-        placeholder: "current password",
+        placeholder: "当前密码",
         type: "password",
       },
       newPassword: {
-        placeholder: "new password",
+        placeholder: "新密码",
         type: "password",
       },
       newPassConfirm: {
-        placeholder: "confirm new password",
+        placeholder: "再次输入新密码",
         type: "password",
       },
     },
-    buttonText: "update",
+    buttonText: "修改",
     execFn: async ({ previousPass, newPassword, newPassConfirm }) => {
       if (newPassword !== newPassConfirm) {
         return {
           status: "notice",
-          message: "New passwords don't match",
+          message: "两次输入的新密码不一致",
         };
       }
 
       if (newPassword === previousPass) {
         return {
           status: "notice",
-          message: "New password must be different from previous password",
+          message: "新密码不能与当前密码相同",
         };
       }
 
@@ -66,7 +66,7 @@ export function showUpdatePasswordModal(): void {
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "Failed to update password",
+          message: "修改密码失败",
           notificationOptions: { response },
         };
       }
@@ -75,7 +75,7 @@ export function showUpdatePasswordModal(): void {
 
       return {
         status: "success",
-        message: "Password updated",
+        message: "密码已修改，请用新密码重新登录",
       };
     },
   });

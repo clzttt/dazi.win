@@ -13,17 +13,17 @@ import { getPasswordSchema } from "../../common/form/utils";
 
 export function showDeleteAccountModal(): void {
   showReauthConfirmModal({
-    title: "Delete account",
-    buttonText: "delete",
-    confirmText: `I understand that all my data will be deleted and cannot be recovered.`,
+    title: "删除账号",
+    buttonText: "删除",
+    confirmText: "我明白我的全部数据都会被删除，且无法恢复。",
     action: async () => {
-      showNoticeNotification("Deleting all data...");
+      showNoticeNotification("正在删除全部数据…");
       const response = await Ape.users.delete();
 
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "Failed to delete user data",
+          message: "删除账号失败",
           notificationOptions: { response },
         };
       }
@@ -31,7 +31,7 @@ export function showDeleteAccountModal(): void {
 
       return {
         status: "success",
-        message: "Account deleted, goodbye",
+        message: "账号已删除，再见",
       };
     },
   });
@@ -121,15 +121,15 @@ export function showResetPersonalBestsModal(): void {
 
 export function showRevokeAllTokensModal() {
   showReauthConfirmModal({
-    title: "Revoke all tokens",
-    confirmText: `I understand that all my tokens will get revoked and that I will be logged out of all devices.`,
-    buttonText: "revoke all",
+    title: "退出所有设备",
+    confirmText: "我明白所有设备（包括当前设备）都会退出登录。",
+    buttonText: "全部退出",
     action: async () => {
       const response = await Ape.users.revokeAllTokens();
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "Failed to revoke tokens",
+          message: "退出所有设备失败",
           notificationOptions: { response },
         };
       }
@@ -138,7 +138,7 @@ export function showRevokeAllTokensModal() {
 
       return {
         status: "success",
-        message: "Tokens revoked",
+        message: "已退出所有设备",
       };
     },
   });
@@ -159,14 +159,14 @@ function showReauthConfirmModal(options: {
     title: options.title,
     buttonText: withPassword
       ? options.buttonText
-      : `reauthenticate to ${options.buttonText}`,
+      : `重新验证后${options.buttonText}`,
     schema: z.object({
       password: getPasswordSchema(),
       confirm: z.literal(true),
     }),
     inputs: {
       password: {
-        placeholder: "password",
+        placeholder: "当前密码",
         type: "password",
         hidden: !withPassword,
       },

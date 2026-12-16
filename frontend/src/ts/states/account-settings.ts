@@ -17,15 +17,20 @@ export const AccountSettingsTabSchema = z.enum([
 ]);
 export type AccountSettingsTab = z.infer<typeof AccountSettingsTabSchema>;
 
-export const accountSettingsTabs: Record<
+/** The tabs shown, in order: blocked users and ape keys aren't on this
+ * site (no friends, no public API). */
+type ShownTab = Extract<
   AccountSettingsTab,
+  "account" | "authentication" | "dangerZone"
+>;
+
+export const accountSettingsTabs: Record<
+  ShownTab,
   { icon: FaSolidIcon; text: string }
 > = {
-  account: { text: "account", icon: "fa-user" },
-  authentication: { text: "authentication", icon: "fa-key" },
-  blockedUsers: { text: "blocked users", icon: "fa-ban" },
-  apeKeys: { text: "ape keys", icon: "fa-code" },
-  dangerZone: { text: "danger zone", icon: "fa-exclamation-triangle" },
+  account: { text: "账号", icon: "fa-user" },
+  authentication: { text: "登录方式", icon: "fa-key" },
+  dangerZone: { text: "危险操作", icon: "fa-exclamation-triangle" },
 };
 
 export const [isApeKeysDenied, setApeKeysDenied] = createSignal<

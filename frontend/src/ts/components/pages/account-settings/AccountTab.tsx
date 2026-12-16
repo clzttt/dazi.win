@@ -1,179 +1,90 @@
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import { envConfig } from "virtual:env-config";
 
-import Ape from "../../../ape";
+import { getAuthUser, isUserVerified } from "../../../auth/state";
 import { getUserData } from "../../../queries/user";
-import { showLoaderBar } from "../../../states/loader-bar";
-import { showModal } from "../../../states/modals";
+import { hideLoaderBar, showLoaderBar } from "../../../states/loader-bar";
 import { showErrorNotification } from "../../../states/notifications";
-import { Button } from "../../common/Button";
-import { Fa } from "../../common/Fa";
-import {
-  showOptOutOfLeaderboardsModal,
-  showResetPersonalBestsModal,
-} from "../../modals/account-settings/ReauthConfirmModals";
-import { showUnlinkDiscordModal } from "../../modals/account-settings/UnlinkDiscordModal";
-import { showUpdateNameModal } from "../../modals/account-settings/UpdateNameModal";
 import { Section } from "./utils";
 
 export function AccountTab() {
   return (
     <>
-      <Discord />
-
-      <UpdateAccountName />
-      <UpdateStreakOffset />
-      <OptOutLeaderboard />
-      <ResetPersonalBests />
+      <AccountInfo />
+      <ExportData />
     </>
   );
 }
 
-function Discord() {
-  const isLinked = () => getUserData()?.discordId !== undefined;
+/** Whether the account has an email: not one signed in with WeChat only. */
+export function hasEmail(): boolean {
+  return (getAuthUser()?.email ?? "") !== "";
+}
+
+function AccountInfo() {
   return (
     <Section
-      title="discord integration"
-      fa={{ variant: "brand", icon: "fa-discord" }}
-      description=<>
-        When you connect your Monkeytype account to your Discord account, you
-        will be automatically assigned a new role every time you achieve a new
-        personal best in a 60 second test. If you link your accounts before
-        joining the Discord server, the bot <i>will not</i> give you a role.
-      </>
-      button={
-        isLinked()
-          ? undefined
-          : {
-              text: "link",
-              onClick: () => {
-                showLoaderBar();
-                void Ape.users.getDiscordOAuth().then((response) => {
-                  if (response.status === 200) {
-                    window.open(response.body.data.url, "_self");
-                  } else {
-                    showErrorNotification(
-                      `Failed to get OAuth from discord: ${response.body.message}`,
-                    );
-                  }
-                });
-              },
-            }
-      }
-    >
-      <Show when={isLinked()}>
-        <div class="m-4 flex h-full flex-col items-center justify-center gap-2">
-          <div class="text-main">
-            <Fa icon="fa-check" /> Your accounts are linked!
-          </div>
-          <div class="text-sm">
-            <Button
-              variant="text"
-              text="Update avatar"
-              fa={{ icon: "fa-sync-alt" }}
-              onClick={() => {
-                showLoaderBar();
-                void Ape.users.getDiscordOAuth().then((response) => {
-                  if (response.status === 200) {
-                    window.open(response.body.data.url, "_self");
-                  } else {
-                    showErrorNotification(
-                      `Failed to get OAuth from discord: ${response.body.message}`,
-                    );
-                  }
-                });
-              }}
-            />
-            <Button
-              variant="text"
-              text="Unlink"
-              fa={{ icon: "fa-unlink" }}
-              onClick={() => showUnlinkDiscordModal()}
-            />
-          </div>
+      title="账号信息"
+      fa={{ icon: "fa-id-card" }}
+      description=<div class="flex flex-col gap-1">
+        <div>
+          用户名：<span class="text-text">{getUserData()?.name}</span>
         </div>
-      </Show>
-    </Section>
-  );
-}
-
-function UpdateAccountName() {
-  return (
-    <Section
-      title="update account name"
-      fa={{ icon: "fa-user" }}
-      description=<>
-        Change the name of your account.{" "}
-        <span class="text-error">You can only do this once every 30 days.</span>
-      </>
-      button={{
-        text: "update name",
-        onClick: () => showUpdateNameModal(),
-      }}
+        <Show
+          when={hasEmail()}
+          fallback=<div>
+            你目前仅通过第三方账号（如微信）登录，账号未绑定邮箱，因此无需验证邮箱，也不能用邮箱找回密码。
+          </div>
+        >
+          <div>
+            邮箱：<span class="text-text">{getAuthUser()?.email}</span>
+            {isUserVerified() ? "（已验证）" : "（未验证）"}
+          </div>
+        </Show>
+      </div>
     />
   );
 }
 
-function UpdateStreakOffset() {
-  return (
-    <Section
-      title="set streak hour offset"
-      fa={{ icon: "fa-clock" }}
-      description=<>
-        Streaks reset at midnight UTC by default. If this is not convenient for
-        you (for example if it means that streaks reset in the middle of the
-        day), you can change the hour offset here.{" "}
-        <span class="text-error">You can only do this once!</span>
-      </>
-      button={{
-        text: "update hour offset",
-        onClick: () => showModal("StreakHourOffset"),
-      }}
-      disabled={getUserData()?.streakHourOffset !== undefined}
-      disabledDescription=<>
-        <Fa icon="fa-exclamation-triangle" /> You have already set your streak
-        hour offset to{" "}
-        {`${(getUserData()?.streakHourOffset ?? 0) > 0 ? "+" : ""} ${getUserData()?.streakHourOffset}`}
-        .
-      </>
-    />
-  );
-}
+function ExportData() {
+  const [isExporting, setExporting] = createSignal(false);
 
-function OptOutLeaderboard() {
-  return (
-    <Section
-      title="opt out of leaderboards"
-      fa={{ icon: "fa-crown" }}
-      description=<>
-        Use this if you frequently trigger the anticheat (for example if using
-        stenography) to opt out of leaderboards.{" "}
-        <span class="text-error">You can&apos;t undo this action!</span>
-      </>
-      button={{
-        text: "opt out",
-        onClick: () => showOptOutOfLeaderboardsModal(),
-      }}
-      disabled={getUserData()?.lbOptOut === true}
-      disabledDescription=<>
-        <Fa icon="fa-exclamation-triangle" />
-        You have opted out of leaderboards.
-      </>
-    />
-  );
-}
+  const download = async (): Promise<void> => {
+    setExporting(true);
+    showLoaderBar();
+    try {
+      const response = await fetch(`${envConfig.backendUrl}/users/export`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error(`服务器错误（${response.status}）`);
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "dazi-win-account.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      showErrorNotification(
+        `导出失败：${e instanceof Error ? e.message : String(e)}`,
+      );
+    } finally {
+      setExporting(false);
+      hideLoaderBar();
+    }
+  };
 
-function ResetPersonalBests() {
   return (
     <Section
-      title="reset personal bests"
-      fa={{ icon: "fa-crown" }}
+      title="导出个人数据"
+      fa={{ icon: "fa-file-download" }}
       description=<>
-        Resets all your personal bests (but doesn&apos;t delete any tests from
-        your history). <span class="text-error">You can&apos;t undo this!</span>
+        下载你的账号信息、登录方式、偏好设置、个人最佳和全部打字成绩（JSON
+        文件）。
       </>
       button={{
-        text: "reset personal bests",
-        onClick: () => showResetPersonalBestsModal(),
+        text: "导出数据",
+        disabled: isExporting(),
+        onClick: () => void download(),
       }}
     />
   );

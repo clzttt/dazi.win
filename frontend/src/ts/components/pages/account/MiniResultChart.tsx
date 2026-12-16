@@ -96,7 +96,7 @@ export function MiniResultChart(props: { resultId: string }): JSXElement {
                       display: true,
                       title: {
                         display: false,
-                        text: "Seconds",
+                        text: "秒",
                       },
                     },
                     wpm: {
@@ -121,7 +121,7 @@ export function MiniResultChart(props: { resultId: string }): JSXElement {
                       position: "right",
                       title: {
                         display: true,
-                        text: "Errors",
+                        text: "错误",
                       },
                       beginAtZero: beginAtZero(),
                       ticks: {

@@ -11,13 +11,13 @@ import { getPasswordSchema } from "../../common/form/utils";
 export function showUpdateEmailModal(): void {
   if (!isAuthenticated()) return;
   if (!isUsingPasswordAuth()) {
-    showNoticeNotification("Password authentication is not enabled");
+    showNoticeNotification("该账号没有设置邮箱密码登录");
     return;
   }
 
   showSimpleModal({
-    title: "Update email",
-    buttonText: "update",
+    title: "修改邮箱",
+    buttonText: "修改",
     schema: z.object({
       password: getPasswordSchema(),
       email: UserEmailSchema,
@@ -25,16 +25,16 @@ export function showUpdateEmailModal(): void {
     }),
     inputs: {
       password: {
-        placeholder: "Password",
+        placeholder: "当前密码",
         type: "password",
       },
       email: {
         type: "text",
-        placeholder: "New email",
+        placeholder: "新邮箱",
       },
       emailConfirm: {
         type: "text",
-        placeholder: "Confirm new email",
+        placeholder: "再次输入新邮箱",
       },
     },
 
@@ -42,7 +42,7 @@ export function showUpdateEmailModal(): void {
       if (email !== emailConfirm) {
         return {
           status: "notice",
-          message: "Emails don't match",
+          message: "两次输入的邮箱不一致",
         };
       }
 
@@ -62,7 +62,7 @@ export function showUpdateEmailModal(): void {
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "Failed to update email",
+          message: "修改邮箱失败",
           notificationOptions: { response },
         };
       }
@@ -71,7 +71,7 @@ export function showUpdateEmailModal(): void {
 
       return {
         status: "success",
-        message: "Email updated",
+        message: "邮箱已修改，请查收验证邮件并重新登录",
       };
     },
   });

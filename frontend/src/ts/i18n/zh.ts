@@ -281,7 +281,7 @@ export const zh: Record<string, string> = {
   "add tag": "添加标签",
   "add preset": "添加预设",
   "reset to default": "恢复默认",
-  "go to account settings": "前往账户设置",
+  "go to account settings": "前往账号设置",
 
   // ---- settings descriptions
   "Normal is the classic typing test experience. Expert fails the test if you submit (press space) an incorrect word. Master fails if you press a single incorrect key (meaning you have to achieve 100% accuracy).":
@@ -580,7 +580,9 @@ export const zh: Record<string, string> = {
 
   // ---- page titles
   settings: "设置",
-  account: "账户",
+  account: "账号",
+  // page title of /account-settings
+  AccountSettings: "账号设置",
   leaderboards: "排行榜",
   profile: "个人资料",
 
@@ -682,7 +684,7 @@ export const zh: Record<string, string> = {
     "更改测试时计时器/单词计数的样式。“闪现”样式在计时模式下每 15 秒短暂显示一次计时。",
   "Change the font family used by the website. Using a local font will override your choice. ":
     "更改网站使用的字体。使用本地字体会覆盖此选择。",
-  "account chart": "账户图表",
+  "account chart": "成绩图表",
   "monkey power level": "能量等级",
   mellow: "柔和",
   high: "高",

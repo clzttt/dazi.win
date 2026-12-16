@@ -12,6 +12,11 @@ const autoCpmLS = new LocalStorageWithSchema({
   fallback: false,
 });
 
+/** The unit as shown: cpm in Chinese (字/分), the others as they are. */
+export function speedUnitLabel(unit: string): string {
+  return unit === "cpm" ? "字/分" : unit;
+}
+
 export function prefersCpm(language: string): boolean {
   return language.startsWith("chinese_");
 }

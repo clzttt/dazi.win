@@ -289,13 +289,10 @@ export function getCells(calendar: TestActivityCalendar): TestActivityCell[] {
   }
 
   for (const { date, tests } of calendar.days) {
-    const day = format(date, "EEEE dd MMM yyyy");
+    const day = format(date, "yyyy-MM-dd");
     result.push({
       level: getLevel(tests),
-      label:
-        tests > 0
-          ? `${tests} ${tests === 1 ? "test" : "tests"} on ${day}`
-          : `no activity on ${day}`,
+      label: tests > 0 ? `${day}：${tests} 次测试` : `${day}：无记录`,
     });
   }
 

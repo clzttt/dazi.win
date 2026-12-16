@@ -4,8 +4,10 @@ import { format as formatDate } from "date-fns/format";
 import { createMemo, createSignal, JSXElement } from "solid-js";
 
 import { getConfig } from "../../config/store";
+import { t } from "../../i18n";
 import { getUserData } from "../../queries/user";
 import { pbTablesMode } from "../../states/pb-tables-modal";
+import { speedUnitLabel } from "../../states/speed-unit";
 import { cn } from "../../utils/cn";
 import {
   formatAccuracy,
@@ -62,7 +64,7 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
 
   const columns = [
     defineColumn("mode2", {
-      header: m,
+      header: m === "time" ? "秒" : t(m),
       cell: (info) => info.getValue(),
       meta: {
         align: "right",
@@ -77,9 +79,9 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
     defineColumn("wpm", {
       header: () => (
         <>
-          {getConfig.typingSpeedUnit}
+          {speedUnitLabel(getConfig.typingSpeedUnit)}
           <br />
-          <span class="text-sub">accuracy</span>
+          <span class="text-sub">准确率</span>
         </>
       ),
       cell: (info) => (
@@ -94,9 +96,9 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
     defineColumn("raw", {
       header: () => (
         <>
-          raw
+          原始速度
           <br />
-          <span class="text-sub">consistency</span>
+          <span class="text-sub">稳定性</span>
         </>
       ),
       cell: (info) => (
@@ -111,12 +113,12 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
       meta: { align: "right" },
     }),
     defineColumn("difficulty", {
-      header: "difficulty",
-      cell: (info) => info.getValue(),
+      header: "难度",
+      cell: (info) => t(info.getValue()),
       meta: { align: "right" },
     }),
     defineColumn("language", {
-      header: "language",
+      header: "语言",
       cell: (info) => {
         const lang = info.getValue();
         return lang ? getLanguageDisplayString(lang) : "-";
@@ -124,26 +126,26 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
       meta: { align: "right" },
     }),
     defineColumn("punctuation", {
-      header: "punctuation",
+      header: "标点",
       cell: (info) => (info.getValue() ? <Fa icon="fa-check" /> : null),
       meta: { align: "center" },
     }),
     defineColumn("numbers", {
-      header: "numbers",
+      header: "数字",
       cell: (info) => (info.getValue() ? <Fa icon="fa-check" /> : null),
       meta: { align: "center" },
     }),
     defineColumn("lazyMode", {
-      header: "lazy mode",
+      header: "懒惰模式",
       cell: (info) => (info.getValue() ? <Fa icon="fa-check" /> : null),
       meta: { align: "center" },
     }),
     defineColumn("timestamp", {
-      header: "date",
+      header: "日期",
       cell: (info) =>
         info.getValue() ? (
           <>
-            {formatDate(info.getValue(), "dd MMM yyyy")}
+            {formatDate(info.getValue(), "yyyy-MM-dd")}
             <br />
             <div class="text-sub">{formatDate(info.getValue(), "HH:mm")}</div>
           </>

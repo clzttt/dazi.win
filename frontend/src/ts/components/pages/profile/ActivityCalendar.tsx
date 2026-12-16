@@ -84,7 +84,7 @@ export function ActivityCalendar(props: {
     const currentYear = getCurrentYear();
     const years: SlimSelectProps["options"] = [
       {
-        text: "last 12 months",
+        text: "最近 12 个月",
         value: "current",
       },
     ];
@@ -130,21 +130,21 @@ export function ActivityCalendar(props: {
           </Show>
           <div class="title"></div>
           <div class="legend">
-            <span>less</span>
+            <span>少</span>
             <div data-level="0"></div>
             <div data-level="1"></div>
             <div data-level="2"></div>
             <div data-level="3"></div>
             <div data-level="4"></div>
-            <span>more</span>
+            <span>多</span>
           </div>
         </div>
         <div class="activity"></div>
         <div class="months"></div>
         <div class="daysFull"></div>
         <div class="days"></div>
-        <div class="nodata hidden">No data found.</div>
-        <div class="note">Note: All activity data is using UTC time.</div>
+        <div class="nodata hidden">暂无数据</div>
+        <div class="note">注：活动数据按 UTC 时间统计。</div>
       </div>
     </div>
   );

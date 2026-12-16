@@ -21,7 +21,7 @@ export function showRemoveAuthMethodModal(options: {
   const hasRemainingAuth = hasOtherAuthMethods(options.authMethod);
 
   if (!hasRemainingAuth) {
-    showNoticeNotification("No remaining authentication enabled");
+    showNoticeNotification("至少需要保留一种登录方式");
     return;
   }
 
@@ -32,9 +32,8 @@ export function showRemoveAuthMethodModal(options: {
   const methodDisplay = getAuthMethodDisplay(options.authMethod);
 
   showSimpleModal({
-    title: `Remove ${methodDisplay} authentication`,
-    buttonText:
-      options.authMethod !== "password" ? "remove" : "reauthenticate to remove",
+    title: `解绑${methodDisplay}`,
+    buttonText: options.authMethod !== "password" ? "解绑" : "重新验证后解绑",
     buttonAlwaysEnabled: options.authMethod !== "password",
     schema: z.object({
       password: getPasswordSchema(),
@@ -42,15 +41,15 @@ export function showRemoveAuthMethodModal(options: {
     }),
     inputs: {
       password: {
-        placeholder: "Password",
+        placeholder: "当前密码",
         type: "password",
         hidden: !withPassword,
       },
       checked: {
         type: "checkbox",
-        label: `I understand I will lose access to my Monkeytype account if my ${getThirdParties()
+        label: `我明白如果我的${getThirdParties()
           .map((it) => it.display)
-          .join("/")} account is lost or disabled.`,
+          .join("/")}账号丢失或被停用，我将无法再登录这个账号。`,
         hidden: options.authMethod !== "password",
       },
     },

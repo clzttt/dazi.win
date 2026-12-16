@@ -8,6 +8,7 @@ import {
   useResultStatsLiveQuery,
 } from "../../../collections/results";
 import { getConfig } from "../../../config/store";
+import { speedUnitLabel } from "../../../states/speed-unit";
 import { getTheme } from "../../../theme/state";
 import { secondsToString } from "../../../utils/date-and-time";
 import {
@@ -86,14 +87,14 @@ export function DailyActivityChart(props: {
                   time: {
                     unit: "day",
                     displayFormats: {
-                      day: "d MMM",
+                      day: "M月d日",
                     },
                   },
                   bounds: "ticks",
                   display: true,
                   title: {
                     display: false,
-                    text: "Date",
+                    text: "日期",
                   },
                   offset: true,
                 },
@@ -109,7 +110,7 @@ export function DailyActivityChart(props: {
                   display: true,
                   title: {
                     display: true,
-                    text: "Time typing (minutes)",
+                    text: "打字时长（分钟）",
                   },
                   grid: { display: false },
                 },
@@ -125,7 +126,7 @@ export function DailyActivityChart(props: {
                   position: "right",
                   title: {
                     display: true,
-                    text: `Average ${getConfig.typingSpeedUnit.toUpperCase()}`,
+                    text: `平均速度（${speedUnitLabel(getConfig.typingSpeedUnit)}）`,
                   },
                   grid: {
                     display: false,
@@ -151,25 +152,26 @@ export function DailyActivityChart(props: {
                       >;
 
                       const item = dataQueryData()[firstItem.dataIndex];
-                      if (item === undefined) return "unknown";
+                      if (item === undefined) return "未知";
 
                       return dateFormat(
                         new Date(item.dayTimestamp as number),
-                        "dd MMM yyyy",
+                        "yyyy-MM-dd",
                       );
                     },
                     beforeLabel: function (tooltipItem): string {
                       const item = dataQueryData()[tooltipItem.dataIndex];
-                      if (item === undefined) return "unknown";
+                      if (item === undefined) return "未知";
+                      const unit = speedUnitLabel(getConfig.typingSpeedUnit);
 
                       return `
-Time Typing: ${secondsToString(Math.round(item.timeTyping), true, true)}
-Tests Completed: ${item.completed}
-Restarts per test: ${roundTo2(item.restarted / item.completed)}
-Highest  ${getConfig.typingSpeedUnit.toUpperCase()}: ${formatSpeed(item.maxWpm)}
-Average ${getConfig.typingSpeedUnit.toUpperCase()}: ${formatSpeed(item.avgWpm)}
-Average Accuracy: ${formatAccuracy(item.avgAcc, { showDecimalPlaces: true })}
-Average Consistency: ${formatPercentage(item.avgConsistency, { showDecimalPlaces: true })}
+打字时长：${secondsToString(Math.round(item.timeTyping), true, true)}
+完成测试：${item.completed}
+平均每次重开：${roundTo2(item.restarted / item.completed)}
+最高速度：${formatSpeed(item.maxWpm)} ${unit}
+平均速度：${formatSpeed(item.avgWpm)} ${unit}
+平均准确率：${formatAccuracy(item.avgAcc, { showDecimalPlaces: true })}
+平均稳定性：${formatPercentage(item.avgConsistency, { showDecimalPlaces: true })}
                       `;
                     },
                     label: function (): string {

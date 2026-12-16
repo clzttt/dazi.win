@@ -101,7 +101,12 @@ function getPlugins({
 
   const plugins: PluginOption[] = [
     envConfig({ isDevelopment, clientVersion, env }),
-    seo(),
+    // offline as in env-config: no BACKEND_URL (production) or OFFLINE=true
+    seo({
+      online:
+        env["OFFLINE"] !== "true" &&
+        (isDevelopment || (env["BACKEND_URL"] ?? "") !== ""),
+    }),
     languageHashes({ skip: isDevelopment }),
     injectHTML() as PluginOption,
     tailwindcss(),

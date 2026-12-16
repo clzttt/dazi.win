@@ -116,10 +116,30 @@ function walk(dir: string): string[] {
   });
 }
 
-function loadPages(): SeoPage[] {
+/**
+ * The text for one kind of build: `<!-- online -->` … `<!-- /online -->`
+ * is only in online builds (accounts), `<!-- offline -->` …
+ * `<!-- /offline -->` only in offline ones. Each marker on its own line.
+ */
+function forMode(markdown: string, online: boolean, file: string): string {
+  const [keep, drop] = online ? ["online", "offline"] : ["offline", "online"];
+  const text = markdown
+    .replace(
+      new RegExp(`^<!-- ${drop} -->\\n[\\s\\S]*?^<!-- /${drop} -->\\n`, "gm"),
+      "",
+    )
+    .replace(new RegExp(`^<!-- /?${keep} -->\\n`, "gm"), "");
+  if (/<!-- \/?(online|offline) -->/.test(text)) {
+    throw new Error(`${file}: unmatched online/offline marker`);
+  }
+  return text;
+}
+
+/** The content pages, as an online or an offline build shows them. */
+function loadPages(online: boolean): SeoPage[] {
   const pages = walk(CONTENT_DIR).map((file): SeoPage => {
     const [data, markdown] = parseFrontmatter(
-      fs.readFileSync(file, "utf8"),
+      forMode(fs.readFileSync(file, "utf8"), online, file),
       file,
     );
     for (const key of [
@@ -571,7 +591,8 @@ function renderLlmsFull(pages: SeoPage[]): string {
 
 // plugin --------------------------------------------------------------------
 
-export function seo(): Plugin {
+/** `online`: an accounts build (BACKEND_URL set), see `forMode`. */
+export function seo({ online }: { online: boolean }): Plugin {
   let outDir = "";
   return {
     name: "dazi-seo",
@@ -583,7 +604,7 @@ export function seo(): Plugin {
     },
     load(id) {
       if (id === `\0${META_ID}`) {
-        const pages = loadPages().filter((it) => it.kind === "app");
+        const pages = loadPages(online).filter((it) => it.kind === "app");
         for (const page of pages) this.addWatchFile(page.file);
         const meta = Object.fromEntries(
           pages.map((it) => [
@@ -598,7 +619,7 @@ export function seo(): Plugin {
         return `export const pageMeta = ${JSON.stringify(meta)};`;
       }
       if (id !== `\0${VIRTUAL_ID}`) return undefined;
-      const home = loadPages().find((it) => it.path === "/");
+      const home = loadPages(online).find((it) => it.path === "/");
       if (!home) throw new Error("seo: content/index.md is missing");
       this.addWatchFile(home.file);
       return `export const homeHtml = ${JSON.stringify(renderMarkdown(home.markdown))};`;
@@ -616,7 +637,7 @@ export function seo(): Plugin {
         throw new Error("seo: standalone stylesheet not found");
       }
 
-      const pages = loadPages();
+      const pages = loadPages(online);
       const write = (file: string, content: string): void => {
         const full = path.join(outDir, file);
         fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -647,6 +668,7 @@ export function seo(): Plugin {
 }
 
 export const __testing = {
+  forMode,
   loadPages,
   renderAppPage,
   renderGuidePage,

@@ -1,6 +1,7 @@
-import { JSXElement } from "solid-js";
+import { JSXElement, Show } from "solid-js";
 
 import { forkInfo } from "../../constants/fork";
+import { isOfflineMode } from "../../utils/env";
 import { H2, H3 } from "../common/Headers";
 import { CommandlineHotkey } from "../core/hotkeys/CommandlineHotkey";
 import { QuickRestartHotkey } from "../core/hotkeys/QuickRestartHotkey";
@@ -15,7 +16,13 @@ export function AboutPage(): JSXElement {
           打字赢（dazi.win）是一个极简、可高度定制的在线打字测试网站。它提供多种测试模式，以及主题、音效、平滑光标等丰富的个性化选项。测试时，文字直接显示在你正在输入的位置，实时反馈错字、速度和准确率，尽量还原自然的键盘打字体验。
         </p>
         <p class="mt-[1lh] leading-relaxed">
-          选择你喜欢的模式开始测试，记录进步，稳步提升打字速度。你的设置和成绩只保存在当前浏览器中。
+          选择你喜欢的模式开始测试，记录进步，稳步提升打字速度。
+          <Show
+            when={isOfflineMode()}
+            fallback="不登录时，设置和成绩只保存在当前浏览器中；登录后会保存到你的账号。"
+          >
+            你的设置和成绩只保存在当前浏览器中。
+          </Show>
         </p>
       </section>
       <section>

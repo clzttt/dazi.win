@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { __testing } from "../../vite-plugins/seo";
 
 const {
+  forMode,
   loadPages,
   renderAppPage,
   renderGuidePage,
@@ -11,7 +12,7 @@ const {
   jsonLd,
 } = __testing;
 
-const pages = loadPages();
+const pages = loadPages(false);
 type Page = ReturnType<typeof loadPages>[number];
 
 const page = (path: string): Page => {
@@ -57,6 +58,42 @@ describe("seo content", () => {
     // links and emphasis become plain text
     expect(faq.at(-1)?.answer).toContain("打字速度标准");
     expect(faq.at(-1)?.answer).not.toContain("](");
+  });
+});
+
+describe("online and offline text", () => {
+  const online = loadPages(true);
+  const homeFaq = (list: Page[]): string =>
+    list
+      .find((it) => it.path === "/")
+      ?.faq.find((it) => it.question.includes("上传"))?.answer ?? "";
+
+  it("keeps one variant and drops the markers", () => {
+    const text =
+      "a\n<!-- offline -->\nno accounts\n<!-- /offline -->\n" +
+      "<!-- online -->\naccounts\n<!-- /online -->\nb\n";
+    expect(forMode(text, false, "x.md")).toBe("a\nno accounts\nb\n");
+    expect(forMode(text, true, "x.md")).toBe("a\naccounts\nb\n");
+  });
+
+  it("refuses an unmatched marker", () => {
+    expect(() => forMode("<!-- online -->\ntext\n", false, "x.md")).toThrow(
+      "x.md",
+    );
+  });
+
+  it("tells offline builds there are no accounts, online ones what is kept", () => {
+    expect(homeFaq(pages)).toContain("没有账户系统");
+    expect(homeFaq(online)).toContain("登录后");
+    expect(homeFaq(online)).toContain("邮箱不会公开");
+    expect(homeFaq(online)).not.toContain("没有账户系统");
+  });
+
+  it.each([false, true])("leaves no markers (online: %s)", (mode) => {
+    for (const it of loadPages(mode)) {
+      expect(it.markdown).not.toMatch(/<!-- \/?(online|offline) -->/);
+      expect(it.description).not.toContain("只保存在本地");
+    }
   });
 });
 

@@ -161,6 +161,9 @@ describe("account settings", () => {
       settings: { theme: "8008" },
     });
     expect(exported["results"]).toHaveLength(1);
+    const sessions = (exported["account"] as { sessions: Json[] }).sessions;
+    expect(sessions).toHaveLength(1);
+    expect(typeof sessions[0]?.["createdAt"]).toBe("string");
     expect((exported["personalBests"] as { time: Json }).time).toHaveProperty(
       "30",
     );

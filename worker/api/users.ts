@@ -565,37 +565,55 @@ export const usersRoutes = new Hono<AppEnv>()
   .get("/export", async (c) => {
     const user = await requireUser(c);
     const db = createDb(c.env);
-    const [account, methods, profile, config, results, personalBests] =
-      await Promise.all([
-        db
-          .select({
-            email: schema.authUsers.email,
-            emailVerified: schema.authUsers.emailVerified,
-            createdAt: schema.authUsers.createdAt,
-          })
-          .from(schema.authUsers)
-          .where(eq(schema.authUsers.id, user.id))
-          .get(),
-        db
-          .select({
-            method: schema.authAccounts.providerId,
-            linkedAt: schema.authAccounts.createdAt,
-          })
-          .from(schema.authAccounts)
-          .where(eq(schema.authAccounts.userId, user.id)),
-        findProfile(db, user.id),
-        db
-          .select({ json: schema.userConfigs.configJson })
-          .from(schema.userConfigs)
-          .where(eq(schema.userConfigs.userId, user.id))
-          .get(),
-        db
-          .select()
-          .from(schema.results)
-          .where(eq(schema.results.userId, user.id))
-          .orderBy(desc(schema.results.timestamp)),
-        getPersonalBests(db, user.id),
-      ]);
+    const [
+      account,
+      methods,
+      sessions,
+      profile,
+      config,
+      results,
+      personalBests,
+    ] = await Promise.all([
+      db
+        .select({
+          email: schema.authUsers.email,
+          emailVerified: schema.authUsers.emailVerified,
+          name: schema.authUsers.name,
+          image: schema.authUsers.image,
+          createdAt: schema.authUsers.createdAt,
+        })
+        .from(schema.authUsers)
+        .where(eq(schema.authUsers.id, user.id))
+        .get(),
+      db
+        .select({
+          method: schema.authAccounts.providerId,
+          linkedAt: schema.authAccounts.createdAt,
+        })
+        .from(schema.authAccounts)
+        .where(eq(schema.authAccounts.userId, user.id)),
+      db
+        .select({
+          createdAt: schema.authSessions.createdAt,
+          expiresAt: schema.authSessions.expiresAt,
+          ipAddress: schema.authSessions.ipAddress,
+          userAgent: schema.authSessions.userAgent,
+        })
+        .from(schema.authSessions)
+        .where(eq(schema.authSessions.userId, user.id)),
+      findProfile(db, user.id),
+      db
+        .select({ json: schema.userConfigs.configJson })
+        .from(schema.userConfigs)
+        .where(eq(schema.userConfigs.userId, user.id))
+        .get(),
+      db
+        .select()
+        .from(schema.results)
+        .where(eq(schema.results.userId, user.id))
+        .orderBy(desc(schema.results.timestamp)),
+      getPersonalBests(db, user.id),
+    ]);
     const exported = {
       format: "dazi.win-account",
       version: 1,
@@ -607,10 +625,19 @@ export const usersRoutes = new Hono<AppEnv>()
             ? null
             : account.email,
         emailVerified: account?.emailVerified ?? false,
+        // the name and picture a third party gave (WeChat: nickname, avatar)
+        providerName: account?.name ?? null,
+        providerImage: account?.image ?? null,
         createdAt: account?.createdAt.toISOString(),
         signInMethods: methods.map((it) => ({
           method: it.method === PASSWORD_PROVIDER_ID ? "password" : it.method,
           linkedAt: it.linkedAt.toISOString(),
+        })),
+        sessions: sessions.map((it) => ({
+          createdAt: it.createdAt.toISOString(),
+          expiresAt: it.expiresAt.toISOString(),
+          ipAddress: it.ipAddress,
+          userAgent: it.userAgent,
         })),
       },
       profile:

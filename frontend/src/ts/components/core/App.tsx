@@ -10,6 +10,7 @@ import { router } from "../../router/app-router";
 import { getGlobalOffsetTop, isAppReady } from "../../states/core";
 import { getRoutePage } from "../../states/router";
 import { isFocusMode } from "../../states/test";
+import { isTestFinished } from "../../test/engine/state";
 import { cn } from "../../utils/cn";
 import { convertRemToPixels } from "../../utils/numbers";
 import { Advertisement } from "../common/Advertisement";
@@ -93,7 +94,14 @@ export function App(): JSXElement {
         <Advertisement id="ad-footer" visible={"sellout"} />
       </Anime>
       {/* after #app, which fills the first screen */}
-      <Show when={isAppReady() && getRoutePage() === "test" && !isFocusMode()}>
+      <Show
+        when={
+          isAppReady() &&
+          getRoutePage() === "test" &&
+          !isFocusMode() &&
+          !isTestFinished()
+        }
+      >
         <HomeIntro />
       </Show>
       <DevTools />

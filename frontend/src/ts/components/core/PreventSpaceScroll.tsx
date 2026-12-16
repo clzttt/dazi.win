@@ -1,11 +1,18 @@
 import { JSXElement, onCleanup, onMount } from "solid-js";
 
-/** Stops space from scrolling the page when nothing focusable has focus. */
+const INTERACTIVE_SELECTOR =
+  'a, button, input, select, textarea, [contenteditable="true"]';
+
+/** Stops space from scrolling the page when nothing interactive has focus. */
 export function PreventSpaceScroll(): JSXElement {
   const onKeydown = (e: KeyboardEvent): void => {
+    if (e.code !== "Space") return;
+    const target = e.target;
     if (
-      e.code === "Space" &&
-      (e.target === document.body || (e.target as HTMLElement)?.id === "result")
+      target === document.body ||
+      (target instanceof HTMLElement &&
+        target.closest("#result") !== null &&
+        target.closest(INTERACTIVE_SELECTOR) === null)
     ) {
       e.preventDefault();
     }

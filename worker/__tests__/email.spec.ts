@@ -57,9 +57,9 @@ describe("account emails", () => {
     expect(html).toContain(
       "max-width:500px;margin:0 auto;background:#ffffff;border:1px solid #eaecf0;border-radius:12px",
     );
-    // the badge: text, not an image or SVG
+    // the badge: square like the site's logo; text, not an image or SVG
     expect(html).toMatch(
-      /<span style="[^"]*background:#333a45;color:#f44c7f;[^"]*">&gt;_<\/span>/,
+      /<td width="26" height="26" [^>]*style="width:26px;height:26px;background:#333a45;border-radius:7px;color:#f44c7f;[^"]*">&gt;_<\/td>/,
     );
     expect(html).not.toMatch(/<svg|<img/);
     expect(html).toContain(">验证你的邮箱</h1>");

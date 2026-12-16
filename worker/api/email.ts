@@ -108,7 +108,7 @@ function actionEmail(options: {
         <td style="padding:36px 32px">
           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td style="vertical-align:middle"><span style="display:inline-block;background:#333a45;color:#f44c7f;font-family:${MONO};font-weight:700;font-size:13px;line-height:1;padding:4px 7px;border-radius:7px">&gt;_</span></td>
+              <td width="26" height="26" align="center" valign="middle" style="width:26px;height:26px;background:#333a45;border-radius:7px;color:#f44c7f;font-family:${MONO};font-weight:700;font-size:13px;line-height:26px;text-align:center;vertical-align:middle">&gt;_</td>
               <td style="vertical-align:middle;padding-left:10px;font-size:18px;font-weight:700;color:#111827">${BRAND}</td>
               <td style="vertical-align:middle;padding-left:8px;font-size:13px;color:#9ca3af">${link(SITE.url, SITE.name, "color:#9ca3af;text-decoration:none")}</td>
             </tr>

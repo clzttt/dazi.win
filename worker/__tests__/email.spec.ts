@@ -57,11 +57,11 @@ describe("account emails", () => {
     expect(html).toContain(
       "max-width:500px;margin:0 auto;background:#ffffff;border:1px solid #eaecf0;border-radius:12px",
     );
-    // the badge: square like the site's logo; text, not an image or SVG
-    expect(html).toMatch(
-      /<td width="26" height="26" [^>]*style="width:26px;height:26px;background:#333a45;border-radius:7px;color:#f44c7f;[^"]*">&gt;_<\/td>/,
-    );
-    expect(html).not.toMatch(/<svg|<img/);
+    // the site's logo: a PNG on the site, never SVG
+    expect([...html.matchAll(/<img [^>]*>/g)].map(([img]) => img)).toEqual([
+      '<img src="https://dazi.win/images/favicon/android-chrome-192x192.png" width="28" height="28" alt="" style="display:block;width:28px;height:28px;border:0;border-radius:6px;background:#333a45">',
+    ]);
+    expect(html).not.toMatch(/<svg/);
     expect(html).toContain(">验证你的邮箱</h1>");
     expect(html).toContain("请点击下方按钮验证你的邮箱地址。");
     // the button and the link below it, both styled in place

@@ -57,6 +57,8 @@ type SeoPage = {
   published: string;
   updated: string;
   noindex: boolean;
+  /** App page whose prerendered text shows while the app loads. */
+  preview: boolean;
   /** Position in lists (llms.txt, related guides); lower first. */
   order: number;
   h1: string;
@@ -143,6 +145,7 @@ function loadPages(): SeoPage[] {
       published: data["published"] ?? (data["updated"] as string),
       updated: data["updated"] as string,
       noindex: data["noindex"] === "true",
+      preview: data["preview"] === "true",
       order: Number(data["order"] ?? 99),
       h1,
       markdown,
@@ -394,10 +397,14 @@ function siteFooter(): string {
   return `<footer><p>${links.join(" · ")}</p><p>© 2026 打字赢（dazi.win） · 以 GPL-3.0 许可证开源</p></footer>`;
 }
 
-/** The crawler-facing copy of an app route, removed when the app boots. */
+/**
+ * The crawler-facing copy of an app route, removed when the app boots. A
+ * preview page shows it while the app loads (index.html styles it).
+ */
 function prerenderBlock(page: SeoPage, pages: SeoPage[]): string {
+  const preview = page.preview ? " data-preview" : "";
   return (
-    `<div id="prerender"><header><p><a href="/">打字赢（dazi.win）</a></p>${siteNav(pages)}</header>` +
+    `<div id="prerender"${preview}><header><p><a href="/">打字赢（dazi.win）</a></p>${siteNav(pages)}</header>` +
     `<main>${renderMarkdown(page.markdown)}</main>${siteFooter()}</div>`
   );
 }
@@ -414,7 +421,7 @@ function renderAppPage(shell: string, page: SeoPage, pages: SeoPage[]): string {
       /<body([^>]*)>/,
       (body) => `${body}${prerenderBlock(page, pages)}`,
     );
-  if (!html.includes('<div id="prerender">')) {
+  if (!html.includes('<div id="prerender"')) {
     throw new Error(`seo: could not prerender ${page.path}`);
   }
   return html;
@@ -600,7 +607,7 @@ export function seo(): Plugin {
       const shellFile = path.join(outDir, "index.html");
       if (!fs.existsSync(shellFile)) return;
       const shell = fs.readFileSync(shellFile, "utf8");
-      if (shell.includes('<div id="prerender">')) return; // already done
+      if (shell.includes('<div id="prerender"')) return; // already done
       const stylesheet = /href="(\/css\/standalone[^"]+\.css)"/.exec(
         fs.readFileSync(path.join(outDir, "privacy-policy.html"), "utf8"),
       )?.[1];

@@ -13,7 +13,9 @@ Frontmatter (one `key: value` per line): `path`, `title` (the full
 `<title>`), `description`, `updated` (YYYY-MM-DD, bump it when the content
 changes: it is the sitemap `lastmod` and the schema.org `dateModified`),
 `published`, `kind` (`app` or `guide`), `nav` (short name for links and
-breadcrumbs), `order` (position in lists, lower first), `noindex: true`.
+breadcrumbs), `order` (position in lists, lower first), `noindex: true`,
+`preview: true` (app page: its text shows while the app loads, instead of
+the logo; only where the text matches what the app page shows).
 
 A `## 常见问题` section with `### question` headings also becomes schema.org
 FAQPage data. `index.md` is shown below the typing test as well, so keep it

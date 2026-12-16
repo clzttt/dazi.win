@@ -44,8 +44,10 @@ export function PageSwitcher(): JSXElement {
       {(key) => (
         <Anime
           // stands in for the page in main's content grid: full width, and
-          // a grid so the page stretches to its height as before
-          class="full-width grid"
+          // a grid so the page stretches to its height as before. One column
+          // no wider than the screen: an auto column grows to the page's
+          // widest unbreakable line, pushing the text off small screens
+          class="full-width grid grid-cols-1"
           initial={{ opacity: 0 } as Partial<AnimationParams>}
           animate={{ opacity: 1, duration: fadeDuration } as AnimationParams}
           exit={{ opacity: 0, duration: fadeDuration } as AnimationParams}

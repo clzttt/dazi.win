@@ -3,7 +3,7 @@ import {
   RouterContextProvider,
   RouterProvider as RouteRenderer,
 } from "@tanstack/solid-router";
-import { createEffect, JSXElement, lazy, onMount, Show } from "solid-js";
+import { createEffect, JSXElement, lazy, Show } from "solid-js";
 
 import { queryClient } from "../../queries";
 import { router } from "../../router/app-router";
@@ -43,12 +43,13 @@ export function App(): JSXElement {
     document.documentElement.toggleAttribute("data-focused", isFocusMode());
   });
 
-  // the copy of the page for crawlers without JavaScript (vite-plugins/seo.ts,
-  // hidden by a style in index.html): the app renders its own
-  onMount(() => document.getElementById("prerender")?.remove());
-  // the static logo shown while the scripts load (index.html)
+  // what index.html shows while the scripts load: the logo, or a preview
+  // page's text (#prerender, also the copy for crawlers without JavaScript,
+  // see vite-plugins/seo.ts). The app shows its own once ready
   createEffect(() => {
-    if (isAppReady()) document.getElementById("splash")?.remove();
+    if (!isAppReady()) return;
+    document.getElementById("splash")?.remove();
+    document.getElementById("prerender")?.remove();
   });
 
   return (

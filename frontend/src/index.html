@@ -24,13 +24,70 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>在线打字速度测试 - 英文/中文/拼音打字练习 | 打字赢</title>
-    <!-- #prerender is the page for crawlers that run no JavaScript; the app
-    removes it when it boots. #splash shows while the scripts load, so a
-    slow connection sees more than an empty page -->
+    <!-- #prerender is the page for crawlers that run no JavaScript. While
+    the scripts load, a slow connection sees #splash, or the text of a page
+    marked preview (#prerender[data-preview]); the app removes both once
+    ready -->
     <style>
-      html.js #prerender,
-      html:not(.js) #splash {
+      html.js #prerender:not([data-preview]),
+      html:not(.js) #splash,
+      #prerender[data-preview] ~ #splash {
         display: none;
+      }
+      #prerender {
+        box-sizing: border-box;
+        max-width: calc(1536px + 4rem);
+        margin: 0 auto;
+        padding: 2rem;
+        /* system fonts: the webfonts hide text until they load (font-display
+        block), often until the app replaces this. A little looser than the
+        app's text (1.625): a same-sized later paint of the app's copy would
+        count as the page's largest paint */
+        font-family:
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+          system-ui, sans-serif;
+        line-height: 1.75;
+      }
+      #prerender header,
+      #prerender footer {
+        color: var(--sub-color);
+        font-size: 0.875rem;
+      }
+      #prerender header p:first-child {
+        margin-bottom: 0.25rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+      }
+      #prerender header a,
+      #prerender footer a {
+        display: inline;
+      }
+      #prerender main {
+        margin: 2.5rem 0;
+      }
+      #prerender h1 {
+        margin: 0 0 1.5rem;
+        font-size: 2rem;
+        line-height: 1.25;
+      }
+      #prerender h2 {
+        margin: 2rem 0 0.75rem;
+        color: var(--sub-color);
+        font-size: 1.25rem;
+      }
+      #prerender p,
+      #prerender ul,
+      #prerender ol {
+        margin: 0 0 1rem;
+      }
+      #prerender ul {
+        padding-left: 1.5rem;
+        list-style: disc;
+      }
+      #prerender main a {
+        display: inline;
+        color: var(--main-color);
+        text-decoration: underline;
       }
       #splash {
         position: fixed;

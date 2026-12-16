@@ -76,9 +76,16 @@ describe("renderAppPage", () => {
   });
 
   it("prerenders the content right after <body>", () => {
-    expect(html).toMatch(/<body class="loading"><div id="prerender">/);
+    expect(html).toMatch(/<body class="loading"><div id="prerender"/);
     expect(count(html, /<h1>/g)).toBe(1);
     expect(html).toContain('<script type="module" src="/js/a.js">');
+  });
+
+  it("marks preview pages, whose text shows while the app loads", () => {
+    expect(html).toContain('<div id="prerender" data-preview>');
+    expect(renderAppPage(SHELL, page("/settings"), pages)).toContain(
+      '<div id="prerender"><header>',
+    );
   });
 
   it("keeps noindex pages out of search", () => {

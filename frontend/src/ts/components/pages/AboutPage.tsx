@@ -10,10 +10,11 @@ export function AboutPage(): JSXElement {
     <div class="content-grid grid content-start gap-8 leading-relaxed">
       <section>
         <H2 fa={{ icon: "fa-info-circle" }} text="about" />
+        {/* the text of content/about.md, shown while the app loads */}
         <p class="leading-relaxed">
           打字赢（dazi.win）是一个极简、可高度定制的在线打字测试网站。它提供多种测试模式，以及主题、音效、平滑光标等丰富的个性化选项。测试时，文字直接显示在你正在输入的位置，实时反馈错字、速度和准确率，尽量还原自然的键盘打字体验。
-          <br />
-          <br />
+        </p>
+        <p class="mt-[1lh] leading-relaxed">
           选择你喜欢的模式开始测试，记录进步，稳步提升打字速度。你的设置和成绩只保存在当前浏览器中。
         </p>
       </section>
@@ -53,7 +54,8 @@ export function AboutPage(): JSXElement {
 
           <dt class="font-medium text-main">char</dt>
           <dd class="m-0">
-            字符统计：正确字符 / 错误字符 / 多余字符 / 漏打字符，测试结束后计算。
+            字符统计：正确字符 / 错误字符 / 多余字符 /
+            漏打字符，测试结束后计算。
           </dd>
 
           <dt class="font-medium text-main">consistency</dt>

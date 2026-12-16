@@ -487,6 +487,7 @@ function renderGuidePage(
     `<link rel="apple-touch-icon" sizes="180x180" href="/images/favicon/apple-touch-icon.png">`,
     `<link rel="manifest" href="/manifest.json">`,
     `<link rel="stylesheet" href="${stylesheet}">`,
+    `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7042973247834092" crossorigin="anonymous"></script>`,
     `<style>${GUIDE_CSS}</style></head><body>`,
     `<div id="app" class="content-grid">`,
     `<header class="site-header"><a id="logo" href="/"><div class="icon"><div class="mark"></div></div><div class="text">打字赢 <span style="color:var(--main-color)">打字教程</span></div></a>`,

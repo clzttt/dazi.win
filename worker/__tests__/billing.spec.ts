@@ -251,9 +251,9 @@ describe("billing", () => {
           },
           {
             id: "lifetime",
-            price: "$49.99",
+            price: "$39.99",
             interval: "once",
-            recommended: false,
+            recommended: true,
           },
         ],
       });
@@ -262,6 +262,23 @@ describe("billing", () => {
       expect(
         await received(await send(undefined, "GET", "/api/configuration")),
       ).toMatchObject({ data: { users: { premium: { enabled: true } } } });
+    });
+
+    it("sells the live prices, lifetime recommended", async () => {
+      const { plans } = await received(
+        await send(undefined, "GET", "/api/billing/plans"),
+      );
+      expect(
+        (plans as Json[]).map((it) => [
+          it["id"],
+          it["price"],
+          it["recommended"],
+        ]),
+      ).toEqual([
+        ["monthly", "$2.99", false],
+        ["yearly", "$19.99", false],
+        ["lifetime", "$39.99", true],
+      ]);
     });
   });
 

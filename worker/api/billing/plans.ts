@@ -24,8 +24,8 @@ export type PublicPlan = {
 
 const PLANS: Record<PlanId, Omit<PublicPlan, "id">> = {
   monthly: { price: "$2.99", interval: "month", recommended: false },
-  yearly: { price: "$24.99", interval: "year", recommended: true },
-  lifetime: { price: "$49.99", interval: "once", recommended: false },
+  yearly: { price: "$19.99", interval: "year", recommended: false },
+  lifetime: { price: "$39.99", interval: "once", recommended: true },
 };
 
 /** Each sold plan's Creem product id. */

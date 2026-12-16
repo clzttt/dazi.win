@@ -55,8 +55,8 @@ const ON_SALE: BillingPlans = {
   enabled: true,
   plans: [
     { id: "monthly", price: "$2.99", interval: "month", recommended: false },
-    { id: "yearly", price: "$24.99", interval: "year", recommended: true },
-    { id: "lifetime", price: "$49.99", interval: "once", recommended: false },
+    { id: "yearly", price: "$19.99", interval: "year", recommended: false },
+    { id: "lifetime", price: "$39.99", interval: "once", recommended: true },
   ],
 };
 
@@ -93,8 +93,8 @@ describe("PricingPage", () => {
   it("shows the plans, Free against Pro, and only perks that exist", async () => {
     renderPage();
     expect(await screen.findByText("$2.99")).toBeInTheDocument();
-    expect(screen.getByText("$24.99")).toBeInTheDocument();
-    expect(screen.getByText("$49.99")).toBeInTheDocument();
+    expect(screen.getByText("$19.99")).toBeInTheDocument();
+    expect(screen.getByText("$39.99")).toBeInTheDocument();
     expect(screen.getByText("推荐")).toBeInTheDocument();
     expect(screen.getByText("一次买断")).toBeInTheDocument();
     for (const perk of [
@@ -155,7 +155,7 @@ describe("PricingPage", () => {
     setMembership({ plan: "lifetime", status: "active", isPro: true });
     renderPage();
     expect(screen.getByText("Pro 终身会员，永久有效")).toBeInTheDocument();
-    expect(screen.queryByText("$49.99")).not.toBeInTheDocument();
+    expect(screen.queryByText("$39.99")).not.toBeInTheDocument();
   });
 
   it("offers the plans again once a subscription is canceled", async () => {
@@ -171,7 +171,7 @@ describe("PricingPage", () => {
     expect(
       screen.getByText("Pro 年付，已取消自动续费，2027-01-15 到期"),
     ).toBeInTheDocument();
-    expect(await screen.findByText("$49.99")).toBeInTheDocument();
+    expect(await screen.findByText("$39.99")).toBeInTheDocument();
   });
 
   it("shows a past buyer, Pro no more, the way to their orders", async () => {
@@ -184,7 +184,7 @@ describe("PricingPage", () => {
     });
     renderPage();
     // and the plans
-    expect(await screen.findByText("$24.99")).toBeInTheDocument();
+    expect(await screen.findByText("$19.99")).toBeInTheDocument();
     fireEvent.click(button("查看历史订单与账单"));
     expect(mocks.goToBillingPortal).toHaveBeenCalled();
   });
@@ -198,7 +198,7 @@ describe("PricingPage", () => {
       hasBillingPortal: false,
     });
     renderPage();
-    expect(await screen.findByText("$24.99")).toBeInTheDocument();
+    expect(await screen.findByText("$19.99")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "查看历史订单与账单" }),
     ).not.toBeInTheDocument();

@@ -88,6 +88,52 @@ describe("worker", () => {
     expect(await response.json()).toEqual({ message: "账号系统尚未配置" });
   });
 
+  it.each([
+    ["http://dazi.win/about?x=1", "GET", 301],
+    ["http://www.dazi.win/guide/wpm", "GET", 301],
+    ["http://dazi.win/api/configuration", "GET", 301],
+    // keeps the method and body
+    ["http://dazi.win/api/auth/sign-in/email", "POST", 308],
+  ])("sends %s (%s) to https", async (address, method, status) => {
+    const url = new URL(address);
+    const response = await worker.fetch(
+      new Request(address, { method }),
+      makeEnv(),
+      ctx,
+    );
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Location")).toBe(
+      `https://dazi.win${url.pathname}${url.search}`,
+    );
+  });
+
+  it("leaves http on localhost as it is", async () => {
+    for (const host of ["localhost:8787", "127.0.0.1:8787"]) {
+      const response = await worker.fetch(
+        new Request(`http://${host}/`),
+        makeEnv(),
+        ctx,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(SHELL);
+    }
+  });
+
+  it("keeps pages out of other sites' frames", async () => {
+    const page = await get("/", makeEnv());
+    const missing = await get("/nope", makeEnv());
+    for (const response of [page, missing]) {
+      expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+      expect(response.headers.get("Content-Security-Policy")).toBe(
+        "frame-ancestors 'none'",
+      );
+      expect(response.headers.get("Strict-Transport-Security")).toBe(
+        "max-age=31536000; includeSubDomains",
+      );
+    }
+    expect(missing.status).toBe(404);
+  });
+
   it("serves account pages the app shell once accounts are on", async () => {
     const on = await get(
       "/profile/someone",

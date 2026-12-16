@@ -5,7 +5,11 @@
  *
  * - the API: /api/* goes to worker/api (Hono), before anything below, so
  *   OAuth callbacks (Apple's is a POST) are never redirected
- * - one host: www.dazi.win redirects to dazi.win (301)
+ * - https and one host: http:// and www.dazi.win redirect to
+ *   https://dazi.win (301), the API included (308 for its POSTs, which keep
+ *   their method); localhost stays as it is
+ * - no framing: pages can't be put in another site's iframe (clickjacking);
+ *   the pages' own iframes (AdSense, Turnstile) are unaffected
  * - real 404s: unknown paths get 404.html with a 404 status, not the app
  * - Markdown for agents: a page requested with `Accept: text/markdown` is
  *   answered with its Markdown copy (`/about` -> `/about.md`, built by
@@ -36,7 +40,15 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  // no other site may frame the pages (clickjacking); the CSP for browsers
+  // that know it, X-Frame-Options for the rest
+  "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "frame-ancestors 'none'",
 };
+
+/** dazi.win or a subdomain (www): not localhost or workers.dev. */
+const isSiteHost = (hostname: string): boolean =>
+  hostname === HOST || hostname.endsWith(`.${HOST}`);
 
 const hasExtension = (pathname: string): boolean =>
   /\.[a-z0-9]+$/i.test(pathname);
@@ -105,11 +117,17 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.protocol === "http:" && isSiteHost(url.hostname)) {
+      // a 301 turns a POST into a GET; 308 keeps it
+      const status = ["GET", "HEAD"].includes(request.method) ? 301 : 308;
+      return Response.redirect(`${SITE}${url.pathname}${url.search}`, status);
+    }
+
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       return api.fetch(request, env, ctx);
     }
 
-    if (url.hostname !== HOST && url.hostname.endsWith(`.${HOST}`)) {
+    if (url.hostname !== HOST && isSiteHost(url.hostname)) {
       return Response.redirect(`${SITE}${url.pathname}${url.search}`, 301);
     }
     // one URL per page: /privacy-policy.html -> /privacy-policy (the assets

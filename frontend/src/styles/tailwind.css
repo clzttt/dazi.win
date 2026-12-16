@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  /* reading text (the home page's intro, guides): not the typing font */
+  --font-reading:
+    Nunito, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --color-*: initial;
   --color-bg: var(--bg-color);
   --color-main: var(--main-color);

@@ -25,7 +25,9 @@ export function Overlays(): JSXElement {
         id="commandLineMobileButton"
         aria-label="打开命令行"
         class={cn(
-          "fixed bottom-8 left-8 z-99 hidden h-12 w-12 rounded-full bg-main text-center leading-12 text-bg",
+          // touch screens only (media-queries.scss); bottom right, clear of
+          // the footer's links on the left
+          "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-99 hidden h-12 w-12 rounded-full bg-main text-center leading-12 text-bg",
           {
             "opacity-0": getIsScreenshotting(),
           },

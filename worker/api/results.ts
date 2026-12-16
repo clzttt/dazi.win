@@ -52,8 +52,9 @@ export type PbKey = {
 
 /** Fastest speed taken at face value, in wpm (5 characters a word). */
 const MAX_WPM = 350;
-/** Chinese is counted in characters: 750 字/分, room for a fast input
- * method on a short (10 word) test. */
+/** Chinese is counted in the characters typed, the spaces between words
+ * left out (packages/event-log, `excludeSpaces`): 150 wpm is 750 字/分, room
+ * for a fast input method on a short (10 word) test. */
 const MAX_WPM_CHINESE = 150;
 /** The earliest result there can be (as the contract's query). */
 export const EARLIEST_TIMESTAMP = 1589428800000;

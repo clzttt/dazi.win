@@ -42,7 +42,6 @@ import {
   updateCrown,
 } from "./result-pb";
 import { showConfetti } from "../elements/confetti";
-import * as Arrays from "../utils/arrays";
 import { getGlarsesMode } from "../states/glarses-mode";
 import { getSarcasticResultMessage } from "../states/sarcastic-result-message";
 import { getCustomTextIndicator } from "../states/core";
@@ -82,7 +81,7 @@ import {
   isTestFinished,
 } from "./engine/state";
 import * as Engine from "./engine/commands";
-import type { ResultDataCheck, ResultData } from "./engine/result-data";
+import { INVALID_REASONS, type ResultData } from "./engine/result-data";
 import {
   TEST_SETTINGS_KEYS,
   getTestSettings,
@@ -746,19 +745,6 @@ export function finish(end: TestEnd = { type: "completed" }): void {
   Engine.finish(end);
 }
 
-const sarcasticMessages = [
-  "Congratulations. You just wasted {time} seconds of your life by typing nothing. Be proud of yourself.",
-  "Bravo! You've managed to waste {time} seconds and accomplish exactly zero. A true productivity icon.",
-  "That was {time} seconds of absolutely legendary idleness. History will remember this moment.",
-  "Wow, {time} seconds of typing... nothing. Bold. Mysterious. Completely useless.",
-  "Thank you for those {time} seconds of utter nothingness. The keyboard needed the break.",
-  "A breathtaking display of inactivity. {time} seconds of absolutely nothing. Powerful.",
-  "You just gave {time} seconds of your life to the void. And the void says thanks.",
-  "Stunning. {time} seconds of intense... whatever that wasn't. Keep it up, champ.",
-  "Is it performance art? A protest? Or just {time} seconds of glorious nothing? We may never know.",
-  "You typed nothing for {time} seconds. And in that moment, you became legend.",
-];
-
 /**
  * The engine published a finished test's result: everything but showing it
  * (TestPage shows it once the words faded out). Notifications, incomplete
@@ -787,11 +773,11 @@ function onResult({
     );
   }
   if (check === "failed") {
-    showNoticeNotification(`测试失败 - ${t(failReason ?? "")}`, {
+    showNoticeNotification(`测试失败：${t(failReason ?? "")}`, {
       durationMs: 1000,
     });
   } else if (check !== "ok") {
-    showNoticeNotification(`测试无效 - ${t(invalidMessages[check])}`);
+    showNoticeNotification(`测试无效：${INVALID_REASONS[check]}`);
   }
   let dontSave = malformed || check !== "ok";
   const invalid = check !== "ok" && check !== "failed";
@@ -969,31 +955,12 @@ function onResult({
     completedEvent.testDuration >= 5 &&
     getSarcasticResultMessage()
   ) {
-    const message = Arrays.randomElementFromArray(sarcasticMessages).replace(
-      "{time}",
-      Math.round(completedEvent.testDuration).toString(),
+    showNoticeNotification(
+      `测试结束：${Math.round(completedEvent.testDuration)} 秒内未检测到有效输入`,
+      { customTitle: "提示", durationMs: 5000, important: true },
     );
-    showConfetti();
-    showNoticeNotification(message, {
-      customTitle: "Nice",
-      durationMs: 15000,
-      important: true,
-    });
   }
 }
-
-const invalidMessages: Record<
-  Exclude<ResultDataCheck, "ok" | "failed">,
-  string
-> = {
-  inconsistentDuration: "inconsistent test duration",
-  tooShort: "too short",
-  afk: "AFK detected",
-  repeated: "repeated",
-  wpm: "wpm",
-  raw: "raw",
-  accuracy: "accuracy",
-};
 
 createRoot(() => {
   createEffect(

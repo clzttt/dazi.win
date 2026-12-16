@@ -50,7 +50,7 @@ export function AboutPage(): JSXElement {
 
           <dt class="font-medium text-main">字/分 (cpm)</dt>
           <dd class="m-0">
-            每分钟字符数：中文模式下默认自动切换为该单位，更贴合中文打字速度习惯。
+            每分钟字符数：中文模式下默认自动切换为该单位，只计实际打出的汉字、标点和数字，不含词与词之间的空格。
           </dd>
 
           <dt class="font-medium text-main">raw wpm</dt>

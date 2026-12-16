@@ -30,7 +30,8 @@ export function ScrollToTop(): JSXElement {
         type="button"
         aria-label="回到顶部"
         class={cn(
-          "breakout pointer-events-auto mb-8 grid h-16 w-16 place-self-end rounded-full bg-sub-alt text-[2rem] text-sub ring-8 ring-bg hover:bg-text hover:text-bg",
+          // on touch screens above the command line button (Overlays.tsx)
+          "breakout pointer-events-auto mb-8 grid h-16 w-16 place-self-end rounded-full bg-sub-alt text-[2rem] text-sub ring-8 ring-bg hover:bg-text hover:text-bg pointer-coarse:mb-24",
           {
             "pointer-events-none opacity-0":
               getRoutePage() === "test" || !visible(),

@@ -10,9 +10,13 @@ export function Keytips(): JSXElement {
   return (
     <Show when={getConfig.showKeyTips}>
       <div
-        class={cn("mb-8 flex flex-col items-center gap-2 transition-opacity", {
-          "opacity-0": isFocusMode(),
-        })}
+        // keyboard shortcuts: not on a phone (narrow or touch screens)
+        class={cn(
+          "mb-8 flex flex-col items-center gap-2 transition-opacity max-sm:hidden pointer-coarse:hidden",
+          {
+            "opacity-0": isFocusMode(),
+          },
+        )}
       >
         <div class="flex items-center gap-2">
           <QuickRestartHotkey />

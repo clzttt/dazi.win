@@ -154,6 +154,9 @@ export const EventLogContextSchema = z
     isFunboxWithNospacePropertyActive: z.boolean().optional(),
     bailedOut: z.boolean(),
     hasKorean: z.boolean(),
+    /** speeds count the characters typed, not the spaces between words:
+     * Chinese, typed in characters (字/分) */
+    excludeSpaces: z.boolean().optional(),
   })
   .strict();
 export type EventLogContext = z.infer<typeof EventLogContextSchema>;

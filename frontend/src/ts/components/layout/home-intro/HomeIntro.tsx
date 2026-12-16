@@ -11,7 +11,8 @@ export function HomeIntro(): JSXElement {
     <section
       aria-label="关于打字赢"
       class={[
-        "content-grid pt-8 pb-24 leading-[1.85] text-sub",
+        "content-grid pt-8 pb-24 font-reading leading-[1.85] text-sub",
+        "[&_code]:font-mono [&_pre]:font-mono",
         "[&_a]:text-main [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-text",
         "[&_h1]:mb-4 [&_h1]:text-[1.75rem] [&_h1]:leading-snug [&_h1]:text-main",
         "[&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:text-main",

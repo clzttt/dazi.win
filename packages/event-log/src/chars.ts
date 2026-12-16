@@ -6,11 +6,18 @@ export type CharCounts = {
   missed: number;
 };
 
+/**
+ * The word's characters by kind. `countSpaces: false` leaves out the spaces
+ * typed between words (Chinese: 字/分 counts the characters, see
+ * `EventLogContext.excludeSpaces`); a space typed in place of a character is
+ * still a mistake.
+ */
 export function countChars(
   inputWord: string,
   targetWord: string,
   creditPartial: boolean,
   committed: boolean,
+  countSpaces = true,
 ): CharCounts {
   let allCorrect = 0;
   let correctWord = 0;
@@ -26,6 +33,7 @@ export function countChars(
     const targetChar = targetWord[i];
 
     if (inputChar === targetChar) {
+      if (targetChar === " " && !countSpaces) continue;
       // matching space on a wrong word: incorrect if it committed the word
       // (legacy parity), extra if it was a literal space (stopOnError=word)
       if (targetChar === " " && !wordCorrect) {
@@ -42,7 +50,7 @@ export function countChars(
       }
     } else if (inputChar === undefined) {
       //missed char
-      if (!creditPartial) {
+      if (!creditPartial && (countSpaces || targetChar !== " ")) {
         missed += 1;
       }
     } else if (

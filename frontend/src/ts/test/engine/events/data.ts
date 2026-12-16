@@ -29,6 +29,7 @@ import { isSafeNumber, mean, roundTo2 } from "@monkeytype/util/numbers";
 import * as TestWords from "../test-words";
 import { getMode2 } from "../../../utils/misc";
 import { getCurrentQuote } from "../../../states/test";
+import { prefersCpm } from "../../../states/speed-unit";
 import {
   getActiveWordIndex,
   getKoreanStatus,
@@ -44,6 +45,9 @@ export function buildEventLog(): EventLog {
     mode2: getMode2(getTestSettings(), getCurrentQuote()),
     hasKorean: getKoreanStatus(),
     bailedOut: getTestEnd()?.type === "bailedOut",
+    // Chinese: 字/分 counts the characters typed, not the spaces between
+    // words (English, pinyin: 5 characters with the space a word)
+    ...(prefersCpm(getTestSettings().language) && { excludeSpaces: true }),
     ...(getTestSettings().mode === "custom" && {
       customTextLimitMode: getTestSettings().customText.limit.mode,
       customTextLimitValue: getTestSettings().customText.limit.value,

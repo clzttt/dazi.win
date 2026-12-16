@@ -41,6 +41,20 @@ export type ResultDataCheck =
   | "raw"
   | "accuracy";
 
+/** Why a result doesn't count, in Chinese: the notification after the test. */
+export const INVALID_REASONS: Record<
+  Exclude<ResultDataCheck, "ok" | "failed">,
+  string
+> = {
+  inconsistentDuration: "测试时长异常",
+  tooShort: "时间过短",
+  afk: "检测到挂机（长时间无输入）",
+  repeated: "重复测试",
+  wpm: "速度超出范围",
+  raw: "原始速度超出范围",
+  accuracy: "准确率过低",
+};
+
 /** A finished test's result: the engine builds it after finish(). */
 export type ResultData = {
   /** the result object, before the server adds hash and uid */

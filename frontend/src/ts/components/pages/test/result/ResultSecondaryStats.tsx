@@ -423,6 +423,7 @@ function getTestType(
   return lines;
 }
 
+/** The result's other notes, in Chinese (the 其他 stat). */
 function getOther(
   result: CompletedResult,
   details: ResultDetails | null,
@@ -430,10 +431,10 @@ function getOther(
   if (details === null) return [];
   const lines: string[] = [];
   if (details.difficultyFailed) {
-    lines.push(`${t("failed")} (${t(details.failReason)})`);
+    lines.push(`${t("failed")}（${t(details.failReason)}）`);
   }
   if (details.afkDetected) {
-    lines.push("afk detected");
+    lines.push("检测到挂机");
   }
   if (details.invalid) {
     const isWords10 = result.mode === "words" && result.mode2 === "10";
@@ -441,22 +442,22 @@ function getOther(
       wpm < 0 ||
       (wpm > 350 && result.mode !== "words" && result.mode2 !== "10") ||
       (wpm > 420 && isWords10);
-    const extra: string[] = [];
-    if (isOutOfRange(result.wpm)) extra.push("wpm");
-    if (isOutOfRange(result.rawWpm)) extra.push("raw");
-    if (result.acc < 75 || result.acc > 100) extra.push("accuracy");
-    lines.push(
-      extra.length > 0 ? `${t("invalid")} (${extra.join(",")})` : "invalid",
-    );
+    const reasons: string[] = [];
+    if (isOutOfRange(result.wpm)) reasons.push("速度超出范围");
+    if (isOutOfRange(result.rawWpm)) reasons.push("原始速度超出范围");
+    if (result.acc < 75 || result.acc > 100) reasons.push("准确率过低");
+    lines.push(reasons.length > 0 ? `无效（${reasons.join("、")}）` : "无效");
   }
   if (details.isRepeated) {
-    lines.push("repeated");
+    lines.push("重复测试");
   }
   if (result.bailedOut) {
-    lines.push("bailed out");
+    lines.push("已放弃");
   }
   if (details.tooShort) {
-    lines.push("too short");
+    lines.push("时间过短");
   }
   return lines;
 }
+
+export const __testing = { getOther };

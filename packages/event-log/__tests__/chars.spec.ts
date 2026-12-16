@@ -401,4 +401,51 @@ describe("countChars", () => {
       ).toEqual(expected);
     });
   });
+
+  describe("without spaces (Chinese)", () => {
+    const counts = (
+      input: string,
+      target: string,
+      creditPartial = false,
+      committed = false,
+    ): ReturnType<typeof countChars> =>
+      countChars(input, target, creditPartial, committed, false);
+
+    it("counts the characters of a word, not its space", () => {
+      expect(counts("你好 ", "你好 ", false, true)).toEqual({
+        allCorrect: 2,
+        correctWord: 2,
+        incorrect: 0,
+        extra: 0,
+        missed: 0,
+      });
+      // with spaces, as English: 3
+      expect(countChars("你好 ", "你好 ", false, true).correctWord).toBe(3);
+    });
+
+    it("credits a word in progress by its characters", () => {
+      expect(counts("你", "你好 ", true)).toMatchObject({
+        correctWord: 1,
+        missed: 0,
+      });
+    });
+
+    it("misses a character, not the space after it", () => {
+      expect(counts("你", "你好 ")).toMatchObject({ missed: 1 });
+    });
+
+    it("still counts a wrong character and an early space", () => {
+      expect(counts("你坏 ", "你好 ", false, true)).toEqual({
+        allCorrect: 1,
+        correctWord: 0,
+        incorrect: 1,
+        extra: 0,
+        missed: 0,
+      });
+      expect(counts("你 ", "你好 ", false, true)).toMatchObject({
+        allCorrect: 1,
+        incorrect: 1,
+      });
+    });
+  });
 });

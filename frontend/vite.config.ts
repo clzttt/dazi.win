@@ -142,7 +142,7 @@ function getPlugins({
         short_name: "打字赢",
         name: "打字赢 - 在线打字测试",
         description:
-          "免费、无广告的在线打字速度测试：实时显示 WPM、字/分和准确率，支持英文、中文和拼音。",
+          "在线打字速度测试与打字练习：实时显示 WPM、字/分和准确率，支持英文、简体中文、繁体中文和拼音词库。",
         lang: "zh-CN",
         categories: ["education", "utilities"],
         start_url: "/",

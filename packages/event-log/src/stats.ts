@@ -268,9 +268,14 @@ export function getKeypressesPerSecond(eventLog: EventLog): number[] {
 }
 
 export function getBurstHistory(eventLog: EventLog): number[] {
+  const excludeSpaces = eventLog.context.excludeSpaces === true;
   const { counts, boundaries } = countPerInterval(
     eventLog,
-    (e) => e.type === "input" && e.data.inputType === "insertText",
+    (e) =>
+      e.type === "input" &&
+      e.data.inputType === "insertText" &&
+      // one event a character: Chinese counts no spaces (字/分)
+      !(excludeSpaces && isSpace(e.data.data)),
   );
 
   let prevBoundary = 0;
@@ -358,12 +363,19 @@ function getTargetWord(
   return eventLog.context.targetWords[wordIndex];
 }
 
-function computeBurst(events: TestEventNoMs[], now?: number): number {
+function computeBurst(
+  events: TestEventNoMs[],
+  excludeSpaces: boolean,
+  now?: number,
+): number {
   const inputEvents = events.filter((e) => e.type === "input");
   const input = getInputFromDom(inputEvents);
 
   let inputLength = input.length;
-  if (!input.endsWith(" ") && !input.endsWith("\n")) {
+  if (excludeSpaces) {
+    // oxlint-disable-next-line no-misused-spread -- code points on purpose
+    inputLength = [...input].filter((c) => !isSpace(c)).length;
+  } else if (!input.endsWith(" ") && !input.endsWith("\n")) {
     inputLength += 1; // account for trigger char (space/newline) on word submit
   }
 
@@ -415,14 +427,19 @@ export function getWordBurst(
   now?: number,
 ): number {
   const events = getEventsForWord(eventLog.events, wordIndex);
-  return computeBurst(events, now);
+  return computeBurst(events, eventLog.context.excludeSpaces === true, now);
 }
 
 export function getWordBurstHistory(eventLog: EventLog): number[] {
   const eventsPerWord = getEventsPerWord(eventLog.events);
   const burstHistory: number[] = [];
   for (let i = 0; i < eventsPerWord.size; i++) {
-    burstHistory.push(computeBurst(eventsPerWord.get(i) ?? []));
+    burstHistory.push(
+      computeBurst(
+        eventsPerWord.get(i) ?? [],
+        eventLog.context.excludeSpaces === true,
+      ),
+    );
   }
   return burstHistory;
 }
@@ -461,6 +478,7 @@ function countCharsForWordIndex(
     targetWord,
     lastWord && countPartial,
     committed,
+    eventLog.context.excludeSpaces !== true,
   );
 }
 

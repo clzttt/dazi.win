@@ -43,6 +43,13 @@ export async function applyConfigFromJson(json: string): Promise<void> {
 const KEYMAP_DEFAULT_MIGRATION_KEY = "daziKeymapDefaultV1";
 const QUICK_RESTART_DEFAULT_MIGRATION_KEY = "daziQuickRestartTabV1";
 const UI_PRESET_DEFAULT_MIGRATION_KEY = "daziDefaultUiPresetV1";
+const TIMER_MINI_DEFAULT_MIGRATION_KEY = "daziTimerMiniV1";
+const MIGRATION_KEYS = [
+  KEYMAP_DEFAULT_MIGRATION_KEY,
+  QUICK_RESTART_DEFAULT_MIGRATION_KEY,
+  UI_PRESET_DEFAULT_MIGRATION_KEY,
+  TIMER_MINI_DEFAULT_MIGRATION_KEY,
+];
 
 function migrateTo8008UiPreset(config: ConfigSchemas.Config): void {
   if (config.theme === "nord") {
@@ -58,7 +65,6 @@ function migrateTo8008UiPreset(config: ConfigSchemas.Config): void {
     config.highlightMode = "next_two_words";
   }
   if (config.indicateTypos === "off") config.indicateTypos = "below";
-  if (config.timerStyle === "mini") config.timerStyle = "off";
   if (!config.smoothLineScroll) config.smoothLineScroll = true;
   if (!config.showAllLines) config.showAllLines = true;
   if (config.maxLineWidth === 0) config.maxLineWidth = 60;
@@ -75,9 +81,7 @@ export async function loadFromLocalStorage(): Promise<void> {
   const newConfig = configLS.get();
   if (newConfig === undefined) {
     await resetConfig();
-    window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
-    window.localStorage.setItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY, "1");
-    window.localStorage.setItem(UI_PRESET_DEFAULT_MIGRATION_KEY, "1");
+    for (const key of MIGRATION_KEYS) window.localStorage.setItem(key, "1");
   } else {
     if (
       window.localStorage.getItem(KEYMAP_DEFAULT_MIGRATION_KEY) === null &&
@@ -95,9 +99,16 @@ export async function loadFromLocalStorage(): Promise<void> {
     if (window.localStorage.getItem(UI_PRESET_DEFAULT_MIGRATION_KEY) === null) {
       migrateTo8008UiPreset(newConfig);
     }
-    window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
-    window.localStorage.setItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY, "1");
-    window.localStorage.setItem(UI_PRESET_DEFAULT_MIGRATION_KEY, "1");
+    // the timer was off by default (the 8008 preset): back to the mini
+    // countdown, once. This browser's config only: a signed in user's own
+    // (the server's) is applied after, as it is
+    if (
+      window.localStorage.getItem(TIMER_MINI_DEFAULT_MIGRATION_KEY) === null &&
+      newConfig.timerStyle === "off"
+    ) {
+      newConfig.timerStyle = "mini";
+    }
+    for (const key of MIGRATION_KEYS) window.localStorage.setItem(key, "1");
     await applyConfig(newConfig);
     saveFullConfigToLocalStorage(true);
   }

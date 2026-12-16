@@ -276,7 +276,7 @@ describe("billing", () => {
         ]),
       ).toEqual([
         ["monthly", "$2.99", false],
-        ["yearly", "$19.99", false],
+        ["yearly", "$24.99", false],
         ["lifetime", "$39.99", true],
       ]);
     });

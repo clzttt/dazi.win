@@ -43,7 +43,7 @@ const obj: Config = {
   confidenceMode: "off",
   indicateTypos: "below",
   compositionDisplay: "replace",
-  timerStyle: "off",
+  timerStyle: "mini",
   liveSpeedStyle: "off",
   liveAccStyle: "off",
   liveBurstStyle: "off",

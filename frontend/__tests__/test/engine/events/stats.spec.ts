@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 import { roundTo2 } from "@monkeytype/util/numbers";
 
 vi.mock("../../../../src/ts/test/test-stats", () => ({
@@ -8,7 +8,13 @@ vi.mock("../../../../src/ts/test/test-stats", () => ({
 const mockState = vi.hoisted(() => ({ activeWordIndex: 0 }));
 
 vi.mock("../../../../src/ts/config/store", () => ({
-  getConfig: { mode: "words", funbox: [] as string[], words: 25, time: 0 },
+  getConfig: {
+    mode: "words",
+    funbox: [] as string[],
+    words: 25,
+    time: 0,
+    language: "english",
+  },
 }));
 
 vi.mock("../../../../src/ts/test/engine/test-words", () => {
@@ -230,6 +236,7 @@ const mockConfig = getConfig as unknown as {
   funbox: string[];
   words: number;
   time: number;
+  language: string;
 };
 
 describe("stats.ts", () => {
@@ -1185,6 +1192,23 @@ describe("stats.ts", () => {
 
       // endMs=1496, 1496%1000=496ms → roundTo2(0.496)=0.5 → end boundary added → [1, 2]
       expect(getKeypressesPerSecond(buildEventLog())).toEqual([1, 2]);
+    });
+  });
+
+  describe("excludeSpaces", () => {
+    afterEach(() => {
+      mockConfig.language = "english";
+    });
+
+    it.each([
+      ["chinese_simplified", true],
+      ["chinese_traditional_5k", true],
+      ["english", undefined],
+      ["pinyin", undefined],
+      ["pinyin_1k", undefined],
+    ])("%s: %s", (language, excludeSpaces) => {
+      mockConfig.language = language;
+      expect(buildEventLog().context.excludeSpaces).toBe(excludeSpaces);
     });
   });
 

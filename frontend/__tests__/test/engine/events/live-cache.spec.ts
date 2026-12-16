@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("../../../../src/ts/config/store", () => ({
-  getConfig: { mode: "words", funbox: [] as string[], words: 25, time: 0 },
+  getConfig: {
+    mode: "words",
+    funbox: [] as string[],
+    words: 25,
+    time: 0,
+    language: "english",
+  },
 }));
 
 vi.mock("../../../../src/ts/test/engine/test-words", () => ({

@@ -228,25 +228,29 @@ const organization = {
   sameAs: [REPO_URL],
 };
 
-const website = {
+/** What the site is, as an online (accounts, Pro) or an offline build has it.
+ * Both builds may show ads (AdSense), so neither says it has none. */
+const website = (online: boolean): object => ({
   "@type": "WebSite",
   "@id": `${SITE}/#website`,
   url: `${SITE}/`,
   name: SITE_NAME,
   alternateName: ["dazi.win", "打字赢 dazi.win"],
-  description: "免费、无广告的在线打字速度测试与打字练习网站。",
+  description: online
+    ? "在线打字速度测试与打字练习网站：核心打字测试免费，不登录即可使用，注册账号可云端同步成绩并参与全球排行榜。"
+    : "免费的在线打字速度测试与打字练习网站，无需注册，设置和成绩只保存在浏览器本地。",
   inLanguage: "zh-CN",
   publisher: { "@id": `${SITE}/#organization` },
-};
+});
 
-const webApplication = {
+const webApplication = (online: boolean): object => ({
   "@type": "WebApplication",
   "@id": `${SITE}/#app`,
   name: SITE_NAME,
   alternateName: "dazi.win",
   url: `${SITE}/`,
   description:
-    "在线打字速度测试：实时显示 WPM、字/分和准确率，支持英文、简体中文、拼音和代码词库。",
+    "在线打字速度测试：实时显示 WPM、字/分和准确率，支持英文、简体中文、繁体中文、拼音和代码词库。",
   applicationCategory: "EducationalApplication",
   applicationSubCategory: "打字测试",
   operatingSystem: "Windows, macOS, Linux, ChromeOS, Android, iOS",
@@ -260,13 +264,19 @@ const webApplication = {
     "英文、简体中文、繁体中文、拼音和 100 多种语言词库",
     "数十种编程语言词库",
     "上百款主题、多种字体、音效和屏幕键盘",
-    "成绩保存在浏览器本地，可导出备份",
+    ...(online
+      ? [
+          "不登录时成绩保存在浏览器本地，可导出备份",
+          "注册账号后成绩、设置、标签和预设云端同步，参与全球排行榜",
+          "可选 Pro 会员：更大的云端成绩空间、更多标签与预设、页面不含广告",
+        ]
+      : ["无需账户，设置和成绩只保存在浏览器本地，可导出备份"]),
   ],
   screenshot: OG_IMAGE,
   license: "https://www.gnu.org/licenses/gpl-3.0.html",
   isBasedOn: "https://github.com/monkeytypegame/monkeytype",
   publisher: { "@id": `${SITE}/#organization` },
-};
+});
 
 function breadcrumb(page: SeoPage, pages: SeoPage[]): object | undefined {
   if (page.path === "/") return undefined;
@@ -288,7 +298,7 @@ function breadcrumb(page: SeoPage, pages: SeoPage[]): object | undefined {
   };
 }
 
-function jsonLd(page: SeoPage, pages: SeoPage[]): string {
+function jsonLd(page: SeoPage, pages: SeoPage[], online = false): string {
   const url = pageUrl(page.path);
   const crumbs = breadcrumb(page, pages);
   const webPage: Record<string, unknown> = {
@@ -316,7 +326,7 @@ function jsonLd(page: SeoPage, pages: SeoPage[]): string {
     ...(page.path === "/" ? { mainEntity: { "@id": `${SITE}/#app` } } : {}),
   };
   const graph: object[] = [webPage, organization];
-  if (page.path === "/") graph.push(website, webApplication);
+  if (page.path === "/") graph.push(website(online), webApplication(online));
   if (crumbs) graph.push(crumbs);
   if (page.kind === "guide" && page.path !== "/guide") {
     graph.push({
@@ -353,7 +363,7 @@ function jsonLd(page: SeoPage, pages: SeoPage[]): string {
 
 // html ----------------------------------------------------------------------
 
-function headTags(page: SeoPage, pages: SeoPage[]): string {
+function headTags(page: SeoPage, pages: SeoPage[], online: boolean): string {
   const url = pageUrl(page.path);
   const robots = page.noindex
     ? "noindex,follow"
@@ -381,7 +391,7 @@ function headTags(page: SeoPage, pages: SeoPage[]): string {
     `<meta name="twitter:title" content="${escapeHtml(page.title)}">`,
     `<meta name="twitter:description" content="${escapeHtml(page.description)}">`,
     `<meta name="twitter:image" content="${OG_IMAGE}">`,
-    `<script type="application/ld+json">${jsonLd(page, pages)}</script>`,
+    `<script type="application/ld+json">${jsonLd(page, pages, online)}</script>`,
   ];
   if (page.kind === "guide" && page.path !== "/guide") {
     tags.push(
@@ -437,10 +447,15 @@ function prerenderBlock(page: SeoPage, pages: SeoPage[]): string {
 const REPLACED_HEAD_TAG =
   /<title>[\s\S]*?<\/title>|<meta\s+(?:name|property)="(?:description|keywords|author|name|image|robots|og:[^"]+|twitter:[^"]+)"[^>]*>/g;
 
-function renderAppPage(shell: string, page: SeoPage, pages: SeoPage[]): string {
+function renderAppPage(
+  shell: string,
+  page: SeoPage,
+  pages: SeoPage[],
+  online = false,
+): string {
   const html = shell
     .replace(REPLACED_HEAD_TAG, "")
-    .replace("</head>", `${headTags(page, pages)}</head>`)
+    .replace("</head>", `${headTags(page, pages, online)}</head>`)
     .replace(
       /<body([^>]*)>/,
       (body) => `${body}${prerenderBlock(page, pages)}`,
@@ -462,7 +477,7 @@ body{justify-content:center!important;display:flex!important}
 .site-nav a:hover,.breadcrumb a:hover,footer a:hover{color:var(--text-color)}
 .breadcrumb ol{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0;margin:2.5rem 0 0;font-size:.85rem;color:var(--sub-color)}
 .breadcrumb li+li::before{content:"/";margin-right:.5rem}
-main{color:var(--text-color);line-height:1.85;font-size:1rem}
+main{color:var(--text-color);line-height:1.85;font-size:1rem;font-family:Nunito,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif}
 main h1{color:var(--main-color);font-size:2rem;line-height:1.35;font-weight:400;margin:1rem 0 1.5rem}
 main h2{color:var(--main-color);font-size:1.35rem;font-weight:400;margin:2.5rem 0 .75rem}
 main h3{color:var(--text-color);font-size:1.05rem;margin:1.5rem 0 .5rem}
@@ -472,7 +487,7 @@ main table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.95rem}
 main th,main td{border:1px solid var(--sub-alt-color);padding:.5rem .75rem;text-align:left;vertical-align:top}
 main th{background:var(--sub-alt-color);font-weight:400;color:var(--text-color)}
 main pre{background:var(--sub-alt-color);padding:1rem;border-radius:.5rem;overflow-x:auto}
-main code{font-family:var(--font)}
+main code,main pre{font-family:'Roboto Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 main ul,main ol{padding-left:1.5rem}
 .updated{color:var(--sub-color);font-size:.85rem;margin-top:2.5rem}
 .related{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--sub-alt-color)}
@@ -505,7 +520,7 @@ function renderGuidePage(
   return [
     `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">`,
     `<meta name="viewport" content="width=device-width,initial-scale=1">`,
-    headTags(page, pages),
+    headTags(page, pages, online),
     `<meta name="theme-color" content="#333a45">`,
     `<link rel="icon" type="image/x-icon" sizes="32x32" href="/images/favicon/favicon.ico">`,
     `<link rel="icon" type="image/svg+xml" href="/images/favicon/favicon.svg">`,
@@ -554,7 +569,8 @@ function renderSitemap(pages: SeoPage[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("")}</urlset>\n`;
 }
 
-function renderLlmsTxt(pages: SeoPage[]): string {
+/** `online`: an accounts build, see `forMode`. */
+function renderLlmsTxt(pages: SeoPage[], online = false): string {
   const line = (
     it: { path: string; nav: string; description: string },
     md = true,
@@ -564,10 +580,12 @@ function renderLlmsTxt(pages: SeoPage[]): string {
   return [
     `# 打字赢（dazi.win）`,
     ``,
-    `> 打字赢是免费、无广告的在线打字速度测试网站（https://dazi.win/），界面为简体中文。打开即可测试，实时显示 WPM、字/分和准确率，支持英文、简体中文、繁体中文、拼音、100 多种语言和数十种编程语言词库。没有账户系统，设置和成绩只保存在用户浏览器本地。`,
+    online
+      ? `> 打字赢是在线打字速度测试网站（https://dazi.win/），界面为简体中文，核心打字测试免费。打开即可测试，实时显示 WPM、字/分和准确率，支持英文、简体中文、繁体中文、拼音、100 多种语言和数十种编程语言词库。不登录时设置和成绩保存在用户浏览器本地；注册账号后可把成绩、设置、标签和预设同步到云端，参与全球排行榜；另有可选的 Pro 会员（更大的云端成绩空间、更多标签与预设、页面不含广告）。`
+      : `> 打字赢是免费的在线打字速度测试网站（https://dazi.win/），界面为简体中文。打开即可测试，实时显示 WPM、字/分和准确率，支持英文、简体中文、繁体中文、拼音、100 多种语言和数十种编程语言词库。没有账户系统，设置和成绩只保存在用户浏览器本地。`,
     ``,
     `- 测试模式：时间（15/30/60/120 秒）、单词（10/25/50/100 个）、名句、禅模式、自定义文本。`,
-    `- WPM = 正确单词中的字符数（含空格）÷ 5 ÷ 用时（分钟）。中文词库默认使用字/分（cpm）。`,
+    `- WPM = 正确单词中的字符数（含空格）÷ 5 ÷ 用时（分钟），英文、拼音等字母词库都按此计算。中文词库（简体中文、繁体中文）默认使用字/分（cpm），只统计实际打出的汉字、标点和数字，不含词与词之间的空格。`,
     `- 快捷键：任意页面按 Tab 立即回到首页并重新开始；Esc 打开命令行搜索设置。`,
     `- 基于开源项目 Monkeytype 修改，GPL-3.0 许可证，源代码：${REPO_URL}`,
     `- 每个页面都有 Markdown 版本：在网址后加 .md（首页为 /index.md），或请求时带 Accept: text/markdown。`,
@@ -682,7 +700,7 @@ export function seo({ online }: { online: boolean }): Plugin {
         write(
           htmlFile(page.path),
           page.kind === "app"
-            ? renderAppPage(shell, page, pages)
+            ? renderAppPage(shell, page, pages, online)
             : renderGuidePage(page, pages, stylesheet, online),
         );
         write(markdownPath(page.path).slice(1), renderMarkdownCopy(page));
@@ -696,7 +714,7 @@ export function seo({ online }: { online: boolean }): Plugin {
         },
       );
       write("sitemap.xml", renderSitemap(pages));
-      write("llms.txt", renderLlmsTxt(pages));
+      write("llms.txt", renderLlmsTxt(pages, online));
       write("llms-full.txt", renderLlmsFull(pages));
     },
   };

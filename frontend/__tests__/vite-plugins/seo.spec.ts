@@ -96,6 +96,38 @@ describe("online and offline text", () => {
       expect(it.description).not.toContain("只保存在本地");
     }
   });
+
+  it.each([false, true])("makes no stale claims (online: %s)", (mode) => {
+    for (const it of loadPages(mode)) {
+      const text = `${it.description}\n${it.markdown}`;
+      // both builds load AdSense; the default test is 60 s
+      expect(text, it.path).not.toMatch(/无广告|没有广告/);
+      expect(text, it.path).not.toMatch(/默认(是|为)? ?30 ?秒/);
+      // Chinese 字/分 leaves out the spaces between words
+      expect(text, it.path).not.toMatch(/空格也算/);
+    }
+  });
+
+  it("counts Chinese 字/分 without the spaces between words", () => {
+    const answer =
+      page("/guide/chinese-typing").faq.find((it) =>
+        it.question.includes("单位"),
+      )?.answer ?? "";
+    expect(answer).toContain("空格不计入");
+    expect(page("/guide/typing-speed").markdown).toContain(
+      "默认是 60 秒英文测试",
+    );
+  });
+
+  it("tells online builds about Pro, offline ones that it is free", () => {
+    const price = (list: Page[]): string =>
+      list
+        .find((it) => it.path === "/")
+        ?.faq.find((it) => it.question.includes("收费"))?.answer ?? "";
+    expect(price(online)).toContain("Pro 会员");
+    expect(price(pages)).toContain("全部功能都免费");
+    expect(price(pages)).not.toContain("Pro");
+  });
 });
 
 describe("renderAppPage", () => {
@@ -134,6 +166,42 @@ describe("renderAppPage", () => {
 });
 
 describe("jsonLd", () => {
+  type Node = {
+    "@type": string;
+    description?: string;
+    featureList?: string[];
+  };
+  const site = (online: boolean): { site: string; app: string } => {
+    const graph = (
+      JSON.parse(jsonLd(page("/"), pages, online)) as { "@graph": Node[] }
+    )["@graph"];
+    const text = (type: string): string => {
+      const node = graph.find((it) => it["@type"] === type);
+      return [node?.description, ...(node?.featureList ?? [])].join("\n");
+    };
+    return { site: text("WebSite"), app: text("WebApplication") };
+  };
+
+  it("describes the offline site: free, no accounts", () => {
+    const { site: siteText, app } = site(false);
+    expect(siteText).toContain("免费");
+    expect(siteText).toContain("只保存在浏览器本地");
+    expect(app).toContain("无需账户");
+    expect(`${siteText}${app}`).not.toMatch(/无广告|没有广告|Pro|排行榜/);
+  });
+
+  it("describes the online site: accounts, leaderboards and Pro", () => {
+    const { site: siteText, app } = site(true);
+    expect(siteText).toContain("核心打字测试免费");
+    expect(siteText).toContain("全球排行榜");
+    expect(app).toContain("不登录时成绩保存在浏览器本地");
+    expect(app).toContain("云端同步");
+    expect(app).toContain("Pro 会员");
+    expect(`${siteText}${app}`).not.toMatch(
+      /无广告|没有广告|无需账户|没有账户/,
+    );
+  });
+
   it("describes the site on the home page", () => {
     const data = JSON.parse(jsonLd(page("/"), pages)) as {
       "@graph": { "@type": string }[];
@@ -224,6 +292,26 @@ describe("text outputs", () => {
     expect(text.startsWith("# 打字赢（dazi.win）\n\n> ")).toBe(true);
     expect(text).toContain("(https://dazi.win/guide/wpm.md)");
     expect(text).not.toContain("history");
+  });
+
+  it("describes each build truly in llms.txt", () => {
+    const summary = (online: boolean): string =>
+      /^> .*$/m.exec(renderLlmsTxt(pages, online))?.[0] ?? "";
+    const offline = summary(false);
+    expect(offline).toContain("免费的在线打字速度测试");
+    expect(offline).toContain("没有账户系统");
+    const online = summary(true);
+    expect(online).toContain("核心打字测试免费");
+    expect(online).toContain("注册账号");
+    expect(online).toContain("全球排行榜");
+    expect(online).toContain("Pro 会员");
+    expect(online).not.toContain("没有账户系统");
+    for (const mode of [false, true]) {
+      const text = renderLlmsTxt(pages, mode);
+      expect(text).not.toMatch(/无广告|没有广告/);
+      expect(text).toContain("不含词与词之间的空格");
+      expect(text).toContain("正确单词中的字符数（含空格）÷ 5");
+    }
   });
 
   it("describes the privacy policy truly with and without accounts", () => {

@@ -169,7 +169,7 @@ describe("results", () => {
       ["too fast", { wpm: 351, rawWpm: 360 }],
       [
         "too fast for Chinese",
-        { wpm: 130, rawWpm: 131, language: "chinese_simplified" },
+        { wpm: 150, rawWpm: 151, language: "chinese_simplified" },
       ],
       ["faster than every key", { wpm: 90, rawWpm: 70 }],
       ["from the future", { timestamp: NOW + 3_600_000 }],
@@ -185,10 +185,14 @@ describe("results", () => {
       expect(listed).toHaveLength(1);
     });
 
-    it("takes Chinese speeds within reason", async () => {
+    it.each([
+      [60, 62],
+      // a fast input method on a short test: 750 字/分
+      [148, 150],
+    ])("takes Chinese speeds within reason: %i", async (wpm, rawWpm) => {
       const saved = await save({
-        wpm: 60,
-        rawWpm: 62,
+        wpm,
+        rawWpm,
         language: "chinese_simplified",
       });
       expect(saved["isPb"]).toBe(true);

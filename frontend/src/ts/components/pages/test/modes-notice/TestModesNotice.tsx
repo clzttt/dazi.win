@@ -30,7 +30,7 @@ export function TestModesNotice() {
   return (
     <div
       class={cn(
-        "flex flex-wrap justify-center gap-x-4 text-base text-sub transition-opacity duration-125 select-none",
+        "mb-2 flex flex-wrap justify-center gap-x-4 text-base text-sub transition-opacity duration-125 select-none",
         {
           "opacity-0": isFocusMode(),
         },
@@ -355,7 +355,7 @@ function Layout() {
       when={getConfig.layout !== "default"}
       icon="fa-keyboard"
       openCommandline="layout"
-      text={`emulating ${replaceUnderscoresWithSpaces(getConfig.layout)}`}
+      text={`模拟 ${replaceUnderscoresWithSpaces(getConfig.layout)}`}
     />
   );
 }

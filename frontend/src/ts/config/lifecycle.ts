@@ -40,12 +40,22 @@ export async function applyConfigFromJson(json: string): Promise<void> {
   }
 }
 
+const KEYMAP_DEFAULT_MIGRATION_KEY = "daziKeymapDefaultV1";
+
 export async function loadFromLocalStorage(): Promise<void> {
   console.log("loading localStorage config");
   const newConfig = configLS.get();
   if (newConfig === undefined) {
     await resetConfig();
+    window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
   } else {
+    if (
+      window.localStorage.getItem(KEYMAP_DEFAULT_MIGRATION_KEY) === null &&
+      newConfig.keymapMode === "off"
+    ) {
+      newConfig.keymapMode = "react";
+    }
+    window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
     await applyConfig(newConfig);
     saveFullConfigToLocalStorage(true);
   }

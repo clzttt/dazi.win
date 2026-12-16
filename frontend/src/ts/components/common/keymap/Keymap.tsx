@@ -113,7 +113,7 @@ export function Keymap(props: KeymapProps) {
   return (
     <div
       data-ui-element="keymap"
-      class="flex w-full flex-col items-center py-8 text-sm text-sub"
+      class="flex w-full flex-col items-center pt-8 pb-2 text-sm text-sub"
     >
       <div
         class="w-fit xxs:zoom-(--kb-zoom-xxs) xs:zoom-(--kb-zoom-xs) sm:zoom-(--kb-zoom-sm) md:zoom-(--kb-zoom-md) lg:zoom-(--kb-zoom-lg) xl:zoom-(--kb-zoom-xl) 2xl:zoom-(--kb-zoom-2xl)"

@@ -460,6 +460,7 @@ describe("Config", () => {
       replaceConfig({});
       await Lifecycle.applyConfig({
         keymapLayout: "qwerty",
+        keymapMode: "off",
       });
       const config = getConfig();
       expect(config.keymapLayout).toEqual("qwerty");

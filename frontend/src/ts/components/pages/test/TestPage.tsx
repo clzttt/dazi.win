@@ -450,7 +450,7 @@ export function TestPage(): JSXElement {
           variant="text"
           dataset={{ "data-ui-element": "restartTestButton" }}
           class={cn(
-            "mx-auto mt-4 w-max px-8 py-4 text-base transition-opacity",
+            "mx-auto mt-2 w-max px-8 py-3 text-base transition-opacity",
             "focus:opacity-100 focus:transition-none",
             getConfig.quickRestart !== "off" && "hidden",
             "pointer-coarse:block", //always show the button if using a pointer-coarse device

@@ -54,7 +54,7 @@ const obj: Config = {
   stopOnError: "off",
   deleteOnError: "off",
   showAllLines: false,
-  keymapMode: "off",
+  keymapMode: "react",
   keymapStyle: "staggered",
   keymapLegendStyle: "lowercase",
   keymapLayout: "overrideSync",

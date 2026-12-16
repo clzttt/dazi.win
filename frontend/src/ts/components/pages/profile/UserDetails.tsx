@@ -118,8 +118,15 @@ function ActionButtons(props: {
     props.profile.uid !== undefined &&
     props.profile.uid === (getUserId() ?? "");
 
+  // both are off until the worker serves them
+  const showReportButton = () =>
+    !isUsersProfile() &&
+    getServerConfiguration()?.quotes.reporting.enabled === true;
   const showFriendsButton = () =>
-    isAuthenticated() && !isUsersProfile() && !hasConnection(props.profile.uid);
+    getServerConfiguration()?.connections.enabled === true &&
+    isAuthenticated() &&
+    !isUsersProfile() &&
+    !hasConnection(props.profile.uid);
 
   const handleAddFriend = () => {
     void addConnection({
@@ -136,7 +143,7 @@ function ActionButtons(props: {
       }
       fallback={
         <Show when={props.isAccountPage !== true}>
-          <Show when={!isUsersProfile()}>
+          <Show when={showReportButton()}>
             <Button
               balloon={{ text: "举报用户", position: "left" }}
               class={cn(
@@ -168,7 +175,7 @@ function ActionButtons(props: {
       }
     >
       <Button
-        balloon={{ text: "编辑资料", position: "left" }}
+        balloon={{ text: "编辑简介", position: "left" }}
         class="h-full rounded-none rounded-tr text-sub hover:text-bg"
         fa={{ icon: "fa-pen", fixedWidth: true }}
         onClick={() => {

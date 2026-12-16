@@ -1406,7 +1406,7 @@ describe("app shell routing", () => {
         pageContent: { ProfilePage },
       });
       await app.settle();
-      expect(app.pageElement()?.textContent).toContain("User alice not found");
+      expect(app.pageElement()?.textContent).toContain("没有找到用户「alice」");
 
       await app.hover({
         to: "/profile/$uidOrName",
@@ -1414,7 +1414,7 @@ describe("app shell routing", () => {
       });
       await app.settle();
 
-      expect(app.pageElement()?.textContent).toContain("User alice not found");
+      expect(app.pageElement()?.textContent).toContain("没有找到用户「alice」");
     });
   });
 });

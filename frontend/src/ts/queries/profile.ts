@@ -27,7 +27,7 @@ export const getUserProfile = (username: string) =>
     },
     staleTime,
     retry: (failureCount, error) => {
-      if (error.message.includes("User not found")) return false;
+      if (/User not found|用户不存在/.test(error.message)) return false;
       return failureCount < 3;
     },
   });

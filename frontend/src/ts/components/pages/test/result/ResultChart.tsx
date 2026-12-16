@@ -203,7 +203,7 @@ function buildPbLines(
       pbLine(
         "tpb",
         value,
-        `${tag.name} PB: ${roundTo2(value).toFixed(2)}`,
+        `${tag.name} 最佳：${roundTo2(value).toFixed(2)}`,
         theme,
         fontFamily,
         start ? "start" : "end",

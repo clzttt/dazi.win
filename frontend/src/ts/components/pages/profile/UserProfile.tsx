@@ -1,3 +1,5 @@
+import type { Language } from "@monkeytype/schemas/languages";
+
 import { PersonalBest, PersonalBests } from "@monkeytype/schemas/shared";
 import {
   RankAndCount,
@@ -18,6 +20,10 @@ import {
 import { formatTopPercentage } from "../../../utils/misc";
 import { DeepReadonly } from "../../../utils/types";
 import { Button } from "../../common/Button";
+import {
+  LEADERBOARD_LANGUAGE_NAMES,
+  leaderboardLanguageName,
+} from "../leaderboard/Sidebar";
 import { ActivityCalendar } from "./ActivityCalendar";
 import { UserDetails } from "./UserDetails";
 
@@ -32,10 +38,16 @@ export function UserProfile(props: {
         isAccountPage={props.isAccountPage}
       />
       <Show when={!props.profile.banned && !props.profile.lbOptOut}>
-        <LeaderboardPosition
-          top15={props.profile.allTimeLbs?.time?.["15"]?.["english"]}
-          top60={props.profile.allTimeLbs?.time?.["60"]?.["english"]}
-        />
+        {/* each board language the user is on (worker/api/leaderboards.ts) */}
+        <For each={Object.keys(LEADERBOARD_LANGUAGE_NAMES) as Language[]}>
+          {(language) => (
+            <LeaderboardPosition
+              language={language}
+              top15={props.profile.allTimeLbs?.time?.["15"]?.[language]}
+              top60={props.profile.allTimeLbs?.time?.["60"]?.[language]}
+            />
+          )}
+        </For>
       </Show>
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <PbCard
@@ -68,6 +80,7 @@ export function UserProfile(props: {
 }
 
 function LeaderboardPosition(props: {
+  language: Language;
   top15?: RankAndCount;
   top60?: RankAndCount;
 }): JSXElement {
@@ -75,7 +88,7 @@ function LeaderboardPosition(props: {
     <Show when={props.top15 !== undefined || props.top60 !== undefined}>
       <div class="grid w-full grid-cols-1 items-center gap-4 rounded bg-sub-alt p-4 text-sub md:grid-cols-2 lg:grid-cols-3">
         <span class="text-center md:col-span-2 lg:col-span-1">
-          英文排行榜（历史）
+          {leaderboardLanguageName(props.language)} 排行榜
         </span>
         <Show when={props.top15 !== undefined}>
           <div class="grid grid-cols-2 gap-x-4">

@@ -1112,7 +1112,7 @@ async function saveResult(
 export function fail(reason: string): void {
   if (reason === "slow timer") {
     showNoticeNotification(
-      'This could be caused by "efficiency mode" on Microsoft Edge.',
+      "可能是浏览器的节能模式（如 Microsoft Edge 的“效率模式”）或页面在后台导致的。",
     );
     slowTimerNotificationIds.push(
       showErrorNotification(

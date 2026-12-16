@@ -8,14 +8,16 @@ import {
 } from "solid-js";
 
 import { isAuthenticated } from "../../../auth/state";
+import { getConfig } from "../../../config/store";
 import { queryClient } from "../../../queries";
 import {
   getLeaderboardQueryOptions,
   getRankQueryOptions,
 } from "../../../queries/leaderboards";
 import { getServerConfigurationQueryOptions } from "../../../queries/server-configuration";
-import { getUserData, updateLbMemory } from "../../../queries/user";
-import { pageSize, Selection } from "../../../states/leaderboard-selection";
+import { getUserData } from "../../../queries/user";
+import { pageSize } from "../../../states/leaderboard-selection";
+import { speedUnitFor } from "../../../states/speed-unit";
 import { cn } from "../../../utils/cn";
 import { scrollToTop } from "../../../utils/misc";
 import AsyncContent from "../../common/AsyncContent";
@@ -71,13 +73,6 @@ export function LeaderboardPage(): JSXElement {
     if (lastPage !== getPage()) setPage(lastPage);
   });
 
-  //update lb memory after the rank is loaded
-  createEffect(() => {
-    if (rankQuery.isSuccess) {
-      syncLbMemory();
-    }
-  });
-
   //handle goToUserPage url param once rank is loaded
   createEffect(() => {
     if (goToUserPage() && rankQuery.isSuccess) {
@@ -112,45 +107,14 @@ export function LeaderboardPage(): JSXElement {
     return page;
   };
 
-  const syncLbMemory = () => {
-    if (
-      rankQuery.data !== undefined &&
-      rankQuery.data !== null &&
-      getSelection() !== undefined &&
-      getSelection().type === "allTime"
-    ) {
-      const diff = getLbMemoryDifference(getSelection(), rankQuery.data.rank);
+  // the board's unit: Chinese in characters (字/分), as the results
+  const speedUnit = () =>
+    speedUnitFor(getSelection().language ?? "", getConfig.typingSpeedUnit);
 
-      if (diff !== 0) {
-        void updateLbMemory(
-          "time",
-          getSelection().mode2,
-          "english",
-          rankQuery.data.rank,
-          true,
-        );
-      }
-    }
-  };
-
-  const getLbMemoryDifference = (
-    selection: Selection,
-    currentRank: number | undefined,
-  ): number | undefined => {
-    if (
-      selection.type !== "allTime" ||
-      selection.mode !== "time" ||
-      selection.language !== "english" ||
-      selection.friendsOnly ||
-      currentRank === undefined
-    ) {
-      return undefined;
-    }
-    const oldRank =
-      getUserData()?.lbMemory?.time?.[selection.mode2]?.english ?? 0;
-    const diff = oldRank - currentRank;
-
-    return diff;
+  const howToQualify = (): string | undefined => {
+    const selection = getSelection();
+    if (selection.type !== "allTime") return undefined;
+    return `你还没有上榜：完成一局 ${selection.mode2} 秒测试（该语言，不加标点和数字）即可上榜`;
   };
 
   return (
@@ -167,6 +131,12 @@ export function LeaderboardPage(): JSXElement {
               }
               connectionsEnabled={
                 serverConfigurationQueryData().connections.enabled
+              }
+              dailyEnabled={
+                serverConfigurationQueryData().dailyLeaderboards.enabled
+              }
+              weeklyEnabled={
+                serverConfigurationQueryData().leaderboards.weeklyXp.enabled
               }
             />
           )}
@@ -214,10 +184,10 @@ export function LeaderboardPage(): JSXElement {
                   friendsOnly={getSelection().friendsOnly}
                   total={entriesQueryData()?.count}
                   minWpm={minWpm()}
-                  memoryDifference={getLbMemoryDifference(
-                    getSelection(),
-                    rankQueryData()?.rank,
-                  )}
+                  // the rank last seen isn't kept on this site
+                  memoryDifference={undefined}
+                  speedUnit={speedUnit()}
+                  howToQualify={howToQualify()}
                   isLbOptOut={getUserData()?.lbOptOut ?? false}
                   isBanned={getUserData()?.banned ?? false}
                   minTimeTyping={
@@ -270,6 +240,7 @@ export function LeaderboardPage(): JSXElement {
                   entries={entriesQueryData()?.entries ?? []}
                   friendsOnly={getSelection().friendsOnly}
                   scrollToUser={scrollToUser}
+                  speedUnit={speedUnit()}
                 />
               </div>
 

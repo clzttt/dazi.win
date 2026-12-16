@@ -1,5 +1,5 @@
 import { areUnsortedArraysEqual } from "@monkeytype/util/arrays";
-import { createEffect, createSignal, For } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 
 import { updateTags } from "../../collections/results";
 import { getTags } from "../../queries/tags";
@@ -30,14 +30,13 @@ export function EditResultTagsModal() {
   return (
     <AnimatedModal
       id="EditResultTags"
-      title="Edit result tags"
+      title="编辑成绩标签"
       modalClass="max-w-xl"
     >
       <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
         <For each={getTags()}>
           {(tag) => (
             <Button
-              text={tag.name}
               class="w-full"
               active={selectedTagIds().has(tag._id)}
               onClick={() => {
@@ -49,13 +48,19 @@ export function EditResultTagsModal() {
                 }
                 setSelectedTagIds(current);
               }}
-            />
+            >
+              {/* the user's name for it: never translated */}
+              <span>{tag.name}</span>
+            </Button>
           )}
         </For>
       </div>
+      <Show when={getTags().length === 0}>
+        <div class="text-sub">还没有标签：可在 设置 › 标签 中添加。</div>
+      </Show>
       <Button
         class="w-full"
-        text="save"
+        text="保存"
         onClick={() => {
           const selected = getSelectedResult();
           if (selected === null) return;
@@ -80,10 +85,10 @@ export function EditResultTagsModal() {
             },
           })
             .then(() =>
-              showSuccessNotification("Tags updated", { durationMs: 2000 }),
+              showSuccessNotification("标签已更新", { durationMs: 2000 }),
             )
             .catch((e: unknown) => {
-              const message = createErrorMessage(e, "Failed to update tags");
+              const message = createErrorMessage(e, "更新标签失败");
               showErrorNotification(message);
             })
             .finally(() => {

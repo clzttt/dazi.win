@@ -463,6 +463,7 @@ export const zh: Record<string, string> = {
   "Custom background filter...": "自定义背景滤镜...",
   "Tags...": "标签...",
   "Create tag": "创建标签",
+  "Clear tags": "清除所有标签",
   "Theme...": "主题...",
 
   // ---- footer / header / nav

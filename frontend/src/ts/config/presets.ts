@@ -35,7 +35,7 @@ export async function applyPreset(_id: string): Promise<void> {
     setActiveTags(presetToApply.config.tags ?? []);
   }
   void TestLogic.restartTest();
-  showSuccessNotification("Preset applied", { durationMs: 2000 });
+  showSuccessNotification("预设已应用", { durationMs: 2000 });
   saveFullConfigToLocalStorage();
 }
 

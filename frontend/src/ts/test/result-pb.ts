@@ -119,7 +119,7 @@ export function getResultTags(
     const resultTag: ResultTag = {
       id: tag._id,
       isPb: false,
-      balloon: `PB: ${tpb}`,
+      balloon: `最佳：${tpb}`,
     };
     if (!pbAllowed) return resultTag;
 

@@ -251,13 +251,13 @@ function Tags(): JSXElement {
     <Show when={tagNames().size > 0}>
       <div class="mt-2">
         <div class={cn("text-sub", "flex items-center")}>
-          <span>tags</span>
+          <span>标签</span>
           <Button
             variant="text"
             fa={{ icon: "fa-pen", fixedWidth: true }}
             onClick={openEditModal}
             balloon={{
-              text: "Edit tags",
+              text: "编辑标签",
               position: "right",
             }}
             class={cn("-my-2 p-1", resultState.resultId === "" && "invisible")}

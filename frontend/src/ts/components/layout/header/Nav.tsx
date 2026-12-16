@@ -99,8 +99,8 @@ export function Nav(): JSXElement {
           if (getRoutePage() === "test") void restartTest();
         }}
       />
-      {/* leaderboards: not on this site yet */}
-      <Show when={false}>
+      {/* leaderboards: the server's (none offline) */}
+      <Show when={!isOfflineMode()}>
         <Button
           variant="text"
           fa={{
@@ -111,6 +111,7 @@ export function Nav(): JSXElement {
             "data-nav-item": "leaderboards",
           }}
           class={buttonClass()}
+          balloon={{ text: "排行榜", position: "down" }}
           to="/leaderboards"
         />
       </Show>

@@ -1,4 +1,3 @@
-import { TagNameSchema } from "@monkeytype/schemas/users";
 import { For, JSXElement } from "solid-js";
 import { z } from "zod";
 
@@ -12,6 +11,7 @@ import {
   updateTagName,
 } from "../../../../queries/tags";
 import { showSimpleModal } from "../../../../states/simple-modal";
+import { ItemNameSchema } from "../../../../utils/item-name";
 import { normalizeName } from "../../../../utils/strings";
 import { Button } from "../../../common/Button";
 import { showAddTagModal } from "../../../modals/AddTagModal";
@@ -32,49 +32,53 @@ export function Tags(): JSXElement {
             {(tag) => (
               <div class="grid grid-cols-[1fr_auto_auto_auto] gap-2">
                 <Button
-                  text={tag.name}
                   active={isTagActive(tag._id)}
                   onClick={() => {
                     toggleTagActive(tag._id);
                   }}
-                />
+                >
+                  {/* the user's name for it: never translated */}
+                  <span>{tag.name}</span>
+                </Button>
                 <Button
+                  balloon={{ text: "清除最好成绩", position: "left" }}
                   fa={{
                     icon: "fa-crown",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "Clear personal bests",
-                      text: `Are you sure you want to clear personal bests for tag "${tag.name}"? This action cannot be undone.`,
-                      buttonText: "clear",
+                      title: "清除最好成绩",
+                      text: `确定清除标签「${tag.name}」的最好成绩吗？此操作无法撤销。`,
+                      buttonText: "清除",
                       execFn: async () => {
                         const { error } = await clearTagPBs(tag._id);
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "Failed to clear personal bests",
+                            message: "清除最好成绩失败",
                             notificationOptions: { error },
                           };
                         }
 
                         return {
                           status: "success",
-                          message: "Personal bests cleared",
+                          message: "已清除最好成绩",
                         };
                       },
                     });
                   }}
                 />
                 <Button
+                  balloon={{ text: "重命名", position: "left" }}
                   fa={{
                     icon: "fa-pen",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "Edit tag name",
-                      buttonText: "save",
+                      title: "重命名标签",
+                      buttonText: "保存",
                       focusFirstInput: "focusAndSelect",
-                      schema: z.object({ tagName: TagNameSchema }),
+                      schema: z.object({ tagName: ItemNameSchema }),
                       inputs: {
                         tagName: {
                           type: "text",
@@ -87,34 +91,35 @@ export function Tags(): JSXElement {
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "Failed to update tag name",
+                            message: "重命名标签失败",
                             notificationOptions: { error },
                           };
                         }
 
                         return {
                           status: "success",
-                          message: "Tag name updated",
+                          message: "标签已重命名",
                         };
                       },
                     });
                   }}
                 />
                 <Button
+                  balloon={{ text: "删除", position: "left" }}
                   fa={{
                     icon: "fa-trash",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "Delete tag",
-                      text: `Are you sure you want to delete tag "${tag.name}"? This action cannot be undone.`,
-                      buttonText: "delete",
+                      title: "删除标签",
+                      text: `确定删除标签「${tag.name}」吗？已打上它的成绩会去掉这个标签，此操作无法撤销。`,
+                      buttonText: "删除",
                       execFn: async () => {
                         const { error } = await deleteTag(tag._id);
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "Failed to delete tag",
+                            message: "删除标签失败",
                             notificationOptions: { error },
                           };
                         }
@@ -122,7 +127,7 @@ export function Tags(): JSXElement {
 
                         return {
                           status: "success",
-                          message: "Tag deleted",
+                          message: "标签已删除",
                         };
                       },
                     });

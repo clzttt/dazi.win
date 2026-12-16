@@ -1,21 +1,21 @@
-import { TagNameSchema } from "@monkeytype/schemas/users";
 import { z } from "zod";
 
 import { insertTag } from "../../queries/tags";
 import { showSimpleModal } from "../../states/simple-modal";
+import { ItemNameSchema } from "../../utils/item-name";
 import { normalizeName } from "../../utils/strings";
 
 export function showAddTagModal(): void {
   showSimpleModal({
-    title: "Add new tag",
-    buttonText: "add",
+    title: "添加标签",
+    buttonText: "添加",
     schema: z.object({
-      tagName: TagNameSchema,
+      tagName: ItemNameSchema,
     }),
     inputs: {
       tagName: {
         type: "text",
-        placeholder: "tag name",
+        placeholder: "标签名，如：练习",
         preprocess: normalizeName,
       },
     },
@@ -24,14 +24,14 @@ export function showAddTagModal(): void {
       if (error !== null) {
         return {
           status: "error",
-          message: "Failed to add tag",
+          message: "添加标签失败",
           notificationOptions: { error },
         };
       }
 
       return {
         status: "success",
-        message: "Tag added",
+        message: "标签已添加",
       };
     },
   });

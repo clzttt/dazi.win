@@ -2,7 +2,7 @@ import { JSXElement, Show } from "solid-js";
 
 import { get as getServerConfiguration } from "../../../ape/server-configuration";
 import { signOut } from "../../../auth/actions";
-import { isBillingEnabled } from "../../../billing/membership";
+import { useBillingEnabled } from "../../../billing/membership";
 import { getUserData } from "../../../queries/user";
 import { cn } from "../../../utils/cn";
 import { Button } from "../../common/Button";
@@ -15,6 +15,7 @@ type Props = {
 };
 
 export function AccountMenu(props: Props): JSXElement {
+  const billingEnabled = useBillingEnabled();
   const buttonClass =
     "w-full justify-start px-3 py-2 whitespace-nowrap gap-2 bg-transparent";
 
@@ -69,7 +70,7 @@ export function AccountMenu(props: Props): JSXElement {
             params={{ uidOrName: getUserData()?.name ?? "" }}
           />
         </Show>
-        <Show when={isBillingEnabled()}>
+        <Show when={billingEnabled()}>
           <Button
             text="会员"
             class={buttonClass}

@@ -4,10 +4,12 @@
  * (its subscriptions, written by the payment webhook): nothing here grants
  * it, the success page included.
  */
+import { useQuery } from "@tanstack/solid-query";
 import { format } from "date-fns/format";
+import { Accessor } from "solid-js";
 import { z } from "zod";
 
-import { get as getServerConfiguration } from "../ape/server-configuration";
+import { getServerConfigurationQueryOptions } from "../queries/server-configuration";
 import { isOfflineMode } from "../utils/env";
 
 /** The account's Pro membership, as GET /api/users sends it (this fork's
@@ -30,11 +32,15 @@ export function parseMembership(value: unknown): Membership | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-/** Whether Pro is on sale: an online build whose server sells it. */
-export function isBillingEnabled(): boolean {
-  return (
-    !isOfflineMode() && getServerConfiguration()?.users.premium.enabled === true
-  );
+/** Whether Pro is on sale: an online build whose server sells it. A hook:
+ * follows the server configuration, which loads after the layout mounts. */
+export function useBillingEnabled(): Accessor<boolean> {
+  const serverConfig = useQuery(() => ({
+    ...getServerConfigurationQueryOptions(),
+    enabled: !isOfflineMode(),
+  }));
+  return () =>
+    !isOfflineMode() && serverConfig.data?.users.premium.enabled === true;
 }
 
 const PLAN_NAMES: Record<string, string> = {

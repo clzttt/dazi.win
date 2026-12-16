@@ -5,7 +5,7 @@ import { getAuthUser, isUserVerified } from "../../../auth/state";
 import { goToBillingPortal } from "../../../billing/actions";
 import {
   describeMembership,
-  isBillingEnabled,
+  useBillingEnabled,
 } from "../../../billing/membership";
 import { getUserData } from "../../../queries/user";
 import { navigate } from "../../../router/navigate";
@@ -14,10 +14,11 @@ import { showErrorNotification } from "../../../states/notifications";
 import { Section } from "./utils";
 
 export function AccountTab() {
+  const billingEnabled = useBillingEnabled();
   return (
     <>
       <AccountInfo />
-      <Show when={isBillingEnabled() || getUserData()?.membership?.isPro}>
+      <Show when={billingEnabled() || getUserData()?.membership?.isPro}>
         <MembershipAndBilling />
       </Show>
       <ExportData />

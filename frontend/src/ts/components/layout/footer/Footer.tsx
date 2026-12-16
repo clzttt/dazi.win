@@ -1,6 +1,6 @@
 import { JSXElement, Show } from "solid-js";
 
-import { isBillingEnabled } from "../../../billing/membership";
+import { useBillingEnabled } from "../../../billing/membership";
 import { forkFeatures, forkInfo } from "../../../constants/fork";
 import { getIsScreenshotting } from "../../../states/core";
 import { showModal } from "../../../states/modals";
@@ -15,6 +15,7 @@ import { ThemeIndicator } from "./ThemeIndicator";
 import { VersionButton } from "./VersionButton";
 
 export function Footer(): JSXElement {
+  const billingEnabled = useBillingEnabled();
   return (
     <footer
       class={cn("relative text-xs text-sub", {
@@ -52,7 +53,7 @@ export function Footer(): JSXElement {
             }}
             href={forkInfo.repoUrl}
           />
-          <Show when={isBillingEnabled()}>
+          <Show when={billingEnabled()}>
             <Button
               variant="text"
               text="会员"

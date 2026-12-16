@@ -213,6 +213,31 @@ export async function getTypingStats(
   };
 }
 
+// ---- query parsing
+
+/**
+ * The request's query, as the client meant it: its ts-rest client sends
+ * values JSON-encoded where they would read as something else (`mode2="15"`,
+ * since 15 alone would be a number), plain words as they are.
+ */
+export function jsonQuery(c: AppContext): Record<string, string> {
+  const query: Record<string, string> = {};
+  for (const [key, value] of Object.entries(c.req.query())) {
+    if (value !== undefined) query[key] = decodeQueryValue(value);
+  }
+  return query;
+}
+
+function decodeQueryValue(value: string): string {
+  if (!value.startsWith('"')) return value;
+  try {
+    const decoded: unknown = JSON.parse(value);
+    return typeof decoded === "string" ? decoded : value;
+  } catch {
+    return value;
+  }
+}
+
 // ---- body parsing
 
 /** The most a request body, or a saved config, may hold. */

@@ -18,6 +18,7 @@ import {
   getMembership,
   getPersonalBests,
   getTypingStats,
+  jsonQuery,
   readJson,
   requireProfile,
 } from "./common";
@@ -32,7 +33,9 @@ export const profilesRoutes = new Hono<AppEnv>()
   .get("/:uidOrName/profile", async (c) => {
     const db = createDb(c.env);
     const key = c.req.param("uidOrName");
-    const byUid = c.req.query("isUid") !== undefined;
+    // `?isUid` or `isUid=true` (the contract); the frontend sends false
+    const isUid = jsonQuery(c)["isUid"];
+    const byUid = isUid === "" || isUid === "true";
     const profile = await db
       .select()
       .from(schema.users)

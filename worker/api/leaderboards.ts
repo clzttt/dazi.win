@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { createDb, type Db } from "./auth";
 import { CONFIGURATION } from "./configuration";
-import { type AppEnv, ApiError, requireUser } from "./common";
+import { type AppEnv, ApiError, jsonQuery, requireUser } from "./common";
 
 export const LEADERBOARD_LANGUAGES = [
   "english",
@@ -64,7 +64,8 @@ export type LeaderboardEntry = {
 /**
  * The boards' entries: `filter` narrows them (one board, the mode2s and
  * languages to rank across). Users with less typing time than the site's
- * minimum are left out.
+ * minimum are left out: typing time as their profile shows it (getTypingStats:
+ * time away from the keyboard doesn't count).
  */
 function boardEntries(filter: SQL): SQL {
   const minTime = CONFIGURATION.leaderboards.minTimeTyping;
@@ -78,7 +79,9 @@ function boardEntries(filter: SQL): SQL {
     where pb.mode = 'time' and pb.punctuation = 0 and pb.numbers = 0
       and pb.difficulty = 'normal' and pb.lazy_mode = 0 and u.banned = 0
       and ${filter}
-      and (${minTime} = 0 or (select coalesce(sum(r.test_duration), 0)
+      and (${minTime} = 0 or (select coalesce(sum(r.test_duration
+          + coalesce(r.data_json ->> '$.incompleteTestSeconds', 0)
+          - coalesce(r.data_json ->> '$.afkDuration', 0)), 0)
         from results r where r.user_id = pb.user_id) >= ${minTime})`;
 }
 
@@ -195,7 +198,7 @@ function parseBoard(query: Record<string, string | undefined>): Board {
 
 export const leaderboardsRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
-    const query = c.req.query();
+    const query = jsonQuery(c);
     const board = parseBoard(query);
     const paging = PageSchema.safeParse(query);
     if (!paging.success) throw new ApiError(422, "分页参数错误");
@@ -212,7 +215,7 @@ export const leaderboardsRoutes = new Hono<AppEnv>()
     });
   })
   .get("/rank", async (c) => {
-    const board = parseBoard(c.req.query());
+    const board = parseBoard(jsonQuery(c));
     const user = await requireUser(c);
     const entry = await getRank(createDb(c.env), user.id, board);
     return c.json({ message: "Rank retrieved", data: entry });

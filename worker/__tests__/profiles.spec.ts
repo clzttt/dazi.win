@@ -91,6 +91,16 @@ describe("public profiles", () => {
     expect(await profile(`/api/users/${uid}/profile?isUid`)).toMatchObject({
       name: "tester",
     });
+    expect(await profile(`/api/users/${uid}/profile?isUid=true`)).toMatchObject(
+      { name: "tester" },
+    );
+  });
+
+  it("finds a profile by name when the client says isUid=false", async () => {
+    // the frontend always sends it
+    expect(
+      await profile("/api/users/tester/profile?isUid=false"),
+    ).toMatchObject({ name: "tester" });
   });
 
   it("says when there's no such user", async () => {

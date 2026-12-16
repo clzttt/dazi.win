@@ -13,6 +13,8 @@ type Seed = {
   mode2?: string;
   /** seconds typed in all */
   seconds?: number;
+  /** of which away from the keyboard */
+  afkSeconds?: number;
   banned?: boolean;
   premium?: boolean;
   punctuation?: boolean;
@@ -53,10 +55,11 @@ describe("leaderboards", () => {
         punctuation, numbers, difficulty, lazy_mode, wpm, raw_wpm, acc,
         consistency, test_duration, data_json)
         values (?, ?, 1, 'time', '60', 'english', 0, 0, 'normal', 0, 1, 1, 100,
-        100, ?, '{}')`,
+        100, ?, ?)`,
       `r_${name}`,
       id,
       pb.seconds ?? 60,
+      JSON.stringify({ afkDuration: pb.afkSeconds ?? 0 }),
     );
     await run(
       `insert into personal_bests (user_id, mode, mode2, language, punctuation,
@@ -162,6 +165,21 @@ describe("leaderboards", () => {
     expect(names((await board(ENGLISH_15)).entries)).toEqual(["ok"]);
   });
 
+  it("counts typing time as the profile does: not time away", async () => {
+    await seed("ok", { wpm: 80 });
+    await seed("idle", { wpm: 99, seconds: 90, afkSeconds: 45 });
+    expect(names((await board(ENGLISH_15)).entries)).toEqual(["ok"]);
+  });
+
+  it("reads the query as the client sends it: JSON-encoded", async () => {
+    await seed("ann", { wpm: 100 });
+    // the frontend's ts-rest client (jsonQuery): 15 alone would be a number
+    const client = await board(
+      "pageSize=50&page=0&mode=time&mode2=%2215%22&language=english",
+    );
+    expect(names(client.entries)).toEqual(["ann"]);
+  });
+
   it("pages", async () => {
     for (let i = 1; i <= 12; i++) {
       await seed(`p${i}`, { wpm: 200 - i });
@@ -230,7 +248,10 @@ describe("leaderboards", () => {
         "tester",
         "slow",
       ]);
-      expect(await rank(english60)).toMatchObject({
+      // as the frontend asks (jsonQuery)
+      expect(
+        await rank("mode=time&mode2=%2260%22&language=english"),
+      ).toMatchObject({
         name: "tester",
         wpm: 100,
         rank: 2,

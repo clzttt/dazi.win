@@ -175,10 +175,26 @@ export const results = sqliteTable(
     /** failed the server's checks (anticheat, impossible stats): kept, but
      * out of pbs and leaderboards */
     flagged: integer("flagged", { mode: "boolean" }).notNull().default(false),
+    /** may be a personal best: not flagged, no quote, funbox or bail out
+     * that rules it out */
+    pbEligible: integer("pb_eligible", { mode: "boolean" })
+      .notNull()
+      .default(false),
     /** the whole result as the client sent it (char stats, chart, funbox) */
     dataJson: text("data_json").notNull(),
   },
-  (t) => [index("results_user_timestamp_idx").on(t.userId, t.timestamp)],
+  (t) => [
+    index("results_user_timestamp_idx").on(t.userId, t.timestamp),
+    // one row per test: a retried save or a repeated import changes nothing
+    uniqueIndex("results_dedupe_idx").on(
+      t.userId,
+      t.timestamp,
+      t.mode,
+      t.mode2,
+      t.wpm,
+      t.acc,
+    ),
+  ],
 );
 
 /** A user's best result per mode (the leaderboards read these). */

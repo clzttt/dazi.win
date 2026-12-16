@@ -13,7 +13,7 @@ import { verifyCaptcha } from "./turnstile";
 import { isPlaceholderEmail } from "./wechat";
 
 export type AppEnv = { Bindings: Env };
-type AppContext = Context<AppEnv>;
+export type AppContext = Context<AppEnv>;
 
 /** An error the client shows: `{ message }` with this status. */
 export class ApiError extends Error {
@@ -62,14 +62,17 @@ async function findProfile(
     .get();
 }
 
-async function requireProfile(
+export type Profile = typeof schema.users.$inferSelect;
+
+/** The signed in user with a username, or a 401/404. */
+export async function requireProfile(
   c: AppContext,
-): Promise<{ user: SessionUser; db: Db }> {
+): Promise<{ user: SessionUser; db: Db; profile: Profile }> {
   const user = await requireUser(c);
   const db = createDb(c.env);
   const profile = await findProfile(db, user.id);
   if (profile === undefined) throw new ApiError(404, "用户不存在");
-  return { user, db };
+  return { user, db, profile };
 }
 
 // ---- usernames
@@ -138,6 +141,93 @@ async function getMembership(db: Db, userId: string): Promise<Membership> {
   };
 }
 
+// ---- personal bests and typing stats
+
+type PersonalBest = {
+  acc: number;
+  consistency: number;
+  difficulty: string;
+  lazyMode: boolean;
+  language: string;
+  punctuation: boolean;
+  numbers: boolean;
+  raw: number;
+  wpm: number;
+  timestamp: number;
+};
+
+const PB_MODES = ["time", "words", "quote", "custom", "zen"] as const;
+type PbMode = (typeof PB_MODES)[number];
+
+/** The user's personal bests as the client keeps them: mode -> mode2 ->
+ * one per language and options. */
+export async function getPersonalBests(
+  db: Db,
+  userId: string,
+): Promise<Record<PbMode, Record<string, PersonalBest[]>>> {
+  const rows = await db
+    .select()
+    .from(schema.personalBests)
+    .where(eq(schema.personalBests.userId, userId));
+  const grouped: Record<PbMode, Record<string, PersonalBest[]>> = {
+    time: {},
+    words: {},
+    quote: {},
+    custom: {},
+    zen: {},
+  };
+  for (const row of rows) {
+    const mode = PB_MODES.find((it) => it === row.mode);
+    if (mode === undefined) continue;
+    (grouped[mode][row.mode2] ??= []).push({
+      acc: row.acc,
+      consistency: row.consistency,
+      difficulty: row.difficulty,
+      lazyMode: row.lazyMode,
+      language: row.language,
+      punctuation: row.punctuation,
+      numbers: row.numbers,
+      raw: row.raw,
+      wpm: row.wpm,
+      timestamp: row.timestamp,
+    });
+  }
+  return grouped;
+}
+
+type TypingStats = {
+  completedTests: number;
+  startedTests: number;
+  /** seconds */
+  timeTyping: number;
+};
+
+/** Tests finished and started (with restarts), and time spent typing
+ * (with abandoned tests, without time away), from the saved results. */
+export async function getTypingStats(
+  db: Db,
+  userId: string,
+): Promise<TypingStats> {
+  const stats = await db.get<{
+    completed: number;
+    restarts: number | null;
+    seconds: number | null;
+  }>(
+    sql`select count(*) as completed,
+      sum(coalesce(data_json ->> '$.restartCount', 0)) as restarts,
+      sum(test_duration
+        + coalesce(data_json ->> '$.incompleteTestSeconds', 0)
+        - coalesce(data_json ->> '$.afkDuration', 0)) as seconds
+      from results where user_id = ${userId}`,
+  );
+  const completed = stats?.completed ?? 0;
+  return {
+    completedTests: completed,
+    startedTests: completed + Math.max(0, stats?.restarts ?? 0),
+    timeTyping: Math.max(0, Math.round(stats?.seconds ?? 0)),
+  };
+}
+
 // ---- body parsing
 
 /** The most a request body, or a saved config, may hold. */
@@ -146,12 +236,16 @@ const MAX_JSON_BYTES = 64 * 1024;
 const byteLength = (text: string): number =>
   new TextEncoder().encode(text).byteLength;
 
-async function readJson(c: AppContext): Promise<Record<string, unknown>> {
+/** The JSON object in the body: 413 past `maxBytes`, 422 if not one. */
+export async function readJson(
+  c: AppContext,
+  maxBytes = MAX_JSON_BYTES,
+): Promise<Record<string, unknown>> {
   // a declared size refuses early; a chunked body declares none
   const declared = Number(c.req.header("Content-Length") ?? 0);
-  if (declared > MAX_JSON_BYTES) throw new ApiError(413, "请求内容过大");
+  if (declared > maxBytes) throw new ApiError(413, "请求内容过大");
   const text = await c.req.text();
-  if (byteLength(text) > MAX_JSON_BYTES) {
+  if (byteLength(text) > maxBytes) {
     throw new ApiError(413, "请求内容过大");
   }
   let body: unknown;
@@ -244,10 +338,14 @@ export const usersRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const user = await requireUser(c);
     const db = createDb(c.env);
-    const [profile, membership] = await Promise.all([
-      findProfile(db, user.id),
-      getMembership(db, user.id),
-    ]);
+    const [profile, membership, personalBests, typingStats] = await Promise.all(
+      [
+        findProfile(db, user.id),
+        getMembership(db, user.id),
+        getPersonalBests(db, user.id),
+        getTypingStats(db, user.id),
+      ],
+    );
     if (profile === undefined) throw new ApiError(404, "用户不存在");
     return c.json({
       message: "User data retrieved",
@@ -256,7 +354,9 @@ export const usersRoutes = new Hono<AppEnv>()
         name: profile.username,
         email: user.email ?? "",
         addedAt: profile.createdAt.getTime(),
-        personalBests: { time: {}, words: {}, quote: {}, custom: {}, zen: {} },
+        personalBests,
+        ...typingStats,
+        typingStats,
         allTimeLbs: { time: {} },
         xp: profile.xp,
         streak: {
@@ -425,13 +525,6 @@ export const configsRoutes = new Hono<AppEnv>()
       .where(eq(schema.userConfigs.userId, user.id));
     return c.json({ message: "Configuration deleted", data: null });
   });
-
-/** Results: listed (none yet: saving results comes with the next phase,
- * GET /api/configuration says `results.savingEnabled: false`). */
-export const resultsRoutes = new Hono<AppEnv>().get("/", async (c) => {
-  await requireProfile(c);
-  return c.json({ message: "Results retrieved", data: [] });
-});
 
 /** Presets: listed (none yet); saving comes with the next phase. */
 export const presetsRoutes = new Hono<AppEnv>().get("/", async (c) => {

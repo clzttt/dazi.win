@@ -948,6 +948,9 @@ importers:
       '@monkeytype/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
+      '@monkeytype/funbox':
+        specifier: workspace:*
+        version: link:../packages/funbox
       '@monkeytype/schemas':
         specifier: workspace:*
         version: link:../packages/schemas
@@ -960,6 +963,9 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+      zod:
+        specifier: 3.23.8
+        version: 3.23.8
 
 packages:
 

@@ -1,6 +1,6 @@
 /**
  * The site's switches (GET /api/configuration): the client hides what's
- * off. Phase 1 has accounts only; results, leaderboards and the rest stay
+ * off. Accounts and saved results are on; leaderboards and the rest stay
  * off until their endpoints exist.
  */
 import type { Configuration } from "@monkeytype/schemas/configuration";
@@ -9,7 +9,7 @@ export const CONFIGURATION: Configuration = {
   maintenance: false,
   dev: { responseSlowdownMs: 0 },
   results: {
-    savingEnabled: false,
+    savingEnabled: true,
     objectHashCheckEnabled: false,
     filterPresets: { enabled: false, maxPresetsPerUser: 0 },
     limits: { regularUser: 1000, premiumUser: 10000 },

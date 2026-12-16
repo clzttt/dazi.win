@@ -13,9 +13,9 @@ import {
   configsRoutes,
   presetsRoutes,
   requireAuth,
-  resultsRoutes,
   usersRoutes,
 } from "./users";
+import { resultsRoutes } from "./results";
 
 export const api = new Hono<AppEnv>().basePath("/api");
 

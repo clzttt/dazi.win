@@ -1,0 +1,2 @@
+ALTER TABLE `results` ADD `pb_eligible` integer DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX `results_dedupe_idx` ON `results` (`user_id`,`timestamp`,`mode`,`mode2`,`wpm`,`acc`);

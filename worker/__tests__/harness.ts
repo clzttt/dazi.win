@@ -65,12 +65,59 @@ export async function signUp(
 }
 
 /** Signs up and picks a username. */
-export async function signUpWithProfile(env: Env): Promise<string> {
-  const cookie = await signUp(env);
+export async function signUpWithProfile(
+  env: Env,
+  email = "tester@example.com",
+  name = "tester",
+): Promise<string> {
+  const cookie = await signUp(env, email);
   const response = await call(env, "POST", "/api/users/signup", {
-    body: JSON.stringify({ name: "tester" }),
+    body: JSON.stringify({ name }),
     headers: { Cookie: cookie },
   });
   expect(response.status).toBe(200);
   return cookie;
+}
+
+export const NOW = Date.now();
+
+/** A finished 30s english test, as the client posts it. */
+export function completedEvent(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    wpm: 80,
+    rawWpm: 82,
+    charStats: [200, 2, 0, 0],
+    acc: 98,
+    mode: "time",
+    mode2: "30",
+    timestamp: NOW - 1000,
+    testDuration: 30,
+    consistency: 75,
+    keyConsistency: 60,
+    chartData: { wpm: [80], burst: [80], err: [0] },
+    uid: "client_says",
+    restartCount: 2,
+    incompleteTestSeconds: 4,
+    afkDuration: 1,
+    tags: [],
+    bailedOut: false,
+    blindMode: false,
+    lazyMode: false,
+    funbox: [],
+    language: "english",
+    difficulty: "normal",
+    numbers: false,
+    punctuation: false,
+    charTotal: 202,
+    hash: "abc123",
+    keyOverlap: 0,
+    lastKeyToEnd: 0,
+    startToFirstKey: 0,
+    wpmConsistency: 70,
+    stopOnLetter: false,
+    incompleteTests: [],
+    ...overrides,
+  };
 }

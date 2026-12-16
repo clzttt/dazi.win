@@ -254,6 +254,8 @@ export const tags = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /** the tag's personal bests, as the user's (mode -> mode2 -> list) */
+    personalBestsJson: text("personal_bests_json").notNull().default("{}"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("tags_user_name_idx").on(t.userId, t.name)],
@@ -284,6 +286,9 @@ export const presets = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     configJson: text("config_json").notNull(),
+    /** a partial preset: the settings groups it sets (JSON list); null for
+     * a full one */
+    settingGroupsJson: text("setting_groups_json"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

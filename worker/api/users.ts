@@ -1,99 +1,35 @@
 /**
  * The account endpoints the client calls (@monkeytype/contracts paths):
- * /api/users, /api/configs, /api/presets. Responses are `{ message, data }`.
+ * /api/users and /api/configs. Responses are `{ message, data }`.
  */
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import type { Context } from "hono";
 
 import * as schema from "../db/schema";
+import { type Db, COOKIE_PREFIX, PASSWORD_PROVIDER_ID, createDb } from "./auth";
 import {
-  type Auth,
-  type Db,
-  COOKIE_PREFIX,
-  PASSWORD_PROVIDER_ID,
-  createDb,
-  getAuth,
-} from "./auth";
+  type AppContext,
+  type AppEnv,
+  ApiError,
+  type SessionUser,
+  MAX_JSON_BYTES,
+  byteLength,
+  findProfile,
+  getMembership,
+  getPersonalBests,
+  getTypingStats,
+  isUniqueViolation,
+  optionalString,
+  readJson,
+  requireAuth,
+  requireProfile,
+  requireUser,
+} from "./common";
+import { getAllTimeRanks } from "./leaderboards";
 import { hashPassword } from "./password";
-import { type Env, isSet } from "./env";
+import { getResultTagIds, listTags, toTag } from "./tags";
 import { verifyCaptcha } from "./turnstile";
 import { isPlaceholderEmail } from "./wechat";
-
-export type AppEnv = { Bindings: Env };
-export type AppContext = Context<AppEnv>;
-
-/** An error the client shows: `{ message }` with this status. */
-export class ApiError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 503;
-
-  constructor(status: ApiError["status"], message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-/**
- * Whether a query failed on a unique index. Drizzle wraps the database's
- * error (`DrizzleQueryError`, its message the query): the reason is in the
- * cause.
- */
-export function isUniqueViolation(error: unknown): boolean {
-  for (let e = error; e instanceof Error; e = e.cause) {
-    if (e.message.includes("UNIQUE")) return true;
-  }
-  return false;
-}
-
-/** Better Auth, or a 503 while the secret isn't configured. */
-export async function requireAuth(c: AppContext): Promise<Auth> {
-  if (!isSet(c.env.BETTER_AUTH_SECRET)) {
-    throw new ApiError(503, "账号系统尚未配置");
-  }
-  return getAuth(c.env);
-}
-
-type SessionUser = {
-  id: string;
-  /** null: none (a WeChat account) */
-  email: string | null;
-  sessionCreatedAt: Date;
-};
-
-async function requireUser(c: AppContext): Promise<SessionUser> {
-  const auth = await requireAuth(c);
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (session === null) throw new ApiError(401, "请先登录");
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    sessionCreatedAt: new Date(session.session.createdAt),
-  };
-}
-
-async function findProfile(
-  db: Db,
-  userId: string,
-): Promise<typeof schema.users.$inferSelect | undefined> {
-  return db
-    .select()
-    .from(schema.users)
-    .where(eq(schema.users.id, userId))
-    .get();
-}
-
-export type Profile = typeof schema.users.$inferSelect;
-
-/** The signed in user with a username, or a 401/404. */
-export async function requireProfile(
-  c: AppContext,
-): Promise<{ user: SessionUser; db: Db; profile: Profile }> {
-  const user = await requireUser(c);
-  const db = createDb(c.env);
-  const profile = await findProfile(db, user.id);
-  if (profile === undefined) throw new ApiError(404, "用户不存在");
-  return { user, db, profile };
-}
 
 // ---- usernames
 
@@ -124,164 +60,6 @@ async function checkName(db: Db, name: string): Promise<string | undefined> {
     .get();
   return taken === undefined ? undefined : "该用户名已被占用";
 }
-
-// ---- membership
-
-type Membership = {
-  plan: string;
-  status: string;
-  isPro: boolean;
-  currentPeriodEnd?: number;
-  cancelAtPeriodEnd?: boolean;
-};
-
-const FREE: Membership = { plan: "free", status: "active", isPro: false };
-
-async function getMembership(db: Db, userId: string): Promise<Membership> {
-  const subscription = await db
-    .select()
-    .from(schema.subscriptions)
-    .where(
-      and(
-        eq(schema.subscriptions.userId, userId),
-        inArray(schema.subscriptions.status, ["active", "trialing"]),
-      ),
-    )
-    .orderBy(desc(schema.subscriptions.updatedAt))
-    .get();
-  if (subscription === undefined) return FREE;
-  const end = subscription.currentPeriodEnd?.getTime();
-  if (end !== undefined && end < Date.now()) return FREE;
-  return {
-    plan: subscription.plan,
-    status: subscription.status,
-    isPro: true,
-    currentPeriodEnd: end,
-    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-  };
-}
-
-// ---- personal bests and typing stats
-
-type PersonalBest = {
-  acc: number;
-  consistency: number;
-  difficulty: string;
-  lazyMode: boolean;
-  language: string;
-  punctuation: boolean;
-  numbers: boolean;
-  raw: number;
-  wpm: number;
-  timestamp: number;
-};
-
-const PB_MODES = ["time", "words", "quote", "custom", "zen"] as const;
-type PbMode = (typeof PB_MODES)[number];
-
-/** The user's personal bests as the client keeps them: mode -> mode2 ->
- * one per language and options. */
-export async function getPersonalBests(
-  db: Db,
-  userId: string,
-): Promise<Record<PbMode, Record<string, PersonalBest[]>>> {
-  const rows = await db
-    .select()
-    .from(schema.personalBests)
-    .where(eq(schema.personalBests.userId, userId));
-  const grouped: Record<PbMode, Record<string, PersonalBest[]>> = {
-    time: {},
-    words: {},
-    quote: {},
-    custom: {},
-    zen: {},
-  };
-  for (const row of rows) {
-    const mode = PB_MODES.find((it) => it === row.mode);
-    if (mode === undefined) continue;
-    (grouped[mode][row.mode2] ??= []).push({
-      acc: row.acc,
-      consistency: row.consistency,
-      difficulty: row.difficulty,
-      lazyMode: row.lazyMode,
-      language: row.language,
-      punctuation: row.punctuation,
-      numbers: row.numbers,
-      raw: row.raw,
-      wpm: row.wpm,
-      timestamp: row.timestamp,
-    });
-  }
-  return grouped;
-}
-
-type TypingStats = {
-  completedTests: number;
-  startedTests: number;
-  /** seconds */
-  timeTyping: number;
-};
-
-/** Tests finished and started (with restarts), and time spent typing
- * (with abandoned tests, without time away), from the saved results. */
-export async function getTypingStats(
-  db: Db,
-  userId: string,
-): Promise<TypingStats> {
-  const stats = await db.get<{
-    completed: number;
-    restarts: number | null;
-    seconds: number | null;
-  }>(
-    sql`select count(*) as completed,
-      sum(coalesce(data_json ->> '$.restartCount', 0)) as restarts,
-      sum(test_duration
-        + coalesce(data_json ->> '$.incompleteTestSeconds', 0)
-        - coalesce(data_json ->> '$.afkDuration', 0)) as seconds
-      from results where user_id = ${userId}`,
-  );
-  const completed = stats?.completed ?? 0;
-  return {
-    completedTests: completed,
-    startedTests: completed + Math.max(0, stats?.restarts ?? 0),
-    timeTyping: Math.max(0, Math.round(stats?.seconds ?? 0)),
-  };
-}
-
-// ---- body parsing
-
-/** The most a request body, or a saved config, may hold. */
-const MAX_JSON_BYTES = 64 * 1024;
-
-const byteLength = (text: string): number =>
-  new TextEncoder().encode(text).byteLength;
-
-/** The JSON object in the body: 413 past `maxBytes`, 422 if not one. */
-export async function readJson(
-  c: AppContext,
-  maxBytes = MAX_JSON_BYTES,
-): Promise<Record<string, unknown>> {
-  // a declared size refuses early; a chunked body declares none
-  const declared = Number(c.req.header("Content-Length") ?? 0);
-  if (declared > maxBytes) throw new ApiError(413, "请求内容过大");
-  const text = await c.req.text();
-  if (byteLength(text) > maxBytes) {
-    throw new ApiError(413, "请求内容过大");
-  }
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    throw new ApiError(422, "请求格式错误");
-  }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw new ApiError(422, "请求格式错误");
-  }
-  return body as Record<string, unknown>;
-}
-
-const optionalString = (value: unknown): string | undefined =>
-  typeof value === "string" ? value : undefined;
 
 /** How long a session counts as a fresh sign in, for deleting the account
  * (Better Auth's default `freshAge`). */
@@ -393,14 +171,15 @@ export const usersRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const user = await requireUser(c);
     const db = createDb(c.env);
-    const [profile, membership, personalBests, typingStats] = await Promise.all(
-      [
+    const [profile, membership, personalBests, typingStats, tags, allTimeLbs] =
+      await Promise.all([
         findProfile(db, user.id),
         getMembership(db, user.id),
         getPersonalBests(db, user.id),
         getTypingStats(db, user.id),
-      ],
-    );
+        listTags(db, user.id),
+        getAllTimeRanks(db, user.id),
+      ]);
     if (profile === undefined) throw new ApiError(404, "用户不存在");
     return c.json({
       message: "User data retrieved",
@@ -412,7 +191,7 @@ export const usersRoutes = new Hono<AppEnv>()
         personalBests,
         ...typingStats,
         typingStats,
-        allTimeLbs: { time: {} },
+        allTimeLbs,
         xp: profile.xp,
         streak: {
           length: profile.streak,
@@ -423,7 +202,7 @@ export const usersRoutes = new Hono<AppEnv>()
         isPremium: membership.isPro,
         profileDetails: { bio: profile.bio ?? "" },
         avatarUrl: profile.avatarUrl ?? undefined,
-        tags: [],
+        tags: tags.map(toTag),
         resultFilterPresets: [],
         inboxUnreadSize: 0,
         membership,
@@ -600,6 +379,9 @@ export const usersRoutes = new Hono<AppEnv>()
       config,
       results,
       personalBests,
+      tags,
+      resultTags,
+      presets,
     ] = await Promise.all([
       db
         .select({
@@ -640,6 +422,12 @@ export const usersRoutes = new Hono<AppEnv>()
         .where(eq(schema.results.userId, user.id))
         .orderBy(desc(schema.results.timestamp)),
       getPersonalBests(db, user.id),
+      listTags(db, user.id),
+      getResultTagIds(db, user.id),
+      db
+        .select()
+        .from(schema.presets)
+        .where(eq(schema.presets.userId, user.id)),
     ]);
     const exported = {
       format: "dazi.win-account",
@@ -678,9 +466,20 @@ export const usersRoutes = new Hono<AppEnv>()
       settings:
         config === undefined ? null : (JSON.parse(config.json) as unknown),
       personalBests,
+      tags: tags.map(toTag),
+      presets: presets.map((row) => ({
+        id: row.id,
+        name: row.name,
+        config: JSON.parse(row.configJson) as unknown,
+        settingGroups:
+          row.settingGroupsJson === null
+            ? null
+            : (JSON.parse(row.settingGroupsJson) as unknown),
+      })),
       results: results.map((row) => ({
         ...(JSON.parse(row.dataJson) as Record<string, unknown>),
         id: row.id,
+        tags: resultTags.get(row.id) ?? [],
         flagged: row.flagged,
         isPb: row.isPb,
       })),
@@ -766,9 +565,3 @@ export const configsRoutes = new Hono<AppEnv>()
       .where(eq(schema.userConfigs.userId, user.id));
     return c.json({ message: "Configuration deleted", data: null });
   });
-
-/** Presets: listed (none yet); saving comes with the next phase. */
-export const presetsRoutes = new Hono<AppEnv>().get("/", async (c) => {
-  await requireProfile(c);
-  return c.json({ message: "Presets retrieved", data: [] });
-});

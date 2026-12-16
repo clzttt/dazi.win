@@ -2,50 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { Env } from "../api/env";
 import { EARLIEST_TIMESTAMP, findImplausibility } from "../api/results";
-import { call, makeEnv, signUpWithProfile } from "./harness";
-
-const NOW = Date.now();
-
-/** A finished 30s english test, as the client posts it. */
-function completedEvent(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
-  return {
-    wpm: 80,
-    rawWpm: 82,
-    charStats: [200, 2, 0, 0],
-    acc: 98,
-    mode: "time",
-    mode2: "30",
-    timestamp: NOW - 1000,
-    testDuration: 30,
-    consistency: 75,
-    keyConsistency: 60,
-    chartData: { wpm: [80], burst: [80], err: [0] },
-    uid: "client_says",
-    restartCount: 2,
-    incompleteTestSeconds: 4,
-    afkDuration: 1,
-    tags: [],
-    bailedOut: false,
-    blindMode: false,
-    lazyMode: false,
-    funbox: [],
-    language: "english",
-    difficulty: "normal",
-    numbers: false,
-    punctuation: false,
-    charTotal: 202,
-    hash: "abc123",
-    keyOverlap: 0,
-    lastKeyToEnd: 0,
-    startToFirstKey: 0,
-    wpmConsistency: 70,
-    stopOnLetter: false,
-    incompleteTests: [],
-    ...overrides,
-  };
-}
+import {
+  NOW,
+  call,
+  completedEvent,
+  makeEnv,
+  signUpWithProfile,
+} from "./harness";
 
 /** A result kept in a guest's browser (frontend local-results/store.ts). */
 function localResult(

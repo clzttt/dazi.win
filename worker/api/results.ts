@@ -18,13 +18,19 @@ import { z } from "zod";
 import * as schema from "../db/schema";
 import type { Db } from "./auth";
 import {
+  findOwnTagIds,
+  getResultTagIds,
+  offerTagPersonalBests,
+  setResultTags,
+} from "./tags";
+import {
   type AppContext,
   type AppEnv,
   ApiError,
   type Profile,
   readJson,
   requireProfile,
-} from "./users";
+} from "./common";
 
 type ResultRow = typeof schema.results.$inferSelect;
 type NewResult = typeof schema.results.$inferInsert;
@@ -245,7 +251,6 @@ const LISTED_FIELDS = [
   "restartCount",
   "incompleteTestSeconds",
   "afkDuration",
-  "tags",
   "bailedOut",
   "blindMode",
   "funbox",
@@ -253,7 +258,11 @@ const LISTED_FIELDS = [
   "charStats",
 ] as const;
 
-function toListedResult(row: ResultRow): Record<string, unknown> {
+/** `tags`: the result's, from result_tags (they go when a tag does). */
+function toListedResult(
+  row: ResultRow,
+  tags: readonly string[],
+): Record<string, unknown> {
   const data = JSON.parse(row.dataJson) as Record<string, unknown>;
   const listed: Record<string, unknown> = {};
   for (const field of LISTED_FIELDS) {
@@ -263,8 +272,8 @@ function toListedResult(row: ResultRow): Record<string, unknown> {
     keyConsistency: 0,
     charStats: [0, 0, 0, 0],
     funbox: [],
-    tags: [],
     ...listed,
+    tags,
     _id: row.id,
     uid: row.userId,
     timestamp: row.timestamp,
@@ -285,13 +294,15 @@ function toListedResult(row: ResultRow): Record<string, unknown> {
 }
 
 /** A whole result (`Result`): with its chart and the user's name. */
-function toFullResult(
+async function toFullResult(
+  db: Db,
   row: ResultRow,
   profile: Profile,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const data = JSON.parse(row.dataJson) as Record<string, unknown>;
+  const tags = await getResultTagIds(db, row.userId, [row.id]);
   return {
-    ...toListedResult(row),
+    ...toListedResult(row, tags.get(row.id) ?? []),
     name: profile.username,
     // an imported result has none
     chartData: data["chartData"] ?? "toolong",
@@ -394,6 +405,8 @@ async function saveResult(c: AppContext): Promise<Response> {
   if (!parsed.success) throw new ApiError(422, "成绩数据格式错误");
   const result = parsed.data;
   const now = Date.now();
+  // only the user's own tags: another's id, or a deleted tag, is dropped
+  const tagIds = await findOwnTagIds(db, user.id, result.tags ?? []);
 
   const flagged =
     findImplausibility(result, {
@@ -419,7 +432,7 @@ async function saveResult(c: AppContext): Promise<Response> {
     flagged,
     pbEligible: !flagged && isPbEligible(result),
     // the client's whole result, but whose it is: the session's
-    dataJson: JSON.stringify({ ...result, uid: user.id }),
+    dataJson: JSON.stringify({ ...result, uid: user.id, tags: tagIds }),
   };
 
   const inserted = await db
@@ -429,6 +442,7 @@ async function saveResult(c: AppContext): Promise<Response> {
     .returning();
   let saved = inserted[0];
   let isPb = false;
+  let tagPbs: string[] = [];
   if (saved === undefined) {
     // saved before (a retry): the same answer
     saved = await db
@@ -447,15 +461,16 @@ async function saveResult(c: AppContext): Promise<Response> {
       .get();
     if (saved === undefined) throw new Error("result neither saved nor found");
     isPb = saved.isPb;
-  } else if (
-    saved.pbEligible &&
-    (await offerPersonalBest(db, user.id, saved))
-  ) {
-    isPb = true;
-    await db
-      .update(schema.results)
-      .set({ isPb: true })
-      .where(eq(schema.results.id, saved.id));
+  } else {
+    if (saved.pbEligible && (await offerPersonalBest(db, user.id, saved))) {
+      isPb = true;
+      await db
+        .update(schema.results)
+        .set({ isPb: true })
+        .where(eq(schema.results.id, saved.id));
+    }
+    await setResultTags(db, saved.id, tagIds, false);
+    tagPbs = await offerTagPersonalBests(db, user.id, saved, tagIds);
   }
 
   return c.json({
@@ -463,7 +478,7 @@ async function saveResult(c: AppContext): Promise<Response> {
     data: {
       insertedId: saved.id,
       isPb,
-      tagPbs: [],
+      tagPbs,
       xp: profile.xp,
       dailyXpBonus: false,
       xpBreakdown: {},
@@ -517,6 +532,31 @@ async function importResults(c: AppContext): Promise<Response> {
   });
 }
 
+const UpdateTagsSchema = z
+  .object({
+    resultId: z.string().min(1),
+    tagIds: z.array(z.string()),
+  })
+  .strict();
+
+/** Sets a result's tags (PATCH /api/results/tags): the user's result, and
+ * only their tags. The result may become a tag's personal best. */
+async function updateResultTags(c: AppContext): Promise<Response> {
+  const { user, db } = await requireProfile(c);
+  const parsed = UpdateTagsSchema.safeParse(await readJson(c));
+  if (!parsed.success) throw new ApiError(422, "请求格式错误");
+  const { resultId, tagIds } = parsed.data;
+  const result = await findResult(db, user.id, resultId);
+  if (result === undefined) throw new ApiError(404, "未找到该成绩");
+  const own = await findOwnTagIds(db, user.id, tagIds);
+  if (own.length !== new Set(tagIds).size) {
+    throw new ApiError(404, "标签不存在");
+  }
+  await setResultTags(db, result.id, own, true);
+  const tagPbs = await offerTagPersonalBests(db, user.id, result, own);
+  return c.json({ message: "Result tags updated", data: { tagPbs } });
+}
+
 export const resultsRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const { user, db } = await requireProfile(c);
@@ -537,9 +577,14 @@ export const resultsRoutes = new Hono<AppEnv>()
       .orderBy(desc(schema.results.timestamp))
       .limit(limit)
       .offset(offset);
+    const tags = await getResultTagIds(
+      db,
+      user.id,
+      rows.map((row) => row.id),
+    );
     return c.json({
       message: "Results retrieved",
-      data: rows.map(toListedResult),
+      data: rows.map((row) => toListedResult(row, tags.get(row.id) ?? [])),
     });
   })
   .get("/last", async (c) => {
@@ -553,7 +598,7 @@ export const resultsRoutes = new Hono<AppEnv>()
     if (row === undefined) throw new ApiError(404, "还没有成绩");
     return c.json({
       message: "Result retrieved",
-      data: toFullResult(row, profile),
+      data: await toFullResult(db, row, profile),
     });
   })
   .get("/id/:resultId", async (c) => {
@@ -562,8 +607,9 @@ export const resultsRoutes = new Hono<AppEnv>()
     if (row === undefined) throw new ApiError(404, "未找到该成绩");
     return c.json({
       message: "Result retrieved",
-      data: toFullResult(row, profile),
+      data: await toFullResult(db, row, profile),
     });
   })
   .post("/", saveResult)
+  .patch("/tags", updateResultTags)
   .post("/import", importResults);

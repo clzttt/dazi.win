@@ -55,6 +55,7 @@ export function AutoSwitchTheme(): JSXElement {
             <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
               <div>light</div>
               <SlimSelect
+                label="浅色主题"
                 options={themeOptions}
                 selected={getConfig.themeLight}
                 onChange={(value) =>
@@ -65,6 +66,7 @@ export function AutoSwitchTheme(): JSXElement {
             <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
               <div>dark</div>
               <SlimSelect
+                label="深色主题"
                 options={themeOptions}
                 selected={getConfig.themeDark}
                 onChange={(value) => setConfig("themeDark", value as ThemeName)}

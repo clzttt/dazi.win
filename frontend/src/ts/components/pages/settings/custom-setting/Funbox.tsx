@@ -71,9 +71,8 @@ export function Funbox(): JSXElement {
                       length: "xlarge",
                     }}
                     class="w-full"
-                  >
-                    {text()}
-                  </Button>
+                    text={text()}
+                  />
                 </div>
               );
             }}

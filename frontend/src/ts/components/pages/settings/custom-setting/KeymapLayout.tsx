@@ -29,6 +29,7 @@ export function KeymapLayout(): JSXElement {
       fa={configMetadata.keymapLayout.fa}
       inputs={
         <SlimSelect
+          label="keymap layout"
           options={keymapLayoutOptions}
           selected={getConfig.keymapLayout}
           onChange={(val) => {

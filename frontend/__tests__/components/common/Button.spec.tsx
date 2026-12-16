@@ -192,8 +192,27 @@ describe("Button component", () => {
     ));
 
     const button = container.querySelector("button");
-    expect(button).toHaveAttribute("aria-label", "balloon text");
+    expect(button).toHaveAttribute("aria-label", "Hello：balloon text");
     expect(button).toHaveAttribute("data-balloon-pos", "up");
+  });
+
+  it("names a button with text by that text, the balloon after it", () => {
+    const { container } = render(() => (
+      <Button text="Hello" balloon={{ text: "balloon text" }} />
+    ));
+
+    const button = container.querySelector("button");
+    expect(button).toHaveAttribute("data-balloon-text", "balloon text");
+  });
+
+  it("names an icon-only button by its balloon", () => {
+    const { container } = render(() => (
+      <Button fa={{ icon: "fa-link" }} balloon={{ text: "copy link" }} />
+    ));
+
+    const button = container.querySelector("button");
+    expect(button).toHaveAttribute("aria-label", "copy link");
+    expect(button).not.toHaveAttribute("data-balloon-text");
   });
 
   it("applies balloon to button with custom position", () => {
@@ -208,7 +227,7 @@ describe("Button component", () => {
     ));
 
     const button = container.querySelector("button");
-    expect(button).toHaveAttribute("aria-label", "balloon text");
+    expect(button).toHaveAttribute("aria-label", "Hello：balloon text");
     expect(button).toHaveAttribute("data-balloon-pos", "down");
   });
 
@@ -222,7 +241,7 @@ describe("Button component", () => {
     ));
 
     const anchor = container.querySelector("a");
-    expect(anchor).toHaveAttribute("aria-label", "balloon text");
+    expect(anchor).toHaveAttribute("aria-label", "Hello：balloon text");
     expect(anchor).toHaveAttribute("data-balloon-pos", "up");
   });
 
@@ -236,7 +255,7 @@ describe("Button component", () => {
     ));
 
     const anchor = container.querySelector("a");
-    expect(anchor).toHaveAttribute("aria-label", "balloon text");
+    expect(anchor).toHaveAttribute("aria-label", "Hello：balloon text");
     expect(anchor).toHaveAttribute("data-balloon-pos", "down");
   });
 

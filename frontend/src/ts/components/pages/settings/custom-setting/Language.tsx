@@ -34,6 +34,7 @@ export function Language(): JSXElement {
       fa={configMetadata.language.fa}
       inputs={
         <SlimSelect
+          label="language"
           optionGroups={languageOptionGroups}
           selected={getConfig.language}
           onChange={(val) => {

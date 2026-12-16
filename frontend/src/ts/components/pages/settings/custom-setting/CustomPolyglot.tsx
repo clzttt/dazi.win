@@ -35,6 +35,7 @@ export function CustomPolyglot(): JSXElement {
       fa={configMetadata.customPolyglot.fa}
       inputs={
         <SlimSelect
+          label="polyglot languages"
           multiple
           settings={{
             closeOnSelect: false,

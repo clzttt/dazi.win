@@ -34,9 +34,19 @@ const { instances, MockSlimSelect } = vi.hoisted(() => {
       setData: ReturnType<typeof vi.fn>;
       getData: () => MockOption[];
     };
+    settings = { id: "ss-test" };
     render = {
       renderValues: vi.fn(),
       renderOptions: vi.fn(),
+      main: {
+        main: Object.assign(document.createElement("div"), {
+          ariaLabel: "Combobox",
+        }),
+      },
+      content: {
+        main: document.createElement("div"),
+        list: document.createElement("div"),
+      },
     };
     setSelected = vi.fn();
     destroy = vi.fn();
@@ -100,6 +110,17 @@ describe("SlimSelect", () => {
   });
 
   describe("mount", () => {
+    it("puts the listbox role on the option list, not around the search", () => {
+      render(() => <SlimSelect options={options} />);
+      const { main, content } = instance().render;
+
+      expect(content.main).not.toHaveAttribute("role");
+      expect(content.list).toHaveAttribute("role", "listbox");
+      expect(content.list).toHaveAttribute("aria-label", "Combobox");
+      expect(main.main).toHaveAttribute("aria-controls", content.list.id);
+      expect(content.list.id).toBe("ss-list-ss-test");
+    });
+
     it("passes the selection in the initial data and does not re-select", () => {
       render(() => <SlimSelect options={options} selected="b" />);
       flushFrames();

@@ -36,6 +36,7 @@ export function CustomBackgroundFilters(): JSXElement {
           <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
             <div>blur</div>
             <Slider
+              label="blur"
               ref={(el) => (refBlur = el)}
               min={0}
               max={5}
@@ -62,6 +63,7 @@ export function CustomBackgroundFilters(): JSXElement {
           <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
             <div>brightness</div>
             <Slider
+              label="brightness"
               ref={(el) => (refBrightness = el)}
               min={0}
               max={2}
@@ -88,6 +90,7 @@ export function CustomBackgroundFilters(): JSXElement {
           <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
             <div>saturate</div>
             <Slider
+              label="saturate"
               ref={(el) => (refSaturate = el)}
               min={0}
               max={2}
@@ -114,6 +117,7 @@ export function CustomBackgroundFilters(): JSXElement {
           <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
             <div>opacity</div>
             <Slider
+              label="opacity"
               ref={(el) => (refOpacity = el)}
               min={0}
               max={1}

@@ -221,6 +221,37 @@ export function hexToHSL(hex: string): {
   return result;
 }
 
+/** WCAG relative luminance of a hex color (alpha ignored), 0 to 1. */
+function relativeLuminance(hex: string): number {
+  const rgb = hexToRgb(hex);
+  if (rgb === undefined) return 0;
+  const [r, g, b] = [rgb.r, rgb.g, rgb.b].map((channel) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio of two hex colors, 1 to 21. */
+function contrastRatio(a: string, b: string): number {
+  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort(
+    (x, y) => y - x,
+  ) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/**
+ * The first of `colors` readable as text on `bg` (WCAG AA, 4.5:1), else
+ * black or white, whichever reads better.
+ */
+export function readableTextColor(bg: string, colors: string[]): string {
+  const readable = colors.find((color) => contrastRatio(color, bg) >= 4.5);
+  if (readable !== undefined) return readable;
+  return contrastRatio("#000000", bg) >= contrastRatio("#ffffff", bg)
+    ? "#000000"
+    : "#ffffff";
+}
+
 /**
  * Checks if a color is considered light based on its hexadecimal representation.
  * @param hex The hexadecimal color string.

@@ -20,8 +20,15 @@ type Props = ParentProps<BalloonProps> &
     inline?: boolean;
   };
 
+/**
+ * The attributes of a balloon tooltip: balloon-css shows the `aria-label`.
+ * `name` is the element's visible text, if any: its accessible name then
+ * starts with it, as speech input users say what they see, and the tooltip
+ * shows only the balloon text (`data-balloon-text`, see core.scss).
+ */
 export function buildBalloonHtmlProperties(
   options: BalloonProps | undefined,
+  name?: string,
 ): Record<string, string> {
   // no balloons in screenshots
   if (
@@ -32,8 +39,13 @@ export function buildBalloonHtmlProperties(
   ) {
     return {};
   }
+  const text = t(options.text);
+  const labelled: Record<string, string> =
+    name !== undefined && name !== "" && name !== text
+      ? { "aria-label": `${name}：${text}`, "data-balloon-text": text }
+      : { "aria-label": text };
   return {
-    "aria-label": t(options.text),
+    ...labelled,
     "data-balloon-pos": options.position ?? "up",
     ...(options.break ? { "data-balloon-break": "" } : {}),
     ...(options.length ? { "data-balloon-length": options.length } : {}),

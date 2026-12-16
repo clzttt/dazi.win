@@ -1459,9 +1459,10 @@ export const themes: Record<ThemeName, Theme> = {
     sub: "#979fae",
     subAlt: "#2e3440",
     text: "#d8dee9",
-    error: "#bf616a",
+    // upstream #bf616a: 3.6:1 on bg, 3.1:1 on subAlt, short of WCAG AA
+    error: "#d8898f",
     errorExtra: "#793e44",
-    colorfulError: "#bf616a",
+    colorfulError: "#d8898f",
     colorfulErrorExtra: "#793e44",
   },
   nord_light: {

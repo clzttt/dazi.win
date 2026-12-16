@@ -5,6 +5,8 @@ import SlimSelectCore, { Config } from "slim-select";
 import { Optgroup, Option } from "slim-select/store";
 import { onMount, onCleanup, createEffect, createSignal } from "solid-js";
 
+import { t } from "../../i18n";
+
 // Helper: Update SlimSelect data and trigger renders
 function updateSlimSelectData(
   slimSelect: SlimSelectCore,
@@ -21,6 +23,8 @@ function updateSlimSelectData(
 }
 
 export type SlimSelectProps = {
+  /** Accessible name (translated) of the select and its list. */
+  label?: string;
   options?: Pick<Option, "value" | "text">[];
   optionGroups?: Optgroup[];
   values?: string[]; // Simple string array where value === text
@@ -46,6 +50,21 @@ export type SlimSelectProps = {
       selected?: readonly string[];
     }
 );
+
+/**
+ * slim-select gives its dropdown role=listbox, around the search input (a
+ * listbox may only hold options), and points aria-controls at it without an
+ * id. The option list takes the role, an id and the select's name.
+ */
+function fixListboxAria(select: SlimSelectCore): void {
+  const { main, content } = select.render;
+  content.main.removeAttribute("role");
+  content.list.setAttribute("role", "listbox");
+  content.list.id = `ss-list-${select.settings.id}`;
+  const name = main.main.getAttribute("aria-label");
+  if (name !== null) content.list.setAttribute("aria-label", name);
+  main.main.setAttribute("aria-controls", content.list.id);
+}
 
 export default function SlimSelect(props: SlimSelectProps): JSXElement {
   let selectRef!: HTMLSelectElement;
@@ -271,6 +290,7 @@ export default function SlimSelect(props: SlimSelectProps): JSXElement {
       select: selectRef,
       data: getInitialData() as Option[],
       settings: {
+        searchPlaceholder: "搜索",
         ...props.settings,
         ...(props.appendTo === "container" && {
           contentLocation: containerRef,
@@ -364,6 +384,7 @@ export default function SlimSelect(props: SlimSelectProps): JSXElement {
     };
 
     slimSelect = new SlimSelectCore(config);
+    fixListboxAria(slimSelect);
     lastOptionsReference = props.options;
     props.ref?.(slimSelect);
 
@@ -508,7 +529,11 @@ export default function SlimSelect(props: SlimSelectProps): JSXElement {
       ref={(el) => (containerRef = el)}
       class={`relative${props.appendTo === "container" ? " [&>.ss-content]:top-full! [&>.ss-content]:left-0! [&>.ss-content]:w-full!" : ""}`}
     >
-      <select ref={(el) => (selectRef = el)} multiple={props.multiple}>
+      <select
+        ref={(el) => (selectRef = el)}
+        multiple={props.multiple}
+        aria-label={props.label === undefined ? undefined : t(props.label)}
+      >
         {props.children}
       </select>
     </div>

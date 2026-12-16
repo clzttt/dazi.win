@@ -113,7 +113,10 @@ function ButtonAnchor(props: ButtonAnchorProps): JSXElement {
         active: false,
         class: local.class,
       })}
-      {...buildBalloonHtmlProperties(local.balloon)}
+      {...buildBalloonHtmlProperties(
+        local.balloon,
+        local.text === undefined ? undefined : t(local.text),
+      )}
       data-ui-variant={variant()}
       data-ui-element="button"
       {...local.dataset}
@@ -163,7 +166,11 @@ function PlainButton(props: ButtonProps | AnchorProps): JSXElement {
     !(props as AnchorProps).href.startsWith("#");
   const variant = () => props.variant ?? "button";
 
-  const balloonHtmlProps = () => buildBalloonHtmlProperties(props.balloon);
+  const balloonHtmlProps = () =>
+    buildBalloonHtmlProperties(
+      props.balloon,
+      props.text === undefined ? undefined : t(props.text),
+    );
 
   const getClasses = (): string =>
     getButtonClasses({

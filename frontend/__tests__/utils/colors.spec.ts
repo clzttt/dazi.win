@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { hexToRgb, blendTwoHexColors } from "../../src/ts/utils/colors";
+import {
+  hexToRgb,
+  blendTwoHexColors,
+  readableTextColor,
+} from "../../src/ts/utils/colors";
 
 describe("colors.ts", () => {
   describe("hexToRgb", () => {
@@ -161,5 +165,25 @@ describe("colors.ts", () => {
     //   const result = blendTwoHexColors(color1, color2, alpha);
     //   expect(result).toBe(expected);
     // });
+  });
+});
+
+describe("readableTextColor", () => {
+  it("keeps the first color with 4.5:1 contrast", () => {
+    // nord: main 8.6:1 on bg
+    expect(readableTextColor("#242933", ["#88c0d0", "#d8dee9"])).toBe(
+      "#88c0d0",
+    );
+    // dino: main #40d672 is 1.9:1 on white, text #000000 passes
+    expect(readableTextColor("#ffffff", ["#40d672", "#000000"])).toBe(
+      "#000000",
+    );
+  });
+
+  it("falls back to black or white, whichever reads better", () => {
+    expect(readableTextColor("#ffffff", ["#40d672", "#f5b1cc"])).toBe(
+      "#000000",
+    );
+    expect(readableTextColor("#202020", ["#303030"])).toBe("#ffffff");
   });
 });

@@ -347,6 +347,12 @@ kbd {
   line-height: 1.45;
 }
 
+// an element with visible text: its aria-label starts with that text, the
+// tooltip shows the rest (buildBalloonHtmlProperties)
+[aria-label][data-balloon-pos][data-balloon-text]::after {
+  content: attr(data-balloon-text);
+}
+
 // this here to prevent tooltips from showing when an element is focused via mouse click
 // to avoid reappearing popups after clicks, WITHOUT breaking keyboard nav.
 // so shortly we show balloon tooltips on hover and keyboard focus only. not on mouse focus!

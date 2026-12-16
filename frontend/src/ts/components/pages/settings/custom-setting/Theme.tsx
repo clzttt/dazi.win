@@ -37,6 +37,7 @@ import {
   convertCustomColorsToTheme,
   convertThemeToCustomColors,
   hexToHSL,
+  readableTextColor,
 } from "../../../../utils/colors";
 import {
   normalizeName,
@@ -314,6 +315,10 @@ function CustomThemeButton(props: { theme: CustomTheme }): JSXElement {
         "--main": themeColors().main,
         "--sub": themeColors().sub,
         "--text": themeColors().text,
+        "--name": readableTextColor(themeColors().bg, [
+          themeColors().main,
+          themeColors().text,
+        ]),
       }}
       class={cn(
         "group/theme grid grid-cols-[auto_1fr_auto] justify-between p-0 ring-4 ring-transparent",
@@ -389,7 +394,9 @@ function CustomThemeButton(props: { theme: CustomTheme }): JSXElement {
           });
         }}
       />
-      <div>{replaceUnderscoresWithSpaces(props.theme.name)}</div>
+      <div class="text-(--name)">
+        {replaceUnderscoresWithSpaces(props.theme.name)}
+      </div>
       <Button
         variant="text"
         fa={{
@@ -444,6 +451,11 @@ function ThemeButton(props: { theme: ThemeWithName }): JSXElement {
         "--main": props.theme.main,
         "--sub": props.theme.sub,
         "--text": props.theme.text,
+        // the name in the theme's main color, unless that is hard to read
+        "--name": readableTextColor(props.theme.bg, [
+          props.theme.main,
+          props.theme.text,
+        ]),
       }}
       class={cn(
         "group/theme grid grid-cols-[1fr_auto_1fr] justify-between p-1 ring-4 ring-transparent",
@@ -477,7 +489,9 @@ function ThemeButton(props: { theme: ThemeWithName }): JSXElement {
       >
         <Fa icon="fa-star" variant={isFav() ? "solid" : "regular"} fixedWidth />
       </div>
-      <div>{replaceUnderscoresWithSpaces(props.theme.name)}</div>
+      <div class="text-(--name)">
+        {replaceUnderscoresWithSpaces(props.theme.name)}
+      </div>
       <ThemeBubbles
         inset={false}
         colors={props.theme}

@@ -3,11 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // the harness mocks the provider for every other spec (mock-auth.ts)
 vi.unmock("../../../src/ts/auth/providers/dazi");
 vi.mock("virtual:env-config", () => ({
-  envConfig: { backendUrl: "/api", offline: false },
+  envConfig: {
+    backendUrl: "/api",
+    offline: false,
+    turnstileSiteKey: "built-in",
+  },
 }));
 
 import { createDaziAuthProvider } from "../../../src/ts/auth/providers/dazi";
 import { AuthError, AuthUser } from "../../../src/ts/auth/providers/types";
+import {
+  getCaptchaSiteKey,
+  setCaptchaSiteKey,
+} from "../../../src/ts/states/captcha";
 
 type Route = { status?: number; body: unknown };
 
@@ -53,6 +61,30 @@ describe("dazi auth provider", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    setCaptchaSiteKey(undefined);
+  });
+
+  it("takes the captcha's site key from the server", async () => {
+    const { calls } = mockApi({
+      "GET /api/auth/get-session": { body: null },
+      "GET /api/auth/providers": { body: ["password"] },
+      "GET /api/auth/captcha": { body: { siteKey: "0xsite" } },
+    });
+    await createDaziAuthProvider();
+    expect(calls.map((it) => it.key)).toContain("GET /api/auth/captcha");
+    expect(getCaptchaSiteKey()).toBe("0xsite");
+  });
+
+  it("keeps the built in key when the server can't say", async () => {
+    mockApi({
+      "GET /api/auth/get-session": { body: null },
+      "GET /api/auth/providers": { body: ["password"] },
+      "GET /api/auth/captcha": { status: 500, body: { message: "down" } },
+    });
+    const provider = await createDaziAuthProvider();
+    // sign in still works
+    expect(provider.methods.map((it) => it.id)).toEqual(["password"]);
+    expect(getCaptchaSiteKey()).toBe("built-in");
   });
 
   it("offers the methods the server has keys for", async () => {

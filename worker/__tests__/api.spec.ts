@@ -237,6 +237,31 @@ describe("password reset email", () => {
     expect(resend).toHaveBeenCalledTimes(2);
   });
 
+  it("asks for the captcha only with both Turnstile keys", async () => {
+    const siteverify = vi.fn(
+      async () => new Response(JSON.stringify({ success: true })),
+    );
+    vi.stubGlobal("fetch", siteverify);
+    const secretOnly = { ...env, TURNSTILE_SECRET_KEY: "secret" };
+    const both = { ...secretOnly, TURNSTILE_SITE_KEY: "site" };
+    const ask = async (vars: Env, captcha?: string): Promise<Response> =>
+      call(vars, "POST", "/api/users/forgotPasswordEmail", {
+        body: JSON.stringify({ email: "nobody@example.com", captcha }),
+      });
+
+    // no site key: the page can't show one, so none is asked for
+    expect((await ask(secretOnly)).status).toBe(200);
+    expect(siteverify).not.toHaveBeenCalled();
+
+    const refused = await ask(both);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toEqual({
+      message: "人机验证未通过，请重试",
+    });
+    expect((await ask(both, "token")).status).toBe(200);
+    expect(siteverify).toHaveBeenCalledTimes(1);
+  });
+
   it("can't be sent through Better Auth's own endpoint", async () => {
     await signUp(env, "tester@example.com");
     const response = await call(

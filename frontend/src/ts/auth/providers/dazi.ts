@@ -10,6 +10,7 @@
  */
 import { envConfig } from "virtual:env-config";
 
+import { setCaptchaSiteKey } from "../../states/captcha";
 import {
   AuthError,
   type AuthErrorCode,
@@ -147,8 +148,34 @@ async function redirectTo(
   });
 }
 
+/** The sign-in methods the server offers: none when it can't say. */
+async function loadMethodIds(): Promise<string[]> {
+  try {
+    const response = await call("/providers");
+    if (response.ok && Array.isArray(response.body)) {
+      return response.body.filter((it) => typeof it === "string");
+    }
+  } catch (e) {
+    console.error("Failed to load sign-in methods", e);
+  }
+  return [];
+}
+
+/** The captcha's site key, from the server (states/captcha.ts): when it
+ * can't say, the built in one stays. */
+async function loadCaptchaSiteKey(): Promise<void> {
+  try {
+    const response = await call("/captcha");
+    const siteKey = (response.body as { siteKey?: unknown } | null)?.siteKey;
+    if (response.ok && typeof siteKey === "string") setCaptchaSiteKey(siteKey);
+  } catch (e) {
+    console.error("Failed to load the captcha's site key", e);
+  }
+}
+
 /**
- * The provider, with the methods the server offers. Starts loading the
+ * The provider, with the methods the server offers (and the captcha's site
+ * key). Starts loading the
  * session at once, so `init` rarely waits.
  */
 export async function createDaziAuthProvider(): Promise<AuthProvider> {
@@ -156,15 +183,10 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
   // init reports a failed load; don't let it be unhandled before then
   sessionLoad.catch(() => undefined);
 
-  let methodIds: string[] = [];
-  try {
-    const response = await call("/providers");
-    if (response.ok && Array.isArray(response.body)) {
-      methodIds = response.body.filter((it) => typeof it === "string");
-    }
-  } catch (e) {
-    console.error("Failed to load sign-in methods", e);
-  }
+  const [methodIds] = await Promise.all([
+    loadMethodIds(),
+    loadCaptchaSiteKey(),
+  ]);
   const methods = methodIds
     .map((id) => METHODS[id])
     .filter((it) => it !== undefined);

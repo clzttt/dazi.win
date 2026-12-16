@@ -49,8 +49,15 @@ export const isAppleEnabled = (env: Env): boolean =>
 export const isWechatEnabled = (env: Env): boolean =>
   isSet(env.WECHAT_APP_ID) && isSet(env.WECHAT_APP_SECRET);
 
+/** Captcha (Turnstile) on sign up and password reset: on when the secret is
+ * set. The site key (wrangler.jsonc vars) must be too, or the page couldn't
+ * show the captcha the server asks for. */
 export const isTurnstileEnabled = (env: Env): boolean =>
-  isSet(env.TURNSTILE_SECRET_KEY);
+  isSet(env.TURNSTILE_SECRET_KEY) && isSet(env.TURNSTILE_SITE_KEY);
+
+/** The site key the page shows captchas with: "" when captcha is off. */
+export const getCaptchaSiteKey = (env: Env): string =>
+  isTurnstileEnabled(env) ? (env.TURNSTILE_SITE_KEY as string) : "";
 
 /** The sign-in methods this deployment offers: a third party only when all
  * of its keys are set. */

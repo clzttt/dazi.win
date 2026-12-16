@@ -6,7 +6,7 @@ import { Hono } from "hono";
 
 import { billingRoutes } from "./billing/routes";
 import { getConfiguration } from "./configuration";
-import { getEnabledMethods, getSiteUrl } from "./env";
+import { getCaptchaSiteKey, getEnabledMethods, getSiteUrl } from "./env";
 import { checkRequestOrigin } from "./origin";
 import { leaderboardsRoutes } from "./leaderboards";
 import { presetsRoutes } from "./presets";
@@ -43,6 +43,11 @@ api.use("*", async (c, next) => {
 
 // the sign-in methods this deployment offers, eg. ["password","google"]
 api.get("/auth/providers", (c) => c.json(getEnabledMethods(c.env)));
+
+// the captcha the page shows on sign up and password reset: read at run
+// time, so a build needs no key, and setting or deleting the secret turns
+// it on or off
+api.get("/auth/captcha", (c) => c.json({ siteKey: getCaptchaSiteKey(c.env) }));
 
 api.on(["GET", "POST"], "/auth/*", async (c) =>
   (await requireAuth(c)).handler(c.req.raw),

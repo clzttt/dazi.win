@@ -52,6 +52,10 @@
   "vars": {
     // the site's origin: links in emails, OAuth redirect URLs
     "BETTER_AUTH_URL": "https://dazi.win",
+    // Cloudflare Turnstile's public site key. Captcha is on only while the
+    // secret (TURNSTILE_SECRET_KEY, `wrangler secret put`) is set too; the
+    // page reads the key at run time (GET /api/auth/captcha)
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGyx67pQSrzjkoNX",
   },
   "routes": [
     { "pattern": "dazi.win", "custom_domain": true },

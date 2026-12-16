@@ -348,7 +348,8 @@ export default defineConfig(({ mode }): UserConfig => {
   const isDevelopment = mode !== "production";
 
   // online builds: BACKEND_URL=/api (the worker's API, same origin);
-  // TURNSTILE_SITE_KEY is optional (no captcha without it)
+  // TURNSTILE_SITE_KEY is optional: the page asks the server for it
+  // (GET /api/auth/captcha) and uses a built-in one only if that fails
   if (!isDevelopment) {
     if (useSentry && env["SENTRY_AUTH_TOKEN"] === undefined) {
       throw new Error(`${mode}: SENTRY_AUTH_TOKEN is not defined`);

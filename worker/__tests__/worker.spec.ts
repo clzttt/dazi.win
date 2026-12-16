@@ -44,6 +44,23 @@ describe("worker", () => {
     expect(await response.json()).toEqual(["password", "google"]);
   });
 
+  it.each([
+    ["no keys", {}, ""],
+    // as deployed before the secret: the site key alone turns nothing on
+    ["the site key alone", { TURNSTILE_SITE_KEY: "site" }, ""],
+    ["the secret alone", { TURNSTILE_SECRET_KEY: "secret" }, ""],
+    [
+      "both keys",
+      { TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET_KEY: "secret" },
+      "site",
+    ],
+  ])("gives the captcha's site key with %s", async (_, vars, siteKey) => {
+    const response = await get("/api/auth/captcha", makeEnv(vars));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ siteKey });
+  });
+
   it("serves the site configuration, sign up on", async () => {
     const response = await get("/api/configuration", makeEnv());
     const body = await response.json<{

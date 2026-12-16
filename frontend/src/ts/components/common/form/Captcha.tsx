@@ -1,7 +1,7 @@
 import { AnyFieldApi } from "@tanstack/solid-form";
 import { Accessor, onCleanup, onMount } from "solid-js";
-import { envConfig } from "virtual:env-config";
 
+import { getCaptchaSiteKey } from "../../../states/captcha";
 import { showErrorNotification } from "../../../states/notifications";
 
 const errorText = "人机验证加载失败：可能是网络请求被拦截。请刷新页面重试。";
@@ -20,11 +20,11 @@ type Turnstile = {
   remove: (widgetId: string) => void;
 };
 
-/** True when the site has captcha (Cloudflare Turnstile) on: a site key
- * was built in. Without one, forms skip the captcha (the server checks
- * none either). */
+/** True when the site has captcha (Cloudflare Turnstile) on: the server
+ * gave a site key (states/captcha.ts). Without one, forms skip the captcha
+ * (the server checks none either). */
 export function isCaptchaEnabled(): boolean {
-  return envConfig.turnstileSiteKey !== "";
+  return getCaptchaSiteKey() !== "";
 }
 
 let scriptLoad: Promise<Turnstile> | undefined;
@@ -67,7 +67,7 @@ export function Captcha(props: {
         if (captchaRef === undefined) return;
         turnstile = loaded;
         widgetId = loaded.render(captchaRef, {
-          sitekey: envConfig.turnstileSiteKey,
+          sitekey: getCaptchaSiteKey(),
           language: "zh-cn",
           theme: "auto",
           callback: (token) => {

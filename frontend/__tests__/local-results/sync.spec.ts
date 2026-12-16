@@ -12,7 +12,7 @@ vi.mock("../../src/ts/local-results/store", () => ({
 
 import {
   countUnsynced,
-  getHandledCount,
+  getHandledUntil,
   markHandled,
   syncLocalResults,
 } from "../../src/ts/local-results/sync";
@@ -93,12 +93,33 @@ describe("local results sync", () => {
     expect(countUnsynced("a")).toBe(3);
 
     markHandled("a");
-    expect(getHandledCount("a")).toBe(3);
+    expect(getHandledUntil("a")).toBe(3);
     expect(countUnsynced("a")).toBe(0);
     expect(countUnsynced("b")).toBe(3);
 
     // played as a guest again
     stored.results = results(5);
     expect(countUnsynced("a")).toBe(2);
+  });
+
+  it("offers new results after the history here was cleared", () => {
+    stored.results = results(5);
+    markHandled("a");
+
+    // cleared, then two tests as a guest: fewer results than before
+    stored.results = [{ timestamp: 10 }, { timestamp: 11 }];
+    expect(countUnsynced("a")).toBe(2);
+  });
+
+  it("remembers the newest handled result when the history is empty", () => {
+    stored.results = results(5);
+    markHandled("a");
+
+    stored.results = [];
+    markHandled("a");
+    expect(getHandledUntil("a")).toBe(5);
+
+    stored.results = results(5);
+    expect(countUnsynced("a")).toBe(0);
   });
 });

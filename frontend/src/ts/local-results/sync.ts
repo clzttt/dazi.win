@@ -13,26 +13,34 @@ import { localResults } from "./store";
 /** The server's most per request. */
 const BATCH_SIZE = 500;
 
-/** Per account: how many of this browser's results it has synced or
- * declined. More results since (a guest again) are offered again. */
+/** Per account: the newest of this browser's results (by `timestamp`) it has
+ * synced or declined. Newer results (a guest again) are offered again, also
+ * after the history here was cleared. */
 const handledLS = new LocalStorageWithSchema({
-  key: "localResultsSynced",
-  schema: z.record(z.string(), z.number().int().nonnegative()),
+  key: "localResultsSyncedAt",
+  schema: z.record(z.string(), z.number()),
   fallback: {},
 });
 
-export function getHandledCount(uid: string): number {
+/** The newest result timestamp the account has dealt with; 0 for none. */
+export function getHandledUntil(uid: string): number {
   return handledLS.get()[uid] ?? 0;
 }
 
 /** Marks this browser's results as dealt with for the account. */
 export function markHandled(uid: string): void {
-  handledLS.set({ ...handledLS.get(), [uid]: localResults().length });
+  // a loop, not Math.max(...): the history can be long
+  const newest = localResults().reduce(
+    (max, r) => Math.max(max, r.timestamp),
+    getHandledUntil(uid),
+  );
+  handledLS.set({ ...handledLS.get(), [uid]: newest });
 }
 
 /** Results in this browser the account hasn't synced or declined. */
 export function countUnsynced(uid: string): number {
-  return Math.max(0, localResults().length - getHandledCount(uid));
+  const handledUntil = getHandledUntil(uid);
+  return localResults().filter((r) => r.timestamp > handledUntil).length;
 }
 
 export type SyncOutcome = {

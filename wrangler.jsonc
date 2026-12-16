@@ -45,8 +45,7 @@
     {
       "binding": "DB",
       "database_name": "dazi-db",
-      // placeholder: `wrangler d1 create dazi-db` prints the real id
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a44b8c69-8546-4e3c-8d35-b01c752b693f",
       "migrations_dir": "worker/migrations",
     },
   ],

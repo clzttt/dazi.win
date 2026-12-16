@@ -10,6 +10,7 @@ import { isAuthenticated } from "../auth/state";
 import { getDefaultConfig } from "../constants/default-config";
 import { Fonts } from "../constants/fonts";
 import { t } from "../i18n";
+import { usesLocalResults } from "../local-results/mode";
 import { getCustomThemes } from "../queries/custom-themes";
 import {
   defaultsToLazyMode,
@@ -1121,7 +1122,8 @@ const configMetadataEntries = {
     },
     isBlocked: ({ value }) => {
       if (document.readyState === "complete") {
-        if (value === "pb" && isOfflineMode()) return false;
+        // results kept in this browser have their own pbs
+        if (value === "pb" && usesLocalResults()) return false;
         if ((value === "pb" || value === "tagPb") && !isAuthenticated()) {
           showNoticeNotification(
             `Pace caret "pb" and "tag pb" are unavailable without an account`,

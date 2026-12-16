@@ -127,7 +127,7 @@ function LoginPrompt(): JSXElement {
         <Link to="/login" tabIndex={-1}>
           登录
         </Link>
-        后即可保存成绩
+        后，成绩会保存到你的账号，换设备也能查看
       </div>
     </Show>
   );

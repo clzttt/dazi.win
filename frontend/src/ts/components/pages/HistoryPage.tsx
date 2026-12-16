@@ -13,6 +13,7 @@ import {
 import { showNoticeNotification } from "../../states/notifications";
 import { prefersCpm } from "../../states/speed-unit";
 import { secondsToString } from "../../utils/date-and-time";
+import { isOfflineMode } from "../../utils/env";
 import { createErrorMessage } from "../../utils/error";
 import { formatAccuracy } from "../../utils/format";
 import { download } from "../../utils/misc";
@@ -131,7 +132,13 @@ export function HistoryPage(): JSXElement {
       const cpmLast10 = cpmItems.slice(-10);
       const wpmLast10 = wpmItems.slice(-10);
       avgPrimary = `准确率 ${formatAccuracy(avg(last10, (r) => r.acc))}`;
-      avgSub = `${formatSpeedInUnit(avg(cpmLast10, (r) => r.wpm), "cpm")} / ${formatSpeedInUnit(avg(wpmLast10, (r) => r.wpm), "wpm")}`;
+      avgSub = `${formatSpeedInUnit(
+        avg(cpmLast10, (r) => r.wpm),
+        "cpm",
+      )} / ${formatSpeedInUnit(
+        avg(wpmLast10, (r) => r.wpm),
+        "wpm",
+      )}`;
     }
 
     return {
@@ -180,7 +187,12 @@ export function HistoryPage(): JSXElement {
       <section>
         <H2 fa={{ icon: "fa-history" }} text="本地成绩" />
         <p class="leading-relaxed text-sub">
-          成绩只保存在当前浏览器（IndexedDB）中，不会上传。清除浏览器数据或换设备前，请先导出备份。
+          <Show
+            when={isOfflineMode()}
+            fallback="未登录时，成绩保存在当前浏览器（IndexedDB）中。登录后可以一键同步到账号；清除浏览器数据或换设备前，也可以先导出备份。"
+          >
+            成绩只保存在当前浏览器（IndexedDB）中，不会上传。清除浏览器数据或换设备前，请先导出备份。
+          </Show>
         </p>
       </section>
 
@@ -226,11 +238,7 @@ export function HistoryPage(): JSXElement {
               label="打字时长"
               value={secondsToString(Math.round(s().seconds), true, true)}
             />
-            <Stat
-              label="最快速度"
-              value={s().bestPrimary}
-              sub={s().bestSub}
-            />
+            <Stat label="最快速度" value={s().bestPrimary} sub={s().bestSub} />
             <Stat
               label="最近 10 次平均"
               value={s().avgPrimary}

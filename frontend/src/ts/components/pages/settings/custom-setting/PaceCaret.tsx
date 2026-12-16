@@ -12,7 +12,7 @@ import {
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { useSavedIndicator } from "../../../../hooks/useSavedIndicator";
-import { isOfflineMode } from "../../../../utils/env";
+import { usesLocalResults } from "../../../../local-results/mode";
 import { getOptions } from "../../../../utils/zod";
 import { Button } from "../../../common/Button";
 import { InputField } from "../../../common/form/InputField";
@@ -46,7 +46,7 @@ export function PaceCaret(): JSXElement {
       fa={configMetadata.paceCaret.fa}
       extraSearchKeywords={getOptionSearchKeywords("paceCaret")}
       description={
-        isOfflineMode()
+        usesLocalResults()
           ? "显示一个匀速移动的配速光标。“平均”取最近 10 次本地成绩的平均速度；“个人最佳”取当前模式下的本地最高纪录。"
           : configMetadata.paceCaret.description
       }
@@ -83,7 +83,7 @@ export function PaceCaret(): JSXElement {
             <For
               each={getOptions(ConfigSchema.shape.paceCaret)?.filter(
                 (option) =>
-                  !isOfflineMode() ||
+                  !usesLocalResults() ||
                   (option !== "tagPb" && option !== "daily"),
               )}
             >

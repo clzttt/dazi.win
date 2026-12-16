@@ -34,6 +34,7 @@ import { getConfig } from "../../../../config/store";
 import { Theme } from "../../../../constants/themes";
 import { createLocalStorageSignal } from "../../../../hooks/createLocalStorageSignal";
 import { t } from "../../../../i18n";
+import { usesLocalResults } from "../../../../local-results/mode";
 import { getTag } from "../../../../queries/tags";
 import { getLocalPB } from "../../../../queries/user";
 import { showSuccessNotification } from "../../../../states/notifications";
@@ -53,7 +54,6 @@ import {
 } from "../../../../utils/arrays";
 import { cn } from "../../../../utils/cn";
 import { blendTwoHexColors } from "../../../../utils/colors";
-import { isOfflineMode } from "../../../../utils/env";
 import {
   get as getTypingSpeedUnit,
   TypingSpeedUnitSettings,
@@ -306,7 +306,7 @@ const legend: LegendItem[] = [
     text: "pb",
     icon: "fa-crown",
     legendColor: "[--legend-color:var(--sub-color)]",
-    visible: () => isAuthenticated() || isOfflineMode(),
+    visible: () => isAuthenticated() || usesLocalResults(),
   },
   {
     id: "tagPbLine",

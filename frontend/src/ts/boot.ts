@@ -18,8 +18,9 @@ export async function boot(): Promise<void> {
   if (!isOfflineMode()) Psa.init();
 
   const configLoaded = loadFromLocalStorage();
-  // no account: results, pbs and averages live in this browser
-  if (isOfflineMode()) void loadLocalResults();
+  // results kept in this browser: offline, and online for guests (and to
+  // offer moving them to an account on sign in)
+  void loadLocalResults();
   void fetchLatestVersion().then((data) => {
     if (data === null) return;
     setVersion(data);

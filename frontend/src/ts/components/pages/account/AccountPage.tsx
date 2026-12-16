@@ -19,6 +19,7 @@ import { Button } from "../../common/Button";
 import { Charts } from "./Charts";
 import { Filters } from "./Filters";
 import { MyProfile } from "./MyProfile";
+import { SyncLocalResultsNotice } from "./SyncLocalResultsNotice";
 import { Table } from "./Table";
 import { TestStats } from "./TestStats";
 import { VerifyNotice } from "./VerifyNotice";
@@ -56,6 +57,7 @@ export function AccountPage(): JSXElement {
   return (
     <div class="flex flex-col gap-8">
       <VerifyNotice />
+      <SyncLocalResultsNotice />
       <MyProfile />
 
       <Advertisement id="ad-account-1" visible="sellout" />
@@ -66,7 +68,7 @@ export function AccountPage(): JSXElement {
         when={resultsQuery()?.length > 0}
         fallback={
           <div class="grid h-150 place-items-center">
-            <div>No data found. Check your filters.</div>
+            <div>没有符合条件的成绩，试试调整筛选条件。</div>
           </div>
         }
       >
@@ -87,7 +89,7 @@ export function AccountPage(): JSXElement {
 
           <div class="grid grid-cols-3">
             <Button
-              text="Export CSV"
+              text="导出 CSV"
               fa={{ icon: "fa-file-csv" }}
               class="col-start-3 w-full"
               disabled={isExporting()}
@@ -120,7 +122,7 @@ export function AccountPage(): JSXElement {
                   scrollToSelectedRow={scrollToSelectedResult}
                 />
                 <Button
-                  text="load more"
+                  text="加载更多"
                   disabled={
                     resultsQuery.isLoading ||
                     resultsQueryData().length <= limit()

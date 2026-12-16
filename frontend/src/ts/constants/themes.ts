@@ -2331,3 +2331,12 @@ export const ThemesList: ThemeWithName[] = Object.keys(themes)
     ...themes[it as ThemeName],
     name: it as ThemeName,
   }));
+
+const themeDisplayNames: Partial<Record<ThemeName, string>> = {
+  "8008": "暗夜玫红",
+};
+
+/** Display name for a theme ID (replaces underscores and applies site aliases). */
+export function getThemeDisplayName(name: string): string {
+  return themeDisplayNames[name as ThemeName] ?? name.replace(/_/g, " ");
+}

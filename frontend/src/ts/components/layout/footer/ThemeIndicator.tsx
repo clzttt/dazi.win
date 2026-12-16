@@ -5,6 +5,7 @@ import { createMemo, JSXElement, Show } from "solid-js";
 import { isAuthenticated } from "../../../auth/state";
 import { setConfig } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
+import { getThemeDisplayName } from "../../../constants/themes";
 import { getCustomThemes } from "../../../queries/custom-themes";
 import { showCommandline } from "../../../states/commandline";
 import { showNoticeNotification } from "../../../states/notifications";
@@ -33,8 +34,8 @@ export function ThemeIndicator(): JSXElement {
       !getConfig.customTheme &&
       getConfig.favThemes.includes(current as ThemeName);
 
-    // display name: `serika dark` for the ThemeName `serika_dark`
-    return { text: text.replace(/_/g, " "), isFavorite };
+    // display name: `serika dark` for `serika_dark`, or branded alias for defaults
+    return { text: getThemeDisplayName(text), isFavorite };
   });
 
   const handleClick = (e: MouseEvent): void => {

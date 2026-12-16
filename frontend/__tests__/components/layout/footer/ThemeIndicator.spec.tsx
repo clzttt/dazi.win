@@ -54,7 +54,7 @@ describe("ThemeIndicator", () => {
 
     previewTheme("8008");
     vi.advanceTimersByTime(250);
-    expect(text()).toBe("8008");
+    expect(text()).toBe("暗夜玫红");
 
     clearThemePreview();
     expect(text()).toBe("serika dark");

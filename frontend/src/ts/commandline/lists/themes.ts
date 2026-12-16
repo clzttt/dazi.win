@@ -4,7 +4,11 @@ import { setConfig } from "../../config/setters";
 import { capitalizeFirstLetterOfEachWord } from "../../utils/strings";
 import { previewTheme } from "../../theme";
 import { Command, CommandsSubgroup } from "../types";
-import { ThemesList, ThemeWithName } from "../../constants/themes";
+import {
+  getThemeDisplayName,
+  ThemesList,
+  ThemeWithName,
+} from "../../constants/themes";
 import { not } from "@monkeytype/util/predicates";
 import { createEffectOn } from "../../hooks/effects";
 import * as getErrorMessage from "../../utils/error";
@@ -18,9 +22,12 @@ const isFavorite = (theme: ThemeWithName): boolean =>
  * @returns a command object for the theme
  */
 const createThemeCommand = (theme: ThemeWithName): Command => {
+  const display = getThemeDisplayName(theme.name);
+  const rawName = theme.name.replace(/_/g, " ");
   return {
     id: `changeTheme${capitalizeFirstLetterOfEachWord(theme.name)}`,
-    display: theme.name.replace(/_/g, " "),
+    display,
+    alias: display !== rawName ? rawName : undefined,
     noTranslate: true,
     configValue: theme.name,
     customData: {

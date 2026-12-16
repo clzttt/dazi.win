@@ -9,6 +9,7 @@ import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import {
   ColorName,
+  getThemeDisplayName,
   ThemesList,
   ThemeWithName,
 } from "../../../../constants/themes";
@@ -394,9 +395,7 @@ function CustomThemeButton(props: { theme: CustomTheme }): JSXElement {
           });
         }}
       />
-      <div class="text-(--name)">
-        {replaceUnderscoresWithSpaces(props.theme.name)}
-      </div>
+      <div class="text-(--name)">{getThemeDisplayName(props.theme.name)}</div>
       <Button
         variant="text"
         fa={{
@@ -489,9 +488,7 @@ function ThemeButton(props: { theme: ThemeWithName }): JSXElement {
       >
         <Fa icon="fa-star" variant={isFav() ? "solid" : "regular"} fixedWidth />
       </div>
-      <div class="text-(--name)">
-        {replaceUnderscoresWithSpaces(props.theme.name)}
-      </div>
+      <div class="text-(--name)">{getThemeDisplayName(props.theme.name)}</div>
       <ThemeBubbles
         inset={false}
         colors={props.theme}

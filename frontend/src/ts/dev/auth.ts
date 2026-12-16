@@ -60,7 +60,7 @@ export async function quickLogin(): Promise<void> {
  * no-op when there is no session.
  */
 export async function signOut(): Promise<void> {
-  // lazy: auth reads firebase on import, and the debug handle loads eagerly
+  // lazy: auth is loaded on demand, and the debug handle loads eagerly
   const { signOut } = await import("../auth/actions");
   signOut();
   const { getUserData } = await import("../queries/user");

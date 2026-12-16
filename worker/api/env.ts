@@ -1,0 +1,58 @@
+/** The worker's bindings and variables (wrangler.jsonc, .dev.vars.example). */
+export type Env = {
+  ASSETS: Fetcher;
+  DB: D1Database;
+  BETTER_AUTH_SECRET?: string;
+  BETTER_AUTH_URL?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  APPLE_CLIENT_ID?: string;
+  APPLE_TEAM_ID?: string;
+  APPLE_KEY_ID?: string;
+  APPLE_PRIVATE_KEY?: string;
+  WECHAT_APP_ID?: string;
+  WECHAT_APP_SECRET?: string;
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  CREEM_API_KEY?: string;
+  CREEM_WEBHOOK_SECRET?: string;
+};
+
+/** A sign-in method, as the client knows it (`AuthMethodInfo.id`). */
+export type AuthMethodId = "password" | "google" | "apple" | "wechat";
+
+export function isSet(value: string | undefined): value is string {
+  return value !== undefined && value.trim() !== "";
+}
+
+/** The site's origin, without a trailing slash. */
+export function getSiteUrl(env: Env): string {
+  return (env.BETTER_AUTH_URL ?? "https://dazi.win").replace(/\/+$/, "");
+}
+
+export const isGoogleEnabled = (env: Env): boolean =>
+  isSet(env.GOOGLE_CLIENT_ID) && isSet(env.GOOGLE_CLIENT_SECRET);
+
+export const isAppleEnabled = (env: Env): boolean =>
+  isSet(env.APPLE_CLIENT_ID) &&
+  isSet(env.APPLE_TEAM_ID) &&
+  isSet(env.APPLE_KEY_ID) &&
+  isSet(env.APPLE_PRIVATE_KEY);
+
+export const isWechatEnabled = (env: Env): boolean =>
+  isSet(env.WECHAT_APP_ID) && isSet(env.WECHAT_APP_SECRET);
+
+export const isTurnstileEnabled = (env: Env): boolean =>
+  isSet(env.TURNSTILE_SECRET_KEY);
+
+/** The sign-in methods this deployment offers: a third party only when all
+ * of its keys are set. */
+export function getEnabledMethods(env: Env): AuthMethodId[] {
+  const methods: AuthMethodId[] = ["password"];
+  if (isGoogleEnabled(env)) methods.push("google");
+  if (isAppleEnabled(env)) methods.push("apple");
+  if (isWechatEnabled(env)) methods.push("wechat");
+  return methods;
+}

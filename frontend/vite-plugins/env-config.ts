@@ -44,7 +44,7 @@ export function envConfig(options: {
           ),
           clientVersion: options.clientVersion,
           quoteLanguages: listQuoteLanguages(),
-          recaptchaSiteKey: "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI",
+          turnstileSiteKey: options.env["TURNSTILE_SITE_KEY"] ?? "",
           quickLoginEmail: options.env["QUICK_LOGIN_EMAIL"],
           quickLoginPassword: options.env["QUICK_LOGIN_PASSWORD"],
         };
@@ -55,7 +55,7 @@ export function envConfig(options: {
             options.env["OFFLINE"] === "true" ||
             fallback(options.env["BACKEND_URL"], "") === "",
           backendUrl: fallback(options.env["BACKEND_URL"], ""),
-          recaptchaSiteKey: options.env["RECAPTCHA_SITE_KEY"] ?? "",
+          turnstileSiteKey: options.env["TURNSTILE_SITE_KEY"] ?? "",
           quickLoginEmail: undefined,
           quickLoginPassword: undefined,
           clientVersion: options.clientVersion,

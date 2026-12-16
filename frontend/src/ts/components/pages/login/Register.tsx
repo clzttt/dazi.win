@@ -15,6 +15,7 @@ import {
   showNoticeNotification,
 } from "../../../states/notifications";
 import { remoteValidationForm } from "../../../utils/remote-validation";
+import { isCaptchaEnabled } from "../../common/form/Captcha";
 import { InputField } from "../../common/form/InputField";
 import { SubmitButton } from "../../common/form/SubmitButton";
 import {
@@ -79,8 +80,13 @@ export function Register(): JSXElement {
     },
     onSubmit: async ({ value }) => {
       disableLoginPageInputs();
-      const captchaToken = await showRegisterCaptchaModal();
-      if (captchaToken === undefined || captchaToken === "") {
+      const captchaToken = isCaptchaEnabled()
+        ? await showRegisterCaptchaModal()
+        : "";
+      if (
+        captchaToken === undefined ||
+        (isCaptchaEnabled() && captchaToken === "")
+      ) {
         showErrorNotification("Please complete the captcha");
         enableLoginPageInputs();
         return;

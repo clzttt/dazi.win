@@ -1,5 +1,6 @@
 import { UserEmailSchema } from "@monkeytype/schemas/users";
 import { createForm } from "@tanstack/solid-form";
+import { Show } from "solid-js";
 
 import Ape from "../../ape";
 import { hideLoaderBar, showLoaderBar } from "../../states/loader-bar";
@@ -10,7 +11,7 @@ import {
   showSuccessNotification,
 } from "../../states/notifications";
 import { AnimatedModal } from "../common/AnimatedModal";
-import { Captcha } from "../common/form/Captcha";
+import { Captcha, isCaptchaEnabled } from "../common/form/Captcha";
 import { InputField } from "../common/form/InputField";
 import { SubmitButton } from "../common/form/SubmitButton";
 import { allFieldsMandatory, fromSchema } from "../common/form/utils";
@@ -29,12 +30,14 @@ export function ForgotPasswordModal() {
       form.reset();
     },
     validators: {
-      onChange: allFieldsMandatory(),
+      onChange: allFieldsMandatory({
+        except: isCaptchaEnabled() ? [] : ["captcha"],
+      }),
     },
   }));
 
   return (
-    <AnimatedModal id="ForgotPassword" title="Forgot password" mode="dialog">
+    <AnimatedModal id="ForgotPassword" title="忘记密码" mode="dialog">
       <form
         class="flex flex-col justify-center gap-4"
         onSubmit={(e) => {
@@ -55,10 +58,12 @@ export function ForgotPasswordModal() {
           )}
         />
 
-        <form.Field
-          name="captcha"
-          children={(field) => <Captcha field={field} />}
-        />
+        <Show when={isCaptchaEnabled()}>
+          <form.Field
+            name="captcha"
+            children={(field) => <Captcha field={field} />}
+          />
+        </Show>
 
         <SubmitButton form={form} text="request password reset" />
       </form>

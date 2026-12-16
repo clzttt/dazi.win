@@ -2,6 +2,7 @@ import type { AnyFieldApi } from "@tanstack/solid-form";
 
 import { Match, Switch, createSignal, onCleanup, onMount } from "solid-js";
 
+import { t } from "../../../i18n";
 import { Balloon } from "../Balloon";
 import { Fa } from "../Fa";
 import { LoadingCircle } from "../LoadingCircle";
@@ -46,7 +47,9 @@ export function FieldIndicator(props: FieldIndicatorProps) {
           <Balloon
             position="left"
             length="large"
-            text={props.field.state.meta.errors.join(", ")}
+            text={props.field.state.meta.errors
+              .map((error) => t(String(error)))
+              .join("；")}
           >
             <Fa icon="fa-times" class="text-error" fixedWidth />
           </Balloon>
@@ -55,7 +58,9 @@ export function FieldIndicator(props: FieldIndicatorProps) {
           <Balloon
             position="left"
             length="large"
-            text={getWarnings().join(", ")}
+            text={getWarnings()
+              .map((warning) => t(warning))
+              .join("；")}
           >
             <Fa icon="fa-exclamation-triangle" class="text-main" />
           </Balloon>

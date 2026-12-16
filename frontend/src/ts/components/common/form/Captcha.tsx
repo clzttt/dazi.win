@@ -1,20 +1,55 @@
 import { AnyFieldApi } from "@tanstack/solid-form";
-import { Accessor, onMount } from "solid-js";
+import { Accessor, onCleanup, onMount } from "solid-js";
 import { envConfig } from "virtual:env-config";
 
 import { showErrorNotification } from "../../../states/notifications";
 
-const errorText =
-  "Captcha is not available. This could happen due to a blocked or failed network request. Please refresh the page or contact support if this issue persists.";
+const errorText = "人机验证加载失败：可能是网络请求被拦截。请刷新页面重试。";
 
-type Grecaptcha = {
+type Turnstile = {
   render: (
     element: HTMLElement,
-    options: { sitekey: string; callback?: (responseToken: string) => void },
-  ) => number;
-  reset: (widgetId: number) => void;
-  getResponse: (widgetId: number) => string;
+    options: {
+      sitekey: string;
+      language?: string;
+      theme?: "auto" | "light" | "dark";
+      callback?: (token: string) => void;
+      "expired-callback"?: () => void;
+    },
+  ) => string;
+  remove: (widgetId: string) => void;
 };
+
+/** True when the site has captcha (Cloudflare Turnstile) on: a site key
+ * was built in. Without one, forms skip the captcha (the server checks
+ * none either). */
+export function isCaptchaEnabled(): boolean {
+  return envConfig.turnstileSiteKey !== "";
+}
+
+let scriptLoad: Promise<Turnstile> | undefined;
+
+/** Turnstile's script, loaded the first time a captcha shows. */
+async function loadTurnstile(): Promise<Turnstile> {
+  scriptLoad ??= new Promise<Turnstile>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.onload = () => {
+      const turnstile = (window as { turnstile?: Turnstile }).turnstile;
+      if (turnstile === undefined) reject(new Error("turnstile missing"));
+      else resolve(turnstile);
+    };
+    script.onerror = () => reject(new Error("turnstile failed to load"));
+    document.head.append(script);
+  }).catch((e: unknown) => {
+    // a later captcha tries again
+    scriptLoad = undefined;
+    throw e;
+  });
+  return scriptLoad;
+}
 
 export function Captcha(props: {
   field: Accessor<AnyFieldApi>;
@@ -22,30 +57,35 @@ export function Captcha(props: {
   onSuccess?: (responseToken: string) => void;
 }) {
   let captchaRef: HTMLDivElement | undefined;
+  let widgetId: string | undefined;
+  let turnstile: Turnstile | undefined;
 
   onMount(() => {
-    if (captchaRef === undefined) return;
-
-    const grecaptcha = getGrecaptcha();
-    if (grecaptcha === undefined) {
-      captchaRef.textContent = errorText;
-    }
-    getGrecaptcha()?.render(captchaRef, {
-      sitekey: envConfig.recaptchaSiteKey,
-      callback: (token) => {
-        props.field().setValue(token);
-        props.onSuccess?.(token);
-      },
-    });
+    if (!isCaptchaEnabled()) return;
+    loadTurnstile()
+      .then((loaded) => {
+        if (captchaRef === undefined) return;
+        turnstile = loaded;
+        widgetId = loaded.render(captchaRef, {
+          sitekey: envConfig.turnstileSiteKey,
+          language: "zh-cn",
+          theme: "auto",
+          callback: (token) => {
+            props.field().setValue(token);
+            props.onSuccess?.(token);
+          },
+          "expired-callback": () => props.field().setValue(""),
+        });
+      })
+      .catch(() => {
+        if (captchaRef !== undefined) captchaRef.textContent = errorText;
+        showErrorNotification(errorText);
+      });
   });
+
+  onCleanup(() => {
+    if (widgetId !== undefined) turnstile?.remove(widgetId);
+  });
+
   return <div ref={(el) => (captchaRef = el)} class={props.class}></div>;
-}
-
-function getGrecaptcha(): Grecaptcha | undefined {
-  if (!("grecaptcha" in window)) {
-    showErrorNotification(errorText);
-    return undefined;
-  }
-
-  return (window as { grecaptcha?: Grecaptcha }).grecaptcha;
 }

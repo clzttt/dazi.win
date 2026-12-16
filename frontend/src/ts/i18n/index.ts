@@ -18,6 +18,13 @@ export function t(text: string): string {
       .map((part) => t(part))
       .join(" > ");
   }
+  // "Failed to sign in: <the server's reason>": the known prefix
+  const colon = text.indexOf(": ");
+  if (colon > 0) {
+    const prefix = text.slice(0, colon);
+    const translated = t(prefix);
+    if (translated !== prefix) return `${translated}：${text.slice(colon + 2)}`;
+  }
   return text;
 }
 

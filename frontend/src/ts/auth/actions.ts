@@ -206,8 +206,16 @@ export async function signUp(
     return { status: "error" };
   }
 
+  // signed up with the provider: undone if the rest fails
+  let providerUserCreated = false;
   try {
-    const createdAuthUser = await createProviderUser({ email, password, name });
+    const createdAuthUser = await createProviderUser({
+      email,
+      password,
+      name,
+      captcha: captchaToken,
+    });
+    providerUserCreated = true;
 
     const signInResponse = await Ape.users.create({
       body: {
@@ -237,6 +245,10 @@ export async function signUp(
     }
 
     showErrorNotification(message);
+    if (providerUserCreated) {
+      // a sign up without a username yet: deleted, so the email stays free
+      await Ape.users.delete().catch(() => undefined);
+    }
     void cancelSignUp();
     return { status: "error" };
   }
@@ -249,7 +261,6 @@ export async function signUp(
  */
 export async function completeThirdPartySignUp(
   name: string,
-  captcha: string,
 ): Promise<AuthActionResult> {
   const signedInUser = getPendingSignUpUser();
   if (!signedInUser) {
@@ -258,15 +269,12 @@ export async function completeThirdPartySignUp(
     );
     return { status: "error" };
   }
-  if (!captcha) {
-    showNoticeNotification("Please complete the captcha");
-    return { status: "notice" };
-  }
 
   showLoaderBar();
   try {
     if (name.length === 0) throw new Error("Name cannot be empty");
-    const response = await Ape.users.create({ body: { name, captcha } });
+    // signed in with a third party already: no captcha
+    const response = await Ape.users.create({ body: { name, captcha: "" } });
     if (response.status !== 200) {
       throw new Error(`Failed to create user: ${response.body.message}`);
     }

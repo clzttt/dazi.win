@@ -129,11 +129,9 @@ function startThirdPartySignUp(user: AuthUser): void {
 }
 
 /** Stays signed out until `finishSignUp`. */
-export async function createProviderUser(options: {
-  email: string;
-  password: string;
-  name: string;
-}): Promise<AuthUser> {
+export async function createProviderUser(
+  options: Parameters<AuthProvider["createUser"]>[0],
+): Promise<AuthUser> {
   const authProvider = getAuthProvider(true);
   holdUserChanges = true;
   return authProvider.createUser(options);

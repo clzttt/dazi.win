@@ -15,7 +15,7 @@ export async function quickLogin(): Promise<void> {
   }
   showLoaderBar();
   try {
-    // lazy: auth reads firebase on import, and the debug handle loads eagerly
+    // lazy: auth is loaded on demand, and the debug handle loads eagerly
     const { signIn } = await import("../auth/actions");
     // shows its own errors
     await signIn({

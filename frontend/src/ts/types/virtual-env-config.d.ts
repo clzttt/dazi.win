@@ -6,7 +6,8 @@ export type EnvConfig = {
   clientVersion: string;
   /** languages with a quotes file (static/quotes); undefined: not known */
   quoteLanguages?: string[];
-  recaptchaSiteKey: string;
+  /** Cloudflare Turnstile; empty: no captcha (the server checks none) */
+  turnstileSiteKey: string;
   quickLoginEmail: string | undefined;
   quickLoginPassword: string | undefined;
 };

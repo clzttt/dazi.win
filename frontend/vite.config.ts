@@ -7,7 +7,6 @@ import {
   CSSOptions,
 } from "vite";
 import path from "node:path";
-import fs from "node:fs";
 import { SENTRY_ENABLED } from "./src/ts/constants/fork";
 import injectHTML from "vite-plugin-html-inject";
 import childProcess from "child_process";
@@ -167,8 +166,11 @@ function getPlugins({
         navigateFallback: "",
         runtimeCaching: [
           {
+            // never the API (sessions, OAuth callbacks, account data).
+            // Self-contained: workbox copies this function into sw.js.
             urlPattern: (options) => {
-              const isApi = options.url.hostname === "api.monkeytype.com";
+              const path = options.url.pathname;
+              const isApi = path === "/api" || path.startsWith("/api/");
               return options.sameOrigin && !isApi;
             },
             handler: "NetworkFirst",
@@ -205,26 +207,6 @@ function getPlugins({
   );
 }
 
-function hasConstantsFile(file: string): boolean {
-  return fs.existsSync(path.resolve(__dirname, "src/ts/constants", file));
-}
-
-const hasFirebaseConfig =
-  hasConstantsFile("firebase-config.ts") ||
-  hasConstantsFile("firebase-config-live.ts");
-
-/**
- * The firebase config module to build with: the live one in production, else
- * the gitignored local one, else the empty example (accounts then stay off).
- */
-function firebaseConfigAlias(isDevelopment: boolean): string | undefined {
-  if (!isDevelopment && hasConstantsFile("firebase-config-live.ts")) {
-    return "/constants/firebase-config-live";
-  }
-  if (hasConstantsFile("firebase-config.ts")) return undefined;
-  return "/constants/firebase-config-example";
-}
-
 function getBuildOptions({
   enableSourceMaps,
 }: {
@@ -238,10 +220,8 @@ function getBuildOptions({
     rolldownOptions: {
       input: {
         monkeytype: path.resolve(__dirname, "src/index.html"),
-        // account emails (Firebase): only built when a Firebase config exists
-        ...(hasFirebaseConfig
-          ? { email: path.resolve(__dirname, "src/email-handler.html") }
-          : {}),
+        // the links in account emails (verify email, reset password)
+        email: path.resolve(__dirname, "src/email-handler.html"),
         privacy: path.resolve(__dirname, "src/privacy-policy.html"),
         security: path.resolve(__dirname, "src/security-policy.html"),
         terms: path.resolve(__dirname, "src/terms-of-service.html"),
@@ -279,10 +259,6 @@ function getBuildOptions({
             {
               name: "vendor-sentry",
               test: /node_modules\/@sentry\//,
-            },
-            {
-              name: "vendor-firebase",
-              test: /node_modules\/@?firebase\//,
             },
             {
               name: "vendor-tanstack",
@@ -364,14 +340,9 @@ export default defineConfig(({ mode }): UserConfig => {
   const useSentry = env["SENTRY"] !== undefined;
   const isDevelopment = mode !== "production";
 
+  // online builds: BACKEND_URL=/api (the worker's API, same origin);
+  // TURNSTILE_SITE_KEY is optional (no captcha without it)
   if (!isDevelopment) {
-    const offline =
-      env["OFFLINE"] === "true" ||
-      env["BACKEND_URL"] === undefined ||
-      env["BACKEND_URL"] === "";
-    if (!offline && env["RECAPTCHA_SITE_KEY"] === undefined) {
-      throw new Error(`${mode}: RECAPTCHA_SITE_KEY is not defined`);
-    }
     if (useSentry && env["SENTRY_AUTH_TOKEN"] === undefined) {
       throw new Error(`${mode}: SENTRY_AUTH_TOKEN is not defined`);
     }
@@ -403,14 +374,6 @@ export default defineConfig(({ mode }): UserConfig => {
                 ),
               },
             ]),
-        ...(firebaseConfigAlias(isDevelopment) !== undefined
-          ? [
-              {
-                find: /\/constants\/firebase-config$/,
-                replacement: firebaseConfigAlias(isDevelopment) as string,
-              },
-            ]
-          : []),
       ],
     },
     clearScreen: false,

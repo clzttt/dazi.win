@@ -36,9 +36,7 @@ export function LoginPage(): JSXElement {
           }
         >
           <div class="grid h-full place-items-center">
-            <p>
-              Login/Signup is disabled or the server is down/under maintenance.
-            </p>
+            <p>登录和注册暂不可用：服务器维护中或暂时无法连接。</p>
           </div>
         </Show>
       </Suspense>

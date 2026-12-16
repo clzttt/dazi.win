@@ -12,8 +12,8 @@ vi.mock("../../src/ts/auth/actions", () => ({
   startAuth: vi.fn(async () => auth.promise),
   startWithoutAuth: vi.fn(async () => undefined),
 }));
-vi.mock("../../src/ts/auth/providers/firebase", () => ({
-  firebaseAuthProvider: {},
+vi.mock("../../src/ts/auth/providers/dazi", () => ({
+  createDaziAuthProvider: vi.fn(async () => ({})),
 }));
 vi.mock("../../src/ts/cookies", () => ({
   getAcceptedCookies: () => null,
@@ -49,8 +49,8 @@ describe("boot", () => {
     expect(initConnection).toHaveBeenCalledOnce();
     expect(Psa.init).toHaveBeenCalledOnce();
     expect(loadFromLocalStorage).toHaveBeenCalledOnce();
-    // the auth provider is imported on demand (firebase stays out of the
-    // first load)
+    // the auth provider is imported on demand (it stays out of the first
+    // load)
     await vi.waitFor(() => expect(startAuth).toHaveBeenCalledOnce());
 
     auth.resolve(undefined);

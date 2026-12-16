@@ -22,7 +22,7 @@ const obj: Config = {
   showKeyTips: true,
   smoothCaret: "medium",
   codeUnindentOnBackspace: false,
-  quickRestart: "off",
+  quickRestart: "tab",
   punctuation: false,
   numbers: false,
   words: 50,

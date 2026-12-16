@@ -4,11 +4,12 @@ import { isAnyPopupVisible } from "../../utils/misc";
 import { navigate } from "../../router/navigate";
 import { restartTest } from "../../test/test-logic";
 import { getRoutePage } from "../../states/router";
+import { isWordsInputFocused } from "../../states/test";
 import { hotkeys, quickRestartHotkeyMap } from "../../states/hotkeys";
 import { createHotkey } from "./utils";
 import { getConfig } from "../../config/store";
 import { isLongTest } from "../../test/engine/test-settings";
-import { wordsHaveNewline, wordsHaveTab } from "../../test/engine/state";
+import { wordsHaveNewline } from "../../test/engine/state";
 
 function quickRestart(e: KeyboardEvent): void {
   if (isAnyPopupVisible()) {
@@ -17,8 +18,26 @@ function quickRestart(e: KeyboardEvent): void {
 
   e.preventDefault();
 
+  // Blur any focused control (e.g. a setting input with submitOnBlur) so
+  // pending edits save before returning to the test page or restarting.
+  const active = document.activeElement;
+  const blurredFormControl =
+    active instanceof HTMLElement &&
+    !isWordsInputFocused() &&
+    (active.tagName === "INPUT" ||
+      active.tagName === "SELECT" ||
+      active.tagName === "TEXTAREA");
+  if (active instanceof HTMLElement && !isWordsInputFocused()) {
+    active.blur();
+  }
+
   if (getRoutePage() === "test") {
     void restartTest({ isQuickRestart: !e.shiftKey });
+  } else if (blurredFormControl) {
+    // Allow submitOnBlur (async TanStack Form submit) to finish saving before unmounting the page.
+    setTimeout(() => {
+      void navigate({ to: "/" });
+    }, 0);
   } else {
     void navigate({ to: "/" });
   }
@@ -48,7 +67,7 @@ createRoot(() =>
     () => ({
       enabled:
         isLongTest() &&
-        !(wordsHaveTab() && getConfig.quickRestart === "tab") &&
+        getConfig.quickRestart !== "tab" &&
         !(wordsHaveNewline() && getConfig.quickRestart === "enter"),
       conflictBehavior: "allow",
     }),

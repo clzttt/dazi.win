@@ -282,6 +282,7 @@ function requestRestart(options: RestartRequestOptions): void {
     if (options.isQuickRestart) {
       if (getTestSettings().mode !== "zen") options.event?.preventDefault();
       if (
+        getConfig.quickRestart !== "tab" &&
         !canQuickRestart(
           getTestSettings().mode,
           getTestSettings().words,
@@ -291,9 +292,7 @@ function requestRestart(options: RestartRequestOptions): void {
         )
       ) {
         let message = "Use your mouse to confirm.";
-        if (getConfig.quickRestart === "tab") {
-          message = "Press shift + tab or use your mouse to confirm.";
-        } else if (getConfig.quickRestart === "esc") {
+        if (getConfig.quickRestart === "esc") {
           message = "Press shift + escape or use your mouse to confirm.";
         } else if (getConfig.quickRestart === "enter") {
           message = "Press shift + enter or use your mouse to confirm.";

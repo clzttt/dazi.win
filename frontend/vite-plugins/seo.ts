@@ -540,7 +540,7 @@ function renderLlmsTxt(pages: SeoPage[]): string {
     ``,
     `- 测试模式：时间（15/30/60/120 秒）、单词（10/25/50/100 个）、名句、禅模式、自定义文本。`,
     `- WPM = 正确单词中的字符数（含空格）÷ 5 ÷ 用时（分钟）。中文词库默认使用字/分（cpm）。`,
-    `- 快捷键：Tab 再按 Enter 重新开始；Esc 打开命令行搜索设置。`,
+    `- 快捷键：任意页面按 Tab 立即回到首页并重新开始；Esc 打开命令行搜索设置。`,
     `- 基于开源项目 Monkeytype 修改，GPL-3.0 许可证，源代码：${REPO_URL}`,
     `- 每个页面都有 Markdown 版本：在网址后加 .md（首页为 /index.md），或请求时带 Accept: text/markdown。`,
     ``,

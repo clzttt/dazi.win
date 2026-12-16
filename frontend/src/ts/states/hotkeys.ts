@@ -45,7 +45,7 @@ function updateHotkeys(): Hotkeys {
         ((wordsHaveTab() && quickRestartIsTab) ||
           ((wordsHaveNewline() || getConfig.funbox.includes("58008")) &&
             quickRestartIsEnter) ||
-          isLongTest()),
+          (!quickRestartIsTab && isLongTest())),
     ),
     commandline: shiftHotkey(
       commandlineIsTab ? "Tab" : "Escape",

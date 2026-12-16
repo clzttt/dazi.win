@@ -1,3 +1,4 @@
+import { getConfig } from "../../config/store";
 import { getCompositionData, isWordsInputFocused } from "../../states/test";
 import {
   CreateHotkeyOptions,
@@ -65,6 +66,13 @@ function handleHotkeyOnInteractiveElement(
   e: KeyboardEvent,
   { hotkey }: HotkeyCallbackContext,
 ): boolean {
+  if (
+    hotkey === "Tab" &&
+    getConfig.quickRestart === "tab" &&
+    !isAnyPopupVisible()
+  ) {
+    return false;
+  }
   if (
     (hotkey === "Tab" || hotkey === "Enter") &&
     isInteractiveElementFocused()

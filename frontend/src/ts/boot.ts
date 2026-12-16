@@ -41,11 +41,31 @@ export async function boot(): Promise<void> {
     Cookies.activateWhatsAccepted();
   }
 
+  // what index.html shows while the scripts load (the logo, or a page's
+  // text) is painted once before the app replaces it: on a fast load the
+  // app can be ready before the first frame, leaving the page blank until
+  // the app's own first paint
+  await afterNextPaint();
   setAppReady(true);
 
   if (!isOfflineMode()) void ServerConfiguration.sync();
 
   registerServiceWorker();
+}
+
+/** Resolves once the next frame is painted (or after 100ms: hidden tabs get
+ * no frames). */
+async function afterNextPaint(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const fallback = setTimeout(resolve, 100);
+    requestAnimationFrame(() => {
+      // a task queued in a frame callback runs after that frame's paint
+      setTimeout(() => {
+        clearTimeout(fallback);
+        resolve();
+      }, 0);
+    });
+  });
 }
 
 function registerServiceWorker(): void {

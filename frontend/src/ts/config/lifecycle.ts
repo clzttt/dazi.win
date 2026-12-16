@@ -41,6 +41,7 @@ export async function applyConfigFromJson(json: string): Promise<void> {
 }
 
 const KEYMAP_DEFAULT_MIGRATION_KEY = "daziKeymapDefaultV1";
+const QUICK_RESTART_DEFAULT_MIGRATION_KEY = "daziQuickRestartTabV1";
 
 export async function loadFromLocalStorage(): Promise<void> {
   console.log("loading localStorage config");
@@ -48,6 +49,7 @@ export async function loadFromLocalStorage(): Promise<void> {
   if (newConfig === undefined) {
     await resetConfig();
     window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
+    window.localStorage.setItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY, "1");
   } else {
     if (
       window.localStorage.getItem(KEYMAP_DEFAULT_MIGRATION_KEY) === null &&
@@ -55,7 +57,15 @@ export async function loadFromLocalStorage(): Promise<void> {
     ) {
       newConfig.keymapMode = "react";
     }
+    if (
+      window.localStorage.getItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY) ===
+        null &&
+      newConfig.quickRestart === "off"
+    ) {
+      newConfig.quickRestart = "tab";
+    }
     window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
+    window.localStorage.setItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY, "1");
     await applyConfig(newConfig);
     saveFullConfigToLocalStorage(true);
   }

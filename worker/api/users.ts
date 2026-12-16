@@ -7,7 +7,15 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 
 import * as schema from "../db/schema";
-import { type Auth, type Db, COOKIE_PREFIX, createDb, getAuth } from "./auth";
+import {
+  type Auth,
+  type Db,
+  COOKIE_PREFIX,
+  PASSWORD_PROVIDER_ID,
+  createDb,
+  getAuth,
+} from "./auth";
+import { hashPassword } from "./password";
 import { type Env, isSet } from "./env";
 import { verifyCaptcha } from "./turnstile";
 import { isPlaceholderEmail } from "./wechat";
@@ -267,6 +275,41 @@ const optionalString = (value: unknown): string | undefined =>
  * (Better Auth's default `freshAge`). */
 const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
 
+/** Changing the email or password needs a sign in this recent: the client
+ * asks for the password again right before. */
+const REAUTH_WINDOW_MS = 10 * 60 * 1000;
+
+function requireRecentSignIn(user: SessionUser): void {
+  if (Date.now() - user.sessionCreatedAt.getTime() > REAUTH_WINDOW_MS) {
+    throw new ApiError(401, "请重新输入密码后再试");
+  }
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function findPasswordAccount(
+  db: Db,
+  userId: string,
+): Promise<{ id: string } | undefined> {
+  return db
+    .select({ id: schema.authAccounts.id })
+    .from(schema.authAccounts)
+    .where(
+      and(
+        eq(schema.authAccounts.userId, userId),
+        eq(schema.authAccounts.providerId, PASSWORD_PROVIDER_ID),
+      ),
+    )
+    .get();
+}
+
+/** Signs the user out everywhere. */
+async function deleteSessions(db: Db, userId: string): Promise<void> {
+  await db
+    .delete(schema.authSessions)
+    .where(eq(schema.authSessions.userId, userId));
+}
+
 // ---- verification email: one a minute
 
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -449,6 +492,150 @@ export const usersRoutes = new Hono<AppEnv>()
       throw error;
     }
     return c.json({ message: "Verification email sent", data: null });
+  })
+  .patch("/email", async (c) => {
+    const user = await requireUser(c);
+    requireRecentSignIn(user);
+    const body = await readJson(c);
+    const newEmail =
+      optionalString(body["newEmail"])?.trim().toLowerCase() ?? "";
+    const previousEmail =
+      optionalString(body["previousEmail"])?.trim().toLowerCase() ?? "";
+    if (!EMAIL_PATTERN.test(newEmail) || newEmail.length > 254) {
+      throw new ApiError(422, "邮箱格式不正确");
+    }
+    if (isPlaceholderEmail(newEmail)) throw new ApiError(422, "该邮箱不可用");
+    const db = createDb(c.env);
+    if ((await findPasswordAccount(db, user.id)) === undefined) {
+      throw new ApiError(400, "该账号没有设置邮箱密码登录");
+    }
+    if (user.email === null || user.email.toLowerCase() !== previousEmail) {
+      throw new ApiError(400, "当前邮箱不正确");
+    }
+    if (newEmail === previousEmail) {
+      throw new ApiError(400, "新邮箱与当前邮箱相同");
+    }
+    const taken = await db
+      .select({ id: schema.authUsers.id })
+      .from(schema.authUsers)
+      .where(eq(schema.authUsers.email, newEmail))
+      .get();
+    if (taken !== undefined) throw new ApiError(409, "该邮箱已被其他账号使用");
+    await db
+      .update(schema.authUsers)
+      .set({ email: newEmail, emailVerified: false, updatedAt: new Date() })
+      .where(eq(schema.authUsers.id, user.id));
+    // the new address is to be verified: one email, as the resend's limit
+    if (await claimVerificationEmail(db, user.id)) {
+      const auth = await requireAuth(c);
+      await auth.api
+        .sendVerificationEmail({ body: { email: newEmail } })
+        .catch((error: unknown) => console.error(error));
+    }
+    return c.json({ message: "Email updated", data: null });
+  })
+  .patch("/password", async (c) => {
+    const user = await requireUser(c);
+    requireRecentSignIn(user);
+    const body = await readJson(c);
+    const newPassword = optionalString(body["newPassword"]) ?? "";
+    if (newPassword.length < 8 || newPassword.length > 64) {
+      throw new ApiError(422, "密码长度需为 8–64 位");
+    }
+    const db = createDb(c.env);
+    const account = await findPasswordAccount(db, user.id);
+    if (account === undefined) {
+      throw new ApiError(400, "该账号没有设置邮箱密码登录");
+    }
+    await db
+      .update(schema.authAccounts)
+      .set({ password: await hashPassword(newPassword), updatedAt: new Date() })
+      .where(eq(schema.authAccounts.id, account.id));
+    // every device signs in again, with the new password
+    await deleteSessions(db, user.id);
+    clearSessionCookies(c);
+    return c.json({ message: "Password updated", data: null });
+  })
+  .post("/revokeAllTokens", async (c) => {
+    const user = await requireUser(c);
+    await deleteSessions(createDb(c.env), user.id);
+    clearSessionCookies(c);
+    return c.json({ message: "All tokens revoked", data: null });
+  })
+  .get("/export", async (c) => {
+    const user = await requireUser(c);
+    const db = createDb(c.env);
+    const [account, methods, profile, config, results, personalBests] =
+      await Promise.all([
+        db
+          .select({
+            email: schema.authUsers.email,
+            emailVerified: schema.authUsers.emailVerified,
+            createdAt: schema.authUsers.createdAt,
+          })
+          .from(schema.authUsers)
+          .where(eq(schema.authUsers.id, user.id))
+          .get(),
+        db
+          .select({
+            method: schema.authAccounts.providerId,
+            linkedAt: schema.authAccounts.createdAt,
+          })
+          .from(schema.authAccounts)
+          .where(eq(schema.authAccounts.userId, user.id)),
+        findProfile(db, user.id),
+        db
+          .select({ json: schema.userConfigs.configJson })
+          .from(schema.userConfigs)
+          .where(eq(schema.userConfigs.userId, user.id))
+          .get(),
+        db
+          .select()
+          .from(schema.results)
+          .where(eq(schema.results.userId, user.id))
+          .orderBy(desc(schema.results.timestamp)),
+        getPersonalBests(db, user.id),
+      ]);
+    const exported = {
+      format: "dazi.win-account",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      account: {
+        id: user.id,
+        email:
+          account === undefined || isPlaceholderEmail(account.email)
+            ? null
+            : account.email,
+        emailVerified: account?.emailVerified ?? false,
+        createdAt: account?.createdAt.toISOString(),
+        signInMethods: methods.map((it) => ({
+          method: it.method === PASSWORD_PROVIDER_ID ? "password" : it.method,
+          linkedAt: it.linkedAt.toISOString(),
+        })),
+      },
+      profile:
+        profile === undefined
+          ? null
+          : {
+              username: profile.username,
+              bio: profile.bio,
+              createdAt: profile.createdAt.toISOString(),
+            },
+      settings:
+        config === undefined ? null : (JSON.parse(config.json) as unknown),
+      personalBests,
+      results: results.map((row) => ({
+        ...(JSON.parse(row.dataJson) as Record<string, unknown>),
+        id: row.id,
+        flagged: row.flagged,
+        isPb: row.isPb,
+      })),
+    };
+    c.header(
+      "Content-Disposition",
+      'attachment; filename="dazi-win-account.json"',
+    );
+    return c.json(exported);
   })
   .post("/forgotPasswordEmail", async (c) => {
     const body = await readJson(c);

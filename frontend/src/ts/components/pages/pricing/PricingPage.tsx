@@ -12,7 +12,7 @@ import {
 import type { BillingPlan, PlanId } from "../../../billing/api";
 
 import { isAuthenticated } from "../../../auth/state";
-import { goToCheckout } from "../../../billing/actions";
+import { goToBillingPortal, goToCheckout } from "../../../billing/actions";
 import {
   canBuyPlan,
   type Membership,
@@ -24,6 +24,7 @@ import { getBillingPlansQueryOptions } from "../../../queries/billing";
 import { getUserData, refreshUserData } from "../../../queries/user";
 import { navigate } from "../../../router/navigate";
 import { useRouteSearch } from "../../../router/search-params";
+import { Button } from "../../common/Button";
 import { H2 } from "../../common/Headers";
 import { LoadingCircle } from "../../common/LoadingCircle";
 import { CurrentPlan } from "./CurrentPlan";
@@ -43,6 +44,7 @@ export function PricingPage(): JSXElement {
   const [busyPlan, setBusyPlan] = createSignal<PlanId>();
 
   const membership = (): Membership | undefined => getUserData()?.membership;
+  const [portalBusy, setPortalBusy] = createSignal(false);
 
   onMount(() => {
     if (search().checkout !== "success") return;
@@ -120,6 +122,26 @@ export function PricingPage(): JSXElement {
             )}
           </Match>
         </Switch>
+      </Show>
+
+      <Show
+        when={
+          membership()?.isPro !== true &&
+          membership()?.hasBillingPortal === true
+        }
+      >
+        <div>
+          <Button
+            variant="text"
+            text="查看历史订单与账单"
+            fa={{ icon: "fa-external-link-alt", fixedWidth: true }}
+            disabled={portalBusy()}
+            onClick={() => {
+              setPortalBusy(true);
+              void goToBillingPortal().finally(() => setPortalBusy(false));
+            }}
+          />
+        </div>
       </Show>
 
       <PlanComparison />

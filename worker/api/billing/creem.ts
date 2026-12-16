@@ -189,7 +189,8 @@ function dateOf(value: unknown): Date | undefined {
 }
 
 /** The status the event itself means, whatever the object says (an
- * expired subscription's status may still read as before). */
+ * expired subscription's status may still read as before). Canceled isn't
+ * refunded: Pro stays until the period's end (getMembership). */
 const STATUS_OF_EVENT: Record<string, string> = {
   "subscription.canceled": "canceled",
   "subscription.expired": "expired",
@@ -252,6 +253,8 @@ function subscriptionChange(
       (status === "active" || status === "trialing") &&
       str(subscription["canceled_at"]) !== undefined;
   }
+  // canceled: paid until current_period_end_date, never renews
+  if (status === "canceled") cancelAtPeriodEnd = true;
 
   return {
     kind: "upsert",

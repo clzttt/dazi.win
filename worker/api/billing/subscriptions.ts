@@ -62,12 +62,18 @@ export async function applyBillingEvent(
 
   if (existing !== undefined) {
     if (existing.updatedAt.getTime() > event.createdAt) return "stale";
+    // a refund stands against the cancel Creem sends after it (which says
+    // the period is paid); only a payment brings the subscription back
+    const refunded =
+      existing.status === "refunded" &&
+      change.status !== "active" &&
+      change.status !== "trialing";
     // a known subscription keeps its user, whatever the event says
     await db
       .update(schema.subscriptions)
       .set({
-        status: change.status,
-        cancelAtPeriodEnd: change.cancelAtPeriodEnd,
+        status: refunded ? existing.status : change.status,
+        cancelAtPeriodEnd: refunded ? false : change.cancelAtPeriodEnd,
         updatedAt: eventTime,
         ...(change.plan === undefined ? {} : { plan: change.plan }),
         ...(change.providerCustomerId === undefined

@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   canBuyPlan,
   describeMembership,
+  describePurchase,
   type Membership,
   parseMembership,
+  type Purchase,
+  purchaseStatus,
   waitForPro,
 } from "../../src/ts/billing/membership";
 
@@ -53,6 +56,62 @@ describe("membership", () => {
     expect(canBuyPlan(monthly)).toBe(false);
     expect(canBuyPlan(lifetime)).toBe(false);
     expect(canBuyPlan({ ...monthly, cancelAtPeriodEnd: true })).toBe(true);
+  });
+});
+
+describe("purchases", () => {
+  const now = new Date(2027, 0, 1, 12).getTime();
+  const updatedAt = new Date(2026, 11, 16, 12).getTime();
+  const purchase = (
+    status: string,
+    currentPeriodEnd: number | undefined,
+    cancelAtPeriodEnd = false,
+  ): Purchase => ({
+    plan: "yearly",
+    status,
+    currentPeriodEnd,
+    cancelAtPeriodEnd,
+    updatedAt,
+  });
+
+  it("names a purchase's state", () => {
+    expect(purchaseStatus(purchase("active", end), now)).toBe("生效中");
+    expect(purchaseStatus(purchase("active", end, true), now)).toBe(
+      "已取消续费",
+    );
+    // canceled, not refunded: paid to the period's end
+    expect(purchaseStatus(purchase("canceled", end, true), now)).toBe(
+      "已取消续费",
+    );
+    expect(purchaseStatus(purchase("canceled", now - 1, true), now)).toBe(
+      "已到期",
+    );
+    expect(purchaseStatus(purchase("refunded", end), now)).toBe("已退款");
+    expect(purchaseStatus(purchase("expired", end), now)).toBe("已到期");
+    expect(purchaseStatus(purchase("past_due", end), now)).toBe("扣款失败");
+    expect(purchaseStatus(purchase("paused", end), now)).toBe("已暂停");
+    expect(purchaseStatus(purchase("active", undefined), now)).toBe("生效中");
+  });
+
+  it("says a purchase in a line", () => {
+    expect(describePurchase(purchase("active", end), now)).toBe(
+      "年付 · 生效中 · 有效期至 2027-01-15 · 更新于 2026-12-16",
+    );
+    expect(
+      describePurchase(
+        { ...purchase("active", undefined), plan: "lifetime" },
+        now,
+      ),
+    ).toBe("终身 · 生效中 · 永久有效 · 更新于 2026-12-16");
+    expect(describePurchase(purchase("refunded", end), now)).toBe(
+      "年付 · 已退款 · 更新于 2026-12-16",
+    );
+    expect(
+      describePurchase(
+        purchase("expired", new Date(2026, 11, 20).getTime()),
+        now,
+      ),
+    ).toBe("年付 · 已到期 · 2026-12-20 到期 · 更新于 2026-12-16");
   });
 });
 

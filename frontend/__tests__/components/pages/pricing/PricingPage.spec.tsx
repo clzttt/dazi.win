@@ -137,6 +137,7 @@ describe("PricingPage", () => {
       isPro: true,
       currentPeriodEnd: END,
       cancelAtPeriodEnd: false,
+      hasBillingPortal: true,
     });
     renderPage();
     expect(
@@ -171,6 +172,36 @@ describe("PricingPage", () => {
       screen.getByText("Pro 年付，已取消自动续费，2027-01-15 到期"),
     ).toBeInTheDocument();
     expect(await screen.findByText("$49.99")).toBeInTheDocument();
+  });
+
+  it("shows a past buyer, Pro no more, the way to their orders", async () => {
+    setTestUserId("u1");
+    setMembership({
+      plan: "free",
+      status: "active",
+      isPro: false,
+      hasBillingPortal: true,
+    });
+    renderPage();
+    // and the plans
+    expect(await screen.findByText("$24.99")).toBeInTheDocument();
+    fireEvent.click(button("查看历史订单与账单"));
+    expect(mocks.goToBillingPortal).toHaveBeenCalled();
+  });
+
+  it("shows no orders to someone who never bought", async () => {
+    setTestUserId("u1");
+    setMembership({
+      plan: "free",
+      status: "active",
+      isPro: false,
+      hasBillingPortal: false,
+    });
+    renderPage();
+    expect(await screen.findByText("$24.99")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "查看历史订单与账单" }),
+    ).not.toBeInTheDocument();
   });
 
   it("says so while Pro isn't on sale", async () => {

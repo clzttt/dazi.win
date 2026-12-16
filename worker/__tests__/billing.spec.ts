@@ -385,12 +385,13 @@ describe("billing", () => {
         await webhook(env, checkoutCompleted(aliceId, "lifetime")),
       );
       const membership = await membershipOf(alice);
-      expect(membership).toEqual({
+      expect(membership).toMatchObject({
         plan: "lifetime",
         status: "active",
         isPro: true,
         cancelAtPeriodEnd: false,
       });
+      expect(membership["currentPeriodEnd"]).toBeUndefined();
       expect(
         await rows(
           "select provider_sub_id, current_period_end from subscriptions",
@@ -400,8 +401,8 @@ describe("billing", () => {
       ]);
     });
 
-    it("shows Pro on the user, the public profile and the leaderboards", async () => {
-      // a 60s english result: on the board
+    /** Alice's 60s english result: on the board. */
+    async function aliceOnTheBoard(): Promise<void> {
       const saved = await send(alice, "POST", "/api/results", {
         result: completedEvent({
           mode2: "60",
@@ -413,24 +414,30 @@ describe("billing", () => {
         }),
       });
       expect(saved.status).toBe(200);
-      const premiumEverywhere = async (): Promise<unknown[]> => {
-        const profile = await received(
-          await send(undefined, "GET", "/api/users/alice/profile"),
-        );
-        const board = await received(
-          await send(
-            undefined,
-            "GET",
-            "/api/leaderboards?language=english&mode=time&mode2=60",
-          ),
-        );
-        const entries = (board["data"] as Json)["entries"] as Json[];
-        return [
-          (await userOf(alice))["isPremium"],
-          (profile["data"] as Json)["isPremium"],
-          entries[0]?.["isPremium"] ?? false,
-        ];
-      };
+    }
+
+    /** Alice's Pro on her user data, public profile and leaderboard entry. */
+    async function premiumEverywhere(): Promise<unknown[]> {
+      const profile = await received(
+        await send(undefined, "GET", "/api/users/alice/profile"),
+      );
+      const board = await received(
+        await send(
+          undefined,
+          "GET",
+          "/api/leaderboards?language=english&mode=time&mode2=60",
+        ),
+      );
+      const entries = (board["data"] as Json)["entries"] as Json[];
+      return [
+        (await userOf(alice))["isPremium"],
+        (profile["data"] as Json)["isPremium"],
+        entries[0]?.["isPremium"] ?? false,
+      ];
+    }
+
+    it("shows Pro on the user, the public profile and the leaderboards", async () => {
+      await aliceOnTheBoard();
       expect(await premiumEverywhere()).toEqual([false, false, false]);
       await received(await webhook(env, checkoutCompleted(aliceId, "monthly")));
       expect(await premiumEverywhere()).toEqual([true, true, true]);
@@ -453,7 +460,7 @@ describe("billing", () => {
           ),
         ),
       );
-      expect(await membershipOf(alice)).toEqual({
+      expect(await membershipOf(alice)).toMatchObject({
         plan: "monthly",
         status: "active",
         isPro: true,
@@ -471,20 +478,20 @@ describe("billing", () => {
     });
 
     it.each([
-      ["subscription.canceled", "canceled"],
-      ["subscription.expired", "expired"],
-      ["subscription.unpaid", "unpaid"],
-      ["subscription.paused", "paused"],
-    ])("%s takes Pro back", async (type, status) => {
+      ["subscription.expired", "active", "expired"],
+      ["subscription.unpaid", "active", "unpaid"],
+      ["subscription.paused", "active", "paused"],
+      ["subscription.past_due", "past_due", "past_due"],
+    ])("%s takes Pro back", async (type, given, status) => {
       await received(await webhook(env, checkoutCompleted(aliceId, "monthly")));
       // an expired subscription's object may still say active
       await received(
         await webhook(
           env,
-          event(type, subscription({ id: "sub_monthly", status: "active" })),
+          event(type, subscription({ id: "sub_monthly", status: given })),
         ),
       );
-      expect(await membershipOf(alice)).toEqual({
+      expect(await membershipOf(alice)).toMatchObject({
         plan: "free",
         status: "active",
         isPro: false,
@@ -492,6 +499,177 @@ describe("billing", () => {
       expect(await rows("select status from subscriptions")).toEqual([
         { status },
       ]);
+    });
+
+    it("keeps Pro to the period's end when canceled without a refund", async () => {
+      await aliceOnTheBoard();
+      await received(await webhook(env, checkoutCompleted(aliceId, "monthly")));
+      const end = Date.now() + 20 * DAY;
+      // as Creem sends it, live: canceled, the period still paid
+      await received(
+        await webhook(
+          env,
+          event(
+            "subscription.canceled",
+            subscription({
+              id: "sub_monthly",
+              status: "canceled",
+              current_period_end_date: iso(end),
+              canceled_at: iso(Date.now()),
+            }),
+          ),
+        ),
+      );
+      expect(await membershipOf(alice)).toMatchObject({
+        plan: "monthly",
+        status: "canceled",
+        isPro: true,
+        currentPeriodEnd: end,
+        cancelAtPeriodEnd: true,
+      });
+      expect(await premiumEverywhere()).toEqual([true, true, true]);
+
+      // the period ends
+      await env.DB.prepare("update subscriptions set current_period_end = ?")
+        .bind(Date.now() - 1000)
+        .run();
+      expect(await membershipOf(alice)).toMatchObject({
+        plan: "free",
+        isPro: false,
+      });
+      expect(await premiumEverywhere()).toEqual([false, false, false]);
+    });
+
+    it("gives no Pro for a canceled subscription whose period passed", async () => {
+      await received(await webhook(env, checkoutCompleted(aliceId, "monthly")));
+      await received(
+        await webhook(
+          env,
+          event(
+            "subscription.canceled",
+            subscription({
+              id: "sub_monthly",
+              status: "canceled",
+              current_period_end_date: iso(Date.now() - DAY),
+            }),
+          ),
+        ),
+      );
+      expect((await membershipOf(alice))["isPro"]).toBe(false);
+    });
+
+    it("takes Pro back on a refund, and the cancel after it doesn't return it", async () => {
+      await aliceOnTheBoard();
+      await received(await webhook(env, checkoutCompleted(aliceId, "monthly")));
+      const canceled = (): Json =>
+        event(
+          "subscription.canceled",
+          subscription({
+            id: "sub_monthly",
+            status: "canceled",
+            canceled_at: iso(Date.now()),
+          }),
+        );
+      await received(await webhook(env, canceled()));
+      expect((await membershipOf(alice))["isPro"]).toBe(true);
+
+      await received(
+        await webhook(
+          env,
+          event("refund.created", {
+            object: "refund",
+            subscription: { id: "sub_monthly", object: "subscription" },
+            transaction: { subscription: "sub_monthly" },
+          }),
+        ),
+      );
+      expect((await membershipOf(alice))["isPro"]).toBe(false);
+      expect(await premiumEverywhere()).toEqual([false, false, false]);
+      // Creem cancels the refunded subscription: its period reads as paid
+      await received(await webhook(env, canceled()));
+      expect((await membershipOf(alice))["isPro"]).toBe(false);
+      expect(await rows("select status from subscriptions")).toEqual([
+        { status: "refunded" },
+      ]);
+      // a payment does bring it back
+      await received(
+        await webhook(
+          env,
+          event("subscription.paid", subscription({ id: "sub_monthly" })),
+        ),
+      );
+      expect((await membershipOf(alice))["isPro"]).toBe(true);
+    });
+
+    it("tells a past buyer of their billing portal and purchases", async () => {
+      expect(await membershipOf(alice)).toEqual({
+        plan: "free",
+        status: "active",
+        isPro: false,
+        hasBillingPortal: false,
+        history: [],
+      });
+      await received(await webhook(env, checkoutCompleted(aliceId, "monthly")));
+      await received(
+        await webhook(
+          env,
+          event("refund.created", {
+            object: "refund",
+            transaction: { subscription: "sub_monthly" },
+          }),
+        ),
+      );
+      await received(
+        await webhook(env, checkoutCompleted(aliceId, "lifetime")),
+      );
+      await received(
+        await webhook(
+          env,
+          event("refund.created", {
+            object: "refund",
+            transaction: { order: "ord_lifetime" },
+          }),
+        ),
+      );
+      const membership = await membershipOf(alice);
+      expect(membership).toMatchObject({
+        isPro: false,
+        hasBillingPortal: true,
+      });
+      const history = membership["history"] as Json[];
+      expect(history.map((it) => [it["plan"], it["status"]])).toEqual([
+        ["lifetime", "refunded"],
+        ["monthly", "refunded"],
+      ]);
+      expect(history[0]?.["currentPeriodEnd"]).toBeUndefined();
+      expect(history[1]?.["currentPeriodEnd"]).toBeGreaterThan(Date.now());
+      expect(history[1]?.["cancelAtPeriodEnd"]).toBe(false);
+      expect(history[1]?.["updatedAt"]).toBeTypeOf("number");
+      // nothing of Creem's ids
+      expect(JSON.stringify(membership)).not.toMatch(/cust_|sub_|ord_|creem/);
+      // and only to the user
+      const profile = await received(
+        await send(undefined, "GET", "/api/users/alice/profile"),
+      );
+      expect(JSON.stringify(profile)).not.toMatch(/history|hasBillingPortal/);
+    });
+
+    it("lists the latest 20 purchases", async () => {
+      const insert = env.DB.prepare(
+        "insert into subscriptions (id, user_id, provider, provider_sub_id, plan, status, current_period_end, cancel_at_period_end, updated_at) values (?, ?, 'creem', ?, 'monthly', 'expired', ?, 0, ?)",
+      );
+      await env.DB.batch(
+        Array.from({ length: 25 }, (_, i) =>
+          insert.bind(`row_${i}`, aliceId, `sub_${i}`, i * DAY, i * 1000),
+        ),
+      );
+      const membership = await membershipOf(alice);
+      const history = membership["history"] as Json[];
+      expect(history).toHaveLength(20);
+      expect(history[0]?.["updatedAt"]).toBe(24_000);
+      expect(history[19]?.["updatedAt"]).toBe(5000);
+      // no customer: no portal
+      expect(membership["hasBillingPortal"]).toBe(false);
     });
 
     it.each(["refund.created", "dispute.created"])(
@@ -583,7 +761,11 @@ describe("billing", () => {
           ),
         ),
       );
-      expect((await membershipOf(alice))["isPro"]).toBe(false);
+      // still canceled: Pro to the period's end, no renewal
+      expect(await membershipOf(alice)).toMatchObject({
+        status: "canceled",
+        cancelAtPeriodEnd: true,
+      });
     });
 
     it("adds a subscription its checkout event hasn't announced yet", async () => {

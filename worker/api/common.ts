@@ -2,7 +2,7 @@
  * What the API's routes share: errors, the signed in user and their profile,
  * membership, personal bests and typing stats, and reading JSON bodies.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { type SQL, desc, eq, sql } from "drizzle-orm";
 import type { Context } from "hono";
 
 import * as schema from "../db/schema";
@@ -88,20 +88,61 @@ export async function requireProfile(
 
 // ---- membership
 
+/** One of the user's purchases, as the account page lists them: no
+ * provider ids. */
+export type MembershipHistoryEntry = {
+  plan: string;
+  status: string;
+  /** ms; none: lifetime */
+  currentPeriodEnd?: number;
+  cancelAtPeriodEnd: boolean;
+  updatedAt: number;
+};
+
 export type Membership = {
   plan: string;
   status: string;
   isPro: boolean;
   currentPeriodEnd?: number;
   cancelAtPeriodEnd?: boolean;
+  /** bought before (a Creem customer): the billing portal has their orders */
+  hasBillingPortal: boolean;
+  /** latest first, at most HISTORY_SIZE */
+  history: MembershipHistoryEntry[];
 };
 
-const FREE: Membership = { plan: "free", status: "active", isPro: false };
+const HISTORY_SIZE = 20;
 
-/** Pro while a subscription is active or trialing and its period hasn't
- * ended (a missed cancel event can't keep Pro past it); a lifetime purchase
- * has no end. With several, the one lasting longest. The subscriptions table
- * is the only source of Pro: the billing webhook writes it. */
+type SubscriptionRow = typeof schema.subscriptions.$inferSelect;
+
+/**
+ * Whether a subscription row gives Pro `now`: active or trialing until its
+ * period ends (a missed cancel event can't keep Pro past it; a lifetime
+ * purchase has no end), and canceled but not refunded until the end of the
+ * period paid for. Refunded, expired, unpaid, past due and paused rows
+ * don't. The leaderboards' SQL (`premiumSql`) says the same.
+ */
+function isProRow(row: SubscriptionRow, now: number): boolean {
+  const end = row.currentPeriodEnd?.getTime();
+  if (row.status === "active" || row.status === "trialing") {
+    return end === undefined || end >= now;
+  }
+  return row.status === "canceled" && end !== undefined && end >= now;
+}
+
+/** `isProRow` in SQL, over the subscriptions aliased `s`. */
+export function premiumSql(userIdColumn: SQL, now: number): SQL {
+  return sql`exists (select 1 from subscriptions s where s.user_id = ${userIdColumn}
+    and ((s.status in ('active', 'trialing')
+        and (s.current_period_end is null or s.current_period_end >= ${now}))
+      or (s.status = 'canceled'
+        and s.current_period_end is not null
+        and s.current_period_end >= ${now})))`;
+}
+
+/** The user's Pro (with several Pro rows, the one lasting longest), whether
+ * they ever bought, and their purchases. The subscriptions table is the only
+ * source of Pro: the billing webhook writes it. */
 export async function getMembership(
   db: Db,
   userId: string,
@@ -109,25 +150,35 @@ export async function getMembership(
   const rows = await db
     .select()
     .from(schema.subscriptions)
-    .where(
-      and(
-        eq(schema.subscriptions.userId, userId),
-        inArray(schema.subscriptions.status, ["active", "trialing"]),
-      ),
-    );
+    .where(eq(schema.subscriptions.userId, userId))
+    .orderBy(desc(schema.subscriptions.updatedAt));
   const now = Date.now();
-  const endOf = (row: (typeof rows)[number]): number =>
+  const endOf = (row: SubscriptionRow): number =>
     row.currentPeriodEnd?.getTime() ?? Number.POSITIVE_INFINITY;
-  const subscription = rows
-    .filter((row) => endOf(row) >= now)
+  const pro = rows
+    .filter((row) => isProRow(row, now))
     .sort((a, b) => endOf(b) - endOf(a))[0];
-  if (subscription === undefined) return FREE;
+  const account = {
+    hasBillingPortal: rows.some((row) => row.providerCustomerId !== null),
+    history: rows.slice(0, HISTORY_SIZE).map((row): MembershipHistoryEntry => ({
+      plan: row.plan,
+      status: row.status,
+      currentPeriodEnd: row.currentPeriodEnd?.getTime(),
+      cancelAtPeriodEnd: row.cancelAtPeriodEnd || row.status === "canceled",
+      updatedAt: row.updatedAt.getTime(),
+    })),
+  };
+  if (pro === undefined) {
+    return { plan: "free", status: "active", isPro: false, ...account };
+  }
   return {
-    plan: subscription.plan,
-    status: subscription.status,
+    plan: pro.plan,
+    status: pro.status,
     isPro: true,
-    currentPeriodEnd: subscription.currentPeriodEnd?.getTime(),
-    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+    currentPeriodEnd: pro.currentPeriodEnd?.getTime(),
+    // canceled: no renewal, Pro until currentPeriodEnd
+    cancelAtPeriodEnd: pro.cancelAtPeriodEnd || pro.status === "canceled",
+    ...account,
   };
 }
 

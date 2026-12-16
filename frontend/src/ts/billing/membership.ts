@@ -23,8 +23,25 @@ const MembershipSchema = z.object({
   currentPeriodEnd: z.number().optional(),
   /** canceled: Pro until currentPeriodEnd, no renewal */
   cancelAtPeriodEnd: z.boolean().optional(),
+  /** bought before: the Creem billing portal has their orders and invoices */
+  hasBillingPortal: z.boolean().optional(),
+  /** the user's purchases, latest first */
+  history: z
+    .array(
+      z.object({
+        plan: z.string(),
+        status: z.string(),
+        currentPeriodEnd: z.number().optional(),
+        cancelAtPeriodEnd: z.boolean(),
+        updatedAt: z.number(),
+      }),
+    )
+    // the user data is deeply readonly
+    .readonly()
+    .optional(),
 });
 export type Membership = z.infer<typeof MembershipSchema>;
+export type Purchase = NonNullable<Membership["history"]>[number];
 
 /** The user data's membership, if it has a valid one. */
 export function parseMembership(value: unknown): Membership | undefined {
@@ -73,6 +90,46 @@ export function describeMembership(membership: Membership | undefined): string {
   return membership.cancelAtPeriodEnd === true
     ? `Pro ${plan}，已取消自动续费，${end} 到期`
     : `Pro ${plan}，有效期至 ${end}，到期自动续费`;
+}
+
+const day = (ms: number): string => format(ms, "yyyy-MM-dd");
+
+/** A purchase's state in a word, eg. "已取消续费". */
+export function purchaseStatus(purchase: Purchase, now = Date.now()): string {
+  const end = purchase.currentPeriodEnd;
+  if (purchase.status === "refunded") return "已退款";
+  if (purchase.status === "expired" || (end !== undefined && end < now)) {
+    return "已到期";
+  }
+  if (purchase.status === "canceled" || purchase.cancelAtPeriodEnd) {
+    return "已取消续费";
+  }
+  if (purchase.status === "active" || purchase.status === "trialing") {
+    return "生效中";
+  }
+  if (purchase.status === "paused") return "已暂停";
+  // unpaid, past_due
+  return "扣款失败";
+}
+
+/** A purchase in a line, eg. "年付 · 生效中 · 有效期至 2027-12-16 · 更新于
+ * 2026-12-16". */
+export function describePurchase(purchase: Purchase, now = Date.now()): string {
+  const status = purchaseStatus(purchase, now);
+  const end = purchase.currentPeriodEnd;
+  let period: string | undefined;
+  if (status === "已退款") period = undefined;
+  else if (end === undefined) period = "永久有效";
+  else if (end < now) period = `${day(end)} 到期`;
+  else period = `有效期至 ${day(end)}`;
+  return [
+    planName(purchase.plan),
+    status,
+    period,
+    `更新于 ${day(purchase.updatedAt)}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(" · ");
 }
 
 export type PaymentOutcome = "confirmed" | "timeout";

@@ -13,7 +13,13 @@ import { z } from "zod";
 
 import { createDb, type Db } from "./auth";
 import { CONFIGURATION } from "./configuration";
-import { type AppEnv, ApiError, jsonQuery, requireUser } from "./common";
+import {
+  type AppEnv,
+  ApiError,
+  jsonQuery,
+  premiumSql,
+  requireUser,
+} from "./common";
 
 export const LEADERBOARD_LANGUAGES = [
   "english",
@@ -77,10 +83,7 @@ function boardEntries(filter: SQL): SQL {
   return sql`select * from (
       select pb.user_id, u.username as name, pb.mode2, pb.language,
         pb.wpm, pb.acc, pb.raw, pb.consistency, pb.timestamp,
-        exists (select 1 from subscriptions s where s.user_id = pb.user_id
-          and s.status in ('active', 'trialing')
-          and (s.current_period_end is null
-            or s.current_period_end >= ${Date.now()})) as is_premium,
+        ${premiumSql(sql`pb.user_id`, Date.now())} as is_premium,
         row_number() over (partition by pb.user_id, pb.mode2, pb.language
           order by pb.wpm desc, pb.acc desc, pb.timestamp asc) as best
       from personal_bests pb join users u on u.id = pb.user_id

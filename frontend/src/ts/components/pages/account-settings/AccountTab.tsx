@@ -1,10 +1,11 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { envConfig } from "virtual:env-config";
 
 import { getAuthUser, isUserVerified } from "../../../auth/state";
 import { goToBillingPortal } from "../../../billing/actions";
 import {
   describeMembership,
+  describePurchase,
   useBillingEnabled,
 } from "../../../billing/membership";
 import { getUserData } from "../../../queries/user";
@@ -18,7 +19,13 @@ export function AccountTab() {
   return (
     <>
       <AccountInfo />
-      <Show when={billingEnabled() || getUserData()?.membership?.isPro}>
+      <Show
+        when={
+          billingEnabled() ||
+          getUserData()?.membership?.isPro === true ||
+          getUserData()?.membership?.hasBillingPortal === true
+        }
+      >
         <MembershipAndBilling />
       </Show>
       <ExportData />
@@ -58,7 +65,16 @@ function AccountInfo() {
 
 function MembershipAndBilling() {
   const [isBusy, setBusy] = createSignal(false);
-  const isPro = (): boolean => getUserData()?.membership?.isPro === true;
+  const membership = () => getUserData()?.membership;
+  const isPro = (): boolean => membership()?.isPro === true;
+  const hasPortal = (): boolean => membership()?.hasBillingPortal === true;
+
+  const hint = (): string => {
+    if (!hasPortal()) return "了解 Pro 会员的权益和价格。";
+    return isPro()
+      ? "在 Creem 账单门户中取消续费、查看发票或更换付款方式。"
+      : "在 Creem 账单门户中查看过往订单、付款记录和发票。";
+  };
 
   return (
     <Section
@@ -66,29 +82,39 @@ function MembershipAndBilling() {
       fa={{ icon: "fa-gem" }}
       description=<>
         当前：
-        <span class="text-text">
-          {describeMembership(getUserData()?.membership)}
-        </span>
+        <span class="text-text">{describeMembership(membership())}</span>
         <br />
-        {isPro()
-          ? "在 Creem 账单门户中取消续费、查看发票或更换付款方式。"
-          : "了解 Pro 会员的权益和价格。"}
+        {hint()}
+        <Show when={(membership()?.history ?? []).length > 0}>
+          <ul class="mt-2 flex flex-col gap-1 text-xs" data-purchases>
+            <For each={membership()?.history}>
+              {(purchase) => <li>{describePurchase(purchase)}</li>}
+            </For>
+          </ul>
+        </Show>
       </>
-      button={
-        isPro()
-          ? {
-              text: "管理订阅",
-              disabled: isBusy(),
-              onClick: () => {
-                setBusy(true);
-                void goToBillingPortal().finally(() => setBusy(false));
+      buttons={[
+        ...(hasPortal()
+          ? [
+              {
+                text: isPro() ? "管理订阅与账单" : "查看订单与账单",
+                disabled: isBusy(),
+                onClick: () => {
+                  setBusy(true);
+                  void goToBillingPortal().finally(() => setBusy(false));
+                },
               },
-            }
-          : {
-              text: "了解 Pro",
-              onClick: () => void navigate({ to: "/pricing" }),
-            }
-      }
+            ]
+          : []),
+        ...(isPro()
+          ? []
+          : [
+              {
+                text: "了解 Pro",
+                onClick: () => void navigate({ to: "/pricing" }),
+              },
+            ]),
+      ]}
     />
   );
 }

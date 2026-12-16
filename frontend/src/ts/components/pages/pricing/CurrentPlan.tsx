@@ -1,4 +1,4 @@
-import { createSignal, JSXElement } from "solid-js";
+import { createSignal, JSXElement, Show } from "solid-js";
 
 import { goToBillingPortal } from "../../../billing/actions";
 import {
@@ -13,7 +13,7 @@ export function CurrentPlan(props: { membership: Membership }): JSXElement {
   const [busy, setBusy] = createSignal(false);
   return (
     <div
-      class="flex flex-col items-start justify-between gap-4 rounded-lg bg-sub-alt p-6 sm:flex-row sm:items-center"
+      class="flex flex-col items-start justify-between gap-4 rounded-lg bg-sub-alt p-6 ring-1 ring-sub/35 sm:flex-row sm:items-center"
       data-current-plan={props.membership.plan}
     >
       <div class="flex flex-col gap-1">
@@ -23,15 +23,19 @@ export function CurrentPlan(props: { membership: Membership }): JSXElement {
         </div>
         <div class="text-text">{describeMembership(props.membership)}</div>
       </div>
-      <Button
-        text="管理订阅与账单"
-        fa={{ icon: "fa-external-link-alt", fixedWidth: true }}
-        disabled={busy()}
-        onClick={() => {
-          setBusy(true);
-          void goToBillingPortal().finally(() => setBusy(false));
-        }}
-      />
+      <Show when={props.membership.hasBillingPortal === true}>
+        <Button
+          text="管理订阅与账单"
+          fa={{ icon: "fa-external-link-alt", fixedWidth: true }}
+          // as the plan cards' buttons: stands out from the card
+          class="px-4 py-2.5 font-medium ring-1 ring-sub/45 transition-colors [--themable-button-bg:var(--bg-color)] [--themable-button-hover-bg:var(--main-color)] [--themable-button-hover-text:var(--bg-color)] [--themable-button-text:var(--text-color)] hover:ring-main"
+          disabled={busy()}
+          onClick={() => {
+            setBusy(true);
+            void goToBillingPortal().finally(() => setBusy(false));
+          }}
+        />
+      </Show>
     </div>
   );
 }

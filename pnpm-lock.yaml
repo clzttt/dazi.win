@@ -954,6 +954,9 @@ importers:
       '@monkeytype/typescript-config':
         specifier: workspace:*
         version: link:../packages/typescript-config
+      '@types/node':
+        specifier: 24.9.1
+        version: 24.9.1
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11

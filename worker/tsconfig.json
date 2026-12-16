@@ -9,5 +9,5 @@
     "noEmit": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "migrations"]
+  "exclude": ["node_modules", "migrations", "__tests__"]
 }

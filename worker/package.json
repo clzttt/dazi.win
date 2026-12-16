@@ -17,6 +17,7 @@
     "@monkeytype/contracts": "workspace:*",
     "@monkeytype/schemas": "workspace:*",
     "@monkeytype/typescript-config": "workspace:*",
+    "@types/node": "24.9.1",
     "drizzle-kit": "0.31.11"
   }
 }

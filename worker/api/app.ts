@@ -5,7 +5,8 @@
 import { Hono } from "hono";
 
 import { CONFIGURATION } from "./configuration";
-import { getEnabledMethods } from "./env";
+import { getEnabledMethods, getSiteUrl } from "./env";
+import { checkRequestOrigin } from "./origin";
 import {
   type AppEnv,
   ApiError,
@@ -33,6 +34,13 @@ api.onError((error, c) => {
 });
 
 api.notFound((c) => c.json({ message: "未找到该接口" }, 404));
+
+// account endpoints: changes only from the site itself (see origin.ts)
+api.use("*", async (c, next) => {
+  const refused = checkRequestOrigin(c.req.raw, c.req.path, getSiteUrl(c.env));
+  if (refused !== undefined) throw new ApiError(403, refused);
+  await next();
+});
 
 // the sign-in methods this deployment offers, eg. ["password","google"]
 api.get("/auth/providers", (c) => c.json(getEnabledMethods(c.env)));

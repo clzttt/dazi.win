@@ -2,12 +2,12 @@
  * The account endpoints the client calls (@monkeytype/contracts paths):
  * /api/users, /api/configs, /api/presets. Responses are `{ message, data }`.
  */
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Context } from "hono";
 
 import * as schema from "../db/schema";
-import { type Auth, type Db, createDb, getAuth } from "./auth";
+import { type Auth, type Db, COOKIE_PREFIX, createDb, getAuth } from "./auth";
 import { type Env, isSet } from "./env";
 import { verifyCaptcha } from "./turnstile";
 import { isPlaceholderEmail } from "./wechat";
@@ -17,7 +17,7 @@ type AppContext = Context<AppEnv>;
 
 /** An error the client shows: `{ message }` with this status. */
 export class ApiError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 503;
+  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 503;
 
   constructor(status: ApiError["status"], message: string) {
     super(message);
@@ -140,18 +140,30 @@ async function getMembership(db: Db, userId: string): Promise<Membership> {
 
 // ---- body parsing
 
+/** The most a request body, or a saved config, may hold. */
+const MAX_JSON_BYTES = 64 * 1024;
+
+const byteLength = (text: string): number =>
+  new TextEncoder().encode(text).byteLength;
+
 async function readJson(c: AppContext): Promise<Record<string, unknown>> {
-  const length = Number(c.req.header("Content-Length") ?? 0);
-  if (length > 64 * 1024) throw new ApiError(413, "请求内容过大");
-  try {
-    const body: unknown = await c.req.json();
-    if (typeof body === "object" && body !== null && !Array.isArray(body)) {
-      return body as Record<string, unknown>;
-    }
-  } catch {
-    // below
+  // a declared size refuses early; a chunked body declares none
+  const declared = Number(c.req.header("Content-Length") ?? 0);
+  if (declared > MAX_JSON_BYTES) throw new ApiError(413, "请求内容过大");
+  const text = await c.req.text();
+  if (byteLength(text) > MAX_JSON_BYTES) {
+    throw new ApiError(413, "请求内容过大");
   }
-  throw new ApiError(422, "请求格式错误");
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new ApiError(422, "请求格式错误");
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new ApiError(422, "请求格式错误");
+  }
+  return body as Record<string, unknown>;
 }
 
 const optionalString = (value: unknown): string | undefined =>
@@ -160,6 +172,71 @@ const optionalString = (value: unknown): string | undefined =>
 /** How long a session counts as a fresh sign in, for deleting the account
  * (Better Auth's default `freshAge`). */
 const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
+
+// ---- verification email: one a minute
+
+const RESEND_COOLDOWN_MS = 60 * 1000;
+
+const cooldownId = (userId: string): string =>
+  `verification-email-sent:${userId}`;
+
+/**
+ * Claims the user's next verification email: false while the last one is
+ * under a minute old. A row in auth_verifications marks the send (Better
+ * Auth's own tokens are JWTs, not rows); one insert claims it, so two
+ * requests at once can't both send.
+ */
+export async function claimVerificationEmail(
+  db: Db,
+  userId: string,
+  now = Date.now(),
+): Promise<boolean> {
+  const id = cooldownId(userId);
+  await db
+    .delete(schema.authVerifications)
+    .where(
+      and(
+        eq(schema.authVerifications.id, id),
+        lte(schema.authVerifications.expiresAt, new Date(now)),
+      ),
+    );
+  const claimed = await db
+    .insert(schema.authVerifications)
+    .values({
+      id,
+      identifier: id,
+      value: "sent",
+      expiresAt: new Date(now + RESEND_COOLDOWN_MS),
+      createdAt: new Date(now),
+      updatedAt: new Date(now),
+    })
+    .onConflictDoNothing()
+    .returning({ id: schema.authVerifications.id });
+  return claimed.length > 0;
+}
+
+/** Gives the claim back, after a send that failed. */
+async function releaseVerificationEmail(db: Db, userId: string): Promise<void> {
+  await db
+    .delete(schema.authVerifications)
+    .where(eq(schema.authVerifications.id, cooldownId(userId)));
+}
+
+// ---- session cookies
+
+const SESSION_COOKIES = ["session_token", "session_data", "dont_remember"];
+
+/** Expires Better Auth's session cookies, both names (`__Secure-` on https). */
+function clearSessionCookies(c: AppContext): void {
+  for (const cookie of SESSION_COOKIES) {
+    const name = `${COOKIE_PREFIX}.${cookie}`;
+    const expired = "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
+    c.header("Set-Cookie", `${name}${expired}`, { append: true });
+    c.header("Set-Cookie", `__Secure-${name}${expired}; Secure`, {
+      append: true,
+    });
+  }
+}
 
 // ---- routes
 
@@ -242,6 +319,8 @@ export const usersRoutes = new Hono<AppEnv>()
     }
     // cascades: sessions, sign-in methods, profile and all its data
     await db.delete(schema.authUsers).where(eq(schema.authUsers.id, user.id));
+    // the session is gone: so are its cookies
+    clearSessionCookies(c);
     return c.json({ message: "User deleted", data: null });
   })
   .get("/verificationEmail", async (c) => {
@@ -259,8 +338,16 @@ export const usersRoutes = new Hono<AppEnv>()
       throw new ApiError(400, "该账号没有绑定邮箱");
     }
     if (account.verified) throw new ApiError(400, "邮箱已经验证过了");
+    if (!(await claimVerificationEmail(db, user.id))) {
+      throw new ApiError(429, "发送太频繁，请 1 分钟后再试");
+    }
     const auth = await requireAuth(c);
-    await auth.api.sendVerificationEmail({ body: { email: account.email } });
+    try {
+      await auth.api.sendVerificationEmail({ body: { email: account.email } });
+    } catch (error) {
+      await releaseVerificationEmail(db, user.id);
+      throw error;
+    }
     return c.json({ message: "Verification email sent", data: null });
   })
   .post("/forgotPasswordEmail", async (c) => {
@@ -319,6 +406,9 @@ export const configsRoutes = new Hono<AppEnv>()
         ? {}
         : (JSON.parse(row.json) as Record<string, unknown>);
     const configJson = JSON.stringify({ ...previous, ...changes });
+    if (byteLength(configJson) > MAX_JSON_BYTES) {
+      throw new ApiError(413, "设置内容过大");
+    }
     await db
       .insert(schema.userConfigs)
       .values({ userId: user.id, configJson })

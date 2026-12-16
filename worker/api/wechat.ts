@@ -107,9 +107,11 @@ export function wechatProvider(
       url.searchParams.set("lang", "zh_CN");
       const user = await getJson<WechatUser>(url);
       const id = user.unionid ?? token.unionid ?? user.openid ?? token.openid;
+      const nickname = user.nickname?.trim() ?? "";
       return {
         id,
-        name: user.nickname ?? "微信用户",
+        // none, or blank
+        name: nickname === "" ? "微信用户" : nickname,
         image: user.headimgurl === "" ? undefined : user.headimgurl,
         email: await placeholderEmail(id),
         // nothing to verify: the address is never used

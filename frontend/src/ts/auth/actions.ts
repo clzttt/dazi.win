@@ -206,6 +206,8 @@ export async function signUp(
     return { status: "error" };
   }
 
+  // signed up with the provider: undone if the rest fails
+  let providerUserCreated = false;
   try {
     const createdAuthUser = await createProviderUser({
       email,
@@ -213,6 +215,7 @@ export async function signUp(
       name,
       captcha: captchaToken,
     });
+    providerUserCreated = true;
 
     const signInResponse = await Ape.users.create({
       body: {
@@ -242,6 +245,10 @@ export async function signUp(
     }
 
     showErrorNotification(message);
+    if (providerUserCreated) {
+      // a sign up without a username yet: deleted, so the email stays free
+      await Ape.users.delete().catch(() => undefined);
+    }
     void cancelSignUp();
     return { status: "error" };
   }

@@ -81,6 +81,27 @@ describe("wechat", () => {
     const tokens = await provider.getToken?.({ code: "c", redirectURI: "r" });
     const user = await provider.getUserInfo?.(tokens ?? {});
     expect(user?.id).toBe("openid2");
+    // an empty nickname
+    expect(user?.name).toBe("微信用户");
+  });
+
+  it("names a user with a blank or missing nickname 微信用户", async () => {
+    for (const nickname of ["   ", undefined]) {
+      mockWechat({
+        "/sns/oauth2/access_token": { access_token: "at", openid: "o" },
+        "/sns/userinfo": { openid: "o", nickname },
+      });
+      const tokens = await provider.getToken?.({ code: "c", redirectURI: "r" });
+      expect((await provider.getUserInfo?.(tokens ?? {}))?.name).toBe(
+        "微信用户",
+      );
+    }
+    mockWechat({
+      "/sns/oauth2/access_token": { access_token: "at", openid: "o" },
+      "/sns/userinfo": { openid: "o", nickname: " 小红 " },
+    });
+    const tokens = await provider.getToken?.({ code: "c", redirectURI: "r" });
+    expect((await provider.getUserInfo?.(tokens ?? {}))?.name).toBe("小红");
   });
 
   it("fails on a WeChat error", async () => {

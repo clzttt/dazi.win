@@ -27,6 +27,10 @@ import { isPlaceholderEmail, wechatProvider } from "./wechat";
 export type SessionMethod = { id: string; email: string | null };
 
 /** Better Auth's provider id for a password. */
+/** Better Auth's cookie names: `dazi.session_token`, and on https
+ * `__Secure-dazi.session_token`. */
+export const COOKIE_PREFIX = "dazi";
+
 export const PASSWORD_PROVIDER_ID = "credential";
 
 export type Db = ReturnType<typeof createDb>;
@@ -157,7 +161,10 @@ async function createAuth(env: Env) {
     },
     // Apple posts its callback (response_mode=form_post)
     trustedOrigins: isAppleEnabled(env) ? ["https://appleid.apple.com"] : [],
-    advanced: { cookiePrefix: "dazi" },
+    advanced: { cookiePrefix: COOKIE_PREFIX },
+    // verification emails go through GET /api/users/verificationEmail,
+    // which allows one a minute
+    disabledPaths: ["/send-verification-email"],
     telemetry: { enabled: false },
     plugins: [
       ...(isWechatEnabled(env)

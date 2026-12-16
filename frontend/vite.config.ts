@@ -166,8 +166,11 @@ function getPlugins({
         navigateFallback: "",
         runtimeCaching: [
           {
+            // never the API (sessions, OAuth callbacks, account data).
+            // Self-contained: workbox copies this function into sw.js.
             urlPattern: (options) => {
-              const isApi = options.url.hostname === "api.monkeytype.com";
+              const path = options.url.pathname;
+              const isApi = path === "/api" || path.startsWith("/api/");
               return options.sameOrigin && !isApi;
             },
             handler: "NetworkFirst",

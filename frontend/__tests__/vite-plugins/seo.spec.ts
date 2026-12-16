@@ -191,4 +191,10 @@ describe("text outputs", () => {
     expect(text).toContain("(https://dazi.win/guide/wpm.md)");
     expect(text).not.toContain("history");
   });
+
+  it("describes the privacy policy truly with and without accounts", () => {
+    const text = renderLlmsTxt(pages);
+    expect(text).toContain("不登录时设置和成绩只保存在浏览器本地");
+    expect(text).not.toContain("不收集个人信息");
+  });
 });

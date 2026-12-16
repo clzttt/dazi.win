@@ -31,7 +31,9 @@ const LEGAL_PAGES = [
   {
     path: "/privacy-policy",
     nav: "隐私政策",
-    description: "打字赢不收集个人信息，设置和成绩只保存在浏览器本地。",
+    // true offline and online (the policy covers accounts)
+    description:
+      "不登录时设置和成绩只保存在浏览器本地；注册账号后的数据收集、存储、导出与删除说明。",
     updated: "2026-12-16",
   },
   {

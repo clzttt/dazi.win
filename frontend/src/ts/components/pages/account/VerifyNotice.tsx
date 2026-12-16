@@ -22,11 +22,16 @@ export function VerifyNotice(props: { class?: string }): JSXElement {
       >
         <div class="grid grid-cols-[auto_1fr] items-center gap-4">
           <Fa icon="fa-exclamation-triangle" class="text-4xl text-sub" />
-          <div>Your email address is still not verified</div>
+          <div>
+            你的邮箱还没有验证
+            <div class="text-em-sm text-sub">
+              请点击验证邮件中的链接；没收到可以重新发送。
+            </div>
+          </div>
         </div>
         <Button
           class="px-4"
-          text="resend verification email"
+          text="重新发送验证邮件"
           disabled={isProcessing()}
           onClick={resendVerificationEmail}
         />

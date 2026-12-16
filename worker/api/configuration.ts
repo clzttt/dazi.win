@@ -1,6 +1,7 @@
 /**
  * The site's switches (GET /api/configuration): the client hides what's
- * off. Phase 1 has accounts only; results, leaderboards and the rest stay
+ * off. Accounts, saved results, tags, presets, public profiles and the
+ * all-time leaderboards are on; daily and XP leaderboards and the rest stay
  * off until their endpoints exist.
  */
 import type { Configuration } from "@monkeytype/schemas/configuration";
@@ -9,7 +10,7 @@ export const CONFIGURATION: Configuration = {
   maintenance: false,
   dev: { responseSlowdownMs: 0 },
   results: {
-    savingEnabled: false,
+    savingEnabled: true,
     objectHashCheckEnabled: false,
     filterPresets: { enabled: false, maxPresetsPerUser: 0 },
     limits: { regularUser: 1000, premiumUser: 10000 },
@@ -39,7 +40,7 @@ export const CONFIGURATION: Configuration = {
     lastHashesCheck: { enabled: false, maxHashes: 0 },
     discordIntegration: { enabled: false },
     autoBan: { enabled: false, maxCount: 5, maxHours: 1 },
-    profiles: { enabled: false },
+    profiles: { enabled: true },
     xp: {
       enabled: false,
       funboxBonus: 0,
@@ -64,7 +65,10 @@ export const CONFIGURATION: Configuration = {
     xpRewardBrackets: [],
   },
   leaderboards: {
-    minTimeTyping: 2 * 60 * 60,
+    // seconds typed (all results) before a user shows on the leaderboards:
+    // low while the site is new, so the boards fill. Raise it (upstream: two
+    // hours) as more people sign up
+    minTimeTyping: 60,
     weeklyXp: { enabled: false, expirationTimeInDays: 0, xpRewardBrackets: [] },
   },
   connections: { enabled: false, maxPerUser: 100 },

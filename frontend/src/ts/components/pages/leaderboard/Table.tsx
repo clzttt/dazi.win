@@ -1,3 +1,5 @@
+import type { TypingSpeedUnit } from "@monkeytype/schemas/configs";
+
 import {
   LeaderboardEntry,
   XpLeaderboardEntry,
@@ -11,6 +13,7 @@ import { getUserId } from "../../../auth/state";
 import { hasConnection } from "../../../collections/connections";
 import { getConfig } from "../../../config/store";
 import { bp, BreakpointKey } from "../../../states/breakpoints";
+import { speedUnitLabel } from "../../../states/speed-unit";
 import { cn } from "../../../utils/cn";
 import { secondsToString } from "../../../utils/date-and-time";
 import { formatPercentage, formatTypingSpeed } from "../../../utils/format";
@@ -33,6 +36,8 @@ export function Table(
     entries: TableEntry[];
     friendsOnly: boolean;
     hideHeader?: true;
+    /** the board's unit: 字/分 on a Chinese one; else the config's */
+    speedUnit?: TypingSpeedUnit;
   } & (
     | {
         scrollToUser: Accessor<boolean>;
@@ -74,6 +79,7 @@ export function Table(
   const speedColumns = createMemo(() => {
     return getSpeedColumns({
       friendsOnly: props.friendsOnly,
+      unit: props.speedUnit ?? getConfig.typingSpeedUnit,
       userOverride: props.userOverride,
       addHeader: props.userOverride !== undefined && bp().xl,
     });
@@ -115,7 +121,7 @@ export function Table(
 function NoEntriesFound(): JSXElement {
   return (
     <div class="flex flex-row items-center justify-center rounded bg-sub-alt p-4 text-text">
-      <div>No entries found ¯\_(ツ)_/¯</div>
+      <div>还没有人上榜，去打一局吧</div>
     </div>
   );
 }
@@ -130,7 +136,7 @@ const friendsRankColumn = () =>
       meta: {
         align: "center",
         headerMeta: {
-          "aria-label": "Friends rank",
+          "aria-label": "好友排名",
           "data-balloon-pos": "down",
         },
       },
@@ -147,7 +153,7 @@ const rankColumn = (friendsOnly: boolean) =>
       meta: {
         align: "center",
         headerMeta: {
-          "aria-label": "Global rank",
+          "aria-label": "排名",
           "data-balloon-pos": "down",
         },
       },
@@ -162,7 +168,7 @@ const userColumn = ({
   createColumnHelper<DataTableFeatures, SpeedEntry | XpEntry>().accessor(
     "uid",
     {
-      header: "name",
+      header: "用户",
       cell: (info) =>
         userOverride?.() ?? (
           <User
@@ -252,10 +258,12 @@ function defineResponsivePair<T extends RowData>() {
 
 function getSpeedColumns({
   friendsOnly,
+  unit,
   userOverride,
   addHeader,
 }: {
   friendsOnly: boolean;
+  unit: TypingSpeedUnit;
   userOverride?: Accessor<JSXElement>;
   addHeader?: boolean;
 }): DataTableColumnDef<SpeedEntry>[] {
@@ -269,12 +277,13 @@ function getSpeedColumns({
       columns: [
         {
           path: "wpm",
-          header: getConfig.typingSpeedUnit,
-          format: (v) => formatTypingSpeed(v, { showDecimalPlaces: true }),
+          header: speedUnitLabel(unit),
+          format: (v) =>
+            formatTypingSpeed(v, { showDecimalPlaces: true, unit }),
         },
         {
           path: "acc",
-          header: "accuracy",
+          header: "准确率",
           format: (v) => formatPercentage(v, { showDecimalPlaces: true }),
         },
       ],
@@ -285,12 +294,13 @@ function getSpeedColumns({
       columns: [
         {
           path: "raw",
-          header: "raw",
-          format: (v) => formatTypingSpeed(v, { showDecimalPlaces: true }),
+          header: "原始速度",
+          format: (v) =>
+            formatTypingSpeed(v, { showDecimalPlaces: true, unit }),
         },
         {
           path: "consistency",
-          header: "consistency",
+          header: "稳定性",
           format: (v) => formatPercentage(v, { showDecimalPlaces: true }),
         },
       ],
@@ -299,18 +309,18 @@ function getSpeedColumns({
       mergedMeta: { breakpoint: "xs" },
     }),
     defineColumn("timestamp", {
-      header: "date",
+      header: "日期",
       cell: (info) =>
         info.getValue() !== undefined ? (
           addHeader ? (
             wrapWithHeader({
-              value: dateFormat(info.getValue(), "dd MMM yyyy HH:mm"),
-              header: "date",
+              value: dateFormat(info.getValue(), "yyyy-MM-dd HH:mm"),
+              header: "日期",
               enabled: true,
             })
           ) : (
             <div class="text-em-sm">
-              <div>{dateFormat(info.getValue(), "dd MMM yyyy")}</div>
+              <div>{dateFormat(info.getValue(), "yyyy-MM-dd")}</div>
               <div class="text-sub">{dateFormat(info.getValue(), "HH:mm")}</div>
             </div>
           )

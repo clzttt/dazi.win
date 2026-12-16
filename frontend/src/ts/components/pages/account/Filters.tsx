@@ -9,6 +9,7 @@ import { createMemo, createSignal, For, JSXElement, Show } from "solid-js";
 import { SetStoreFunction, unwrap } from "solid-js/store";
 import { z } from "zod";
 
+import { get as getServerConfiguration } from "../../../ape/server-configuration";
 import {
   deleteResultFilterPreset,
   insertResultFilterPreset,
@@ -235,7 +236,7 @@ export function Filters(props: {
         )}
       </AsyncContent>
       <div>
-        <H3 fa={{ icon: "fa-filter" }} text="filters" />
+        <H3 fa={{ icon: "fa-filter" }} text="筛选" />
         <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:flex lg:justify-evenly [&>button]:w-full">
           <Button
             text="all"
@@ -244,54 +245,56 @@ export function Filters(props: {
             }
           />
           <Button
-            text="current settings"
+            text="当前设置"
             onClick={() =>
               props.onChangeFilters(fromCurrentSettings(getTags()))
             }
           />
           <Button
-            text="advanced"
+            text="高级"
             active={isShowAdvanced()}
             onClick={() => setShowAdvanced((old) => !old)}
           />
-          <Button
-            text="save as preset"
-            onClick={() =>
-              showSimpleModal({
-                title: "New Filter Preset",
-                buttonText: "add",
-                schema: z.object({ name: PresetNameSchema }),
-                inputs: {
-                  name: {
-                    placeholder: "Preset Name",
-                    type: "text",
-                    preprocess: normalizeName,
+          <Show when={getServerConfiguration()?.results.filterPresets.enabled}>
+            <Button
+              text="保存为预设"
+              onClick={() =>
+                showSimpleModal({
+                  title: "New Filter Preset",
+                  buttonText: "add",
+                  schema: z.object({ name: PresetNameSchema }),
+                  inputs: {
+                    name: {
+                      placeholder: "Preset Name",
+                      type: "text",
+                      preprocess: normalizeName,
+                    },
                   },
-                },
 
-                execFn: async ({ name }) => {
-                  const filters = { ...unwrap(props.filters), _id: "tmp" };
+                  execFn: async ({ name }) => {
+                    const filters = { ...unwrap(props.filters), _id: "tmp" };
 
-                  try {
-                    await insertResultFilterPreset({
-                      name: normalizeName(name),
-                      filters,
-                    });
-                    return {
-                      status: "success",
-                      message: "Filter preset created",
-                    };
-                  } catch (e) {
-                    const message = createErrorMessage(
-                      e,
-                      "Error creating filter preset",
-                    );
-                    return { status: "error", message };
-                  }
-                },
-              })
-            }
-          />
+                    try {
+                      await insertResultFilterPreset({
+                        name: normalizeName(name),
+                        filters,
+                      });
+                      return {
+                        status: "success",
+                        message: "Filter preset created",
+                      };
+                    } catch (e) {
+                      const message = createErrorMessage(
+                        e,
+                        "Error creating filter preset",
+                      );
+                      return { status: "error", message };
+                    }
+                  },
+                })
+              }
+            />
+          </Show>
         </div>
         <Separator class="mb-4 block lg:hidden" />
         <ButtonGroup
@@ -299,23 +302,26 @@ export function Filters(props: {
           classOverride="grid gap-4 sm:grid-cols-2 lg:flex lg:justify-evenly [&>button]:w-full [&>button]:last:col-span-2"
           group="date"
           format={(val) => {
-            if (val === "all") return "all time";
-            if (val === "last_3months") return "last 3 months";
-            return replaceUnderscoresWithSpaces(val);
+            return dateFilterLabels[val];
           }}
         />
 
         <AnimeShow when={isShowAdvanced()} slide>
-          <H3 fa={{ icon: "fa-tools" }} text="advanced filters" class="mt-8" />
+          <H3 fa={{ icon: "fa-tools" }} text="高级筛选" class="mt-8" />
 
           <Button
-            text="clear filters"
+            text="清空筛选"
             onClick={() => props.onChangeFilters(noFilters())}
             class="mb-4 w-full"
           />
           <div class="gap-4 md:grid md:grid-cols-2">
             <ButtonGroup text="difficulty" icon="fa-star" group="difficulty" />
-            <ButtonGroup text="personal best" icon="fa-crown" group="pb" />
+            <ButtonGroup
+              text="personal best"
+              icon="fa-crown"
+              group="pb"
+              format={(val) => (val === "yes" ? "是" : "否")}
+            />
             <ButtonGroup text="mode" icon="fa-bars" group="mode" />
             <ButtonGroup
               text="quote length"
@@ -334,7 +340,7 @@ export function Filters(props: {
                 group="tags"
                 format={(tag) =>
                   tag === "none"
-                    ? "no tag"
+                    ? "无标签"
                     : (getTags().find((it) => it._id === tag)?.name ?? tag)
                 }
               />
@@ -347,7 +353,9 @@ export function Filters(props: {
                 "col-span-2": getTags().length === 0,
               })}
               format={(val) =>
-                val === "none" ? "no funbox" : replaceUnderscoresWithSpaces(val)
+                val === "none"
+                  ? "无趣味模式"
+                  : replaceUnderscoresWithSpaces(val)
               }
             />
             <Dropdown
@@ -363,6 +371,14 @@ export function Filters(props: {
     </div>
   );
 }
+
+export const dateFilterLabels: Record<keyof ResultFilters["date"], string> = {
+  all: "全部时间",
+  last_day: "最近一天",
+  last_week: "最近一周",
+  last_month: "最近一个月",
+  last_3months: "最近三个月",
+};
 
 function noFilters(): ResultFilters {
   const filters = structuredClone(defaultResultFilters);

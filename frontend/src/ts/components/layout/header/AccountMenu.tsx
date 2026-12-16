@@ -31,7 +31,7 @@ export function AccountMenu(props: Props): JSXElement {
         data-ui-element="accountMenu"
       >
         <Button
-          text="User stats"
+          text="我的成绩"
           class={buttonClass}
           fa={{
             icon: "fa-chart-line",
@@ -41,7 +41,7 @@ export function AccountMenu(props: Props): JSXElement {
         />
         <Show when={getServerConfiguration()?.connections.enabled}>
           <Button
-            text="Friends"
+            text="好友"
             class={`${buttonClass} relative`}
             fa={{
               icon: "fa-user-friends",
@@ -56,18 +56,20 @@ export function AccountMenu(props: Props): JSXElement {
             />
           </Button>
         </Show>
+        <Show when={getServerConfiguration()?.users.profiles.enabled}>
+          <Button
+            text="公开主页"
+            class={buttonClass}
+            fa={{
+              icon: "fa-globe-americas",
+              fixedWidth: true,
+            }}
+            to="/profile/$uidOrName"
+            params={{ uidOrName: getUserData()?.name ?? "" }}
+          />
+        </Show>
         <Button
-          text="Public profile"
-          class={buttonClass}
-          fa={{
-            icon: "fa-globe-americas",
-            fixedWidth: true,
-          }}
-          to="/profile/$uidOrName"
-          params={{ uidOrName: getUserData()?.name ?? "" }}
-        />
-        <Button
-          text="Account settings"
+          text="账号设置"
           class={buttonClass}
           fa={{
             icon: "fa-cog",
@@ -76,7 +78,7 @@ export function AccountMenu(props: Props): JSXElement {
           to="/account-settings"
         />
         <Button
-          text="Sign out"
+          text="退出登录"
           class={buttonClass}
           fa={{
             icon: "fa-sign-out-alt",

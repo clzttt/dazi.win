@@ -7,10 +7,13 @@ import type { NormalizedLocalResult } from "../../../collections/results";
 
 import { setConfig } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
+import { t } from "../../../i18n";
+import { speedUnitLabel } from "../../../states/speed-unit";
 import { getTheme } from "../../../theme/state";
 import { blendTwoHexColors } from "../../../utils/colors";
 import { formatAccuracy, formatTypingSpeed } from "../../../utils/format";
 import { findLineByLeastSquares } from "../../../utils/numbers";
+import { getLanguageDisplayString } from "../../../utils/strings";
 import { TypingSpeedUnitSettings } from "../../../utils/typing-speed-units";
 import { Button } from "../../common/Button";
 import { ChartJs } from "../../common/ChartJs";
@@ -207,7 +210,7 @@ export function HistoryChart(props: {
                 display: true,
                 title: {
                   display: true,
-                  text: props.typingSpeedUnit.fullUnitString,
+                  text: t(props.typingSpeedUnit.fullUnitString),
                 },
                 position: "right",
               },
@@ -226,7 +229,7 @@ export function HistoryChart(props: {
                 display: true,
                 title: {
                   display: true,
-                  text: "Accuracy",
+                  text: "准确率",
                 },
                 grid: {
                   display: false,
@@ -265,20 +268,20 @@ export function HistoryChart(props: {
 
                   beforeLabel: function (tooltipItem): string {
                     const result = props.results[tooltipItem.dataIndex];
-                    if (result === undefined) return "unknown";
+                    if (result === undefined) return "未知";
 
                     if (tooltipItem.datasetIndex !== 0) {
-                      return `error rate: ${formatAcc(100 - result.acc)}\nacc: ${formatAcc(result.acc)}`;
+                      return `错误率：${formatAcc(100 - result.acc)}\n准确率：${formatAcc(result.acc)}`;
                     }
 
                     let label =
-                      `${getConfig.typingSpeedUnit}: ${formatSpeed(result.wpm)}` +
+                      `速度：${formatSpeed(result.wpm)} ${speedUnitLabel(getConfig.typingSpeedUnit)}` +
                       "\n" +
-                      `raw: ${formatSpeed(result.rawWpm)}` +
+                      `原始速度：${formatSpeed(result.rawWpm)}` +
                       "\n" +
-                      `acc: ${formatAcc(result.acc)}` +
+                      `准确率：${formatAcc(result.acc)}` +
                       "\n\n" +
-                      `mode: ${result.mode} `;
+                      `模式：${t(result.mode)} `;
 
                     if (result.mode === "time") {
                       label += result.mode2;
@@ -287,18 +290,18 @@ export function HistoryChart(props: {
                     }
 
                     let diff = result.difficulty ?? "normal";
-                    label += `\ndifficulty: ${diff}`;
+                    label += `\n难度：${t(diff)}`;
 
                     label +=
                       "\n" +
-                      `punctuation: ${result.punctuation}` +
+                      `标点：${result.punctuation ? "开" : "关"}` +
                       "\n" +
-                      `language: ${result.language}` +
-                      `${result.isPb ? "\n\nnew personal best" : ""}` +
+                      `语言：${getLanguageDisplayString(result.language)}` +
+                      `${result.isPb ? "\n\n新的个人最佳" : ""}` +
                       "\n\n" +
-                      `date: ${dateFormat(
+                      `日期：${dateFormat(
                         new Date(result.timestamp),
-                        "dd MMM yyyy HH:mm",
+                        "yyyy-MM-dd HH:mm",
                       )}`;
 
                     return label;
@@ -322,25 +325,25 @@ export function HistoryChart(props: {
         <div class="grid grid-cols-4 gap-2 text-em-xs max-[475px]:grid-cols-2">
           <Button
             fa={{ icon: "fa-tachometer-alt", fixedWidth: true }}
-            text="Speed"
+            text="速度"
             onClick={toggleAccountChart(0)}
             active={getConfig.accountChart[0] === "on"}
           />
           <Button
             fa={{ icon: "fa-bullseye", fixedWidth: true }}
-            text="Accuracy"
+            text="准确率"
             onClick={toggleAccountChart(1)}
             active={getConfig.accountChart[1] === "on"}
           />
           <Button
             fa={{ icon: "fa-chart-line", fixedWidth: true }}
-            text="Avg of 10"
+            text="10 次均值"
             onClick={toggleAccountChart(2)}
             active={getConfig.accountChart[2] === "on"}
           />
           <Button
             fa={{ icon: "fa-chart-line", fixedWidth: true }}
-            text="Avg of 100"
+            text="100 次均值"
             onClick={toggleAccountChart(3)}
             active={getConfig.accountChart[3] === "on"}
           />
@@ -363,9 +366,11 @@ function Trend(props: { results: NormalizedLocalResult<Mode>[] }): JSXElement {
 
     const wpmChange = line[1][1] - line[0][1];
     const wpmChangePerHour = wpmChange * (3600 / totalSecondsFiltered);
+    // one result: no trend
+    if (!Number.isFinite(wpmChangePerHour)) return undefined;
     const plus = wpmChangePerHour > 0 ? "+" : "";
 
-    return `Speed change per hour spent typing: ${plus}${formatTypingSpeed(wpmChangePerHour, { showDecimalPlaces: true })} ${getConfig.typingSpeedUnit}`;
+    return `每练习 1 小时，速度变化：${plus}${formatTypingSpeed(wpmChangePerHour, { showDecimalPlaces: true })} ${speedUnitLabel(getConfig.typingSpeedUnit)}`;
   });
 
   return (

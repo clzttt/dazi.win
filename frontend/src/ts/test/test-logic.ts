@@ -916,7 +916,7 @@ function onResult({
     // no backend: the result is kept in this browser (saved below, after
     // the pb check against the earlier results)
   } else {
-    // logged out
+    // a guest: kept in this browser too (below), like offline
     void logAnalyticsEvent("testCompletedNoLogin");
     if (!dontSave) {
       // if its valid save it for later; the log always goes with it: whether
@@ -929,7 +929,6 @@ function onResult({
         }),
       });
     }
-    dontSave = true;
   }
 
   const details: ResultDetails = {
@@ -946,7 +945,7 @@ function onResult({
 
   const pbEligibility = getPbEligibility(completedEvent, dontSave);
   updateCrown(completedEvent, pbEligibility);
-  if (isOfflineMode() && !dontSave) {
+  if (uid === null && !dontSave) {
     void addLocalResult(
       toLocalResult(completedEvent, pbEligibility?.value === true),
     );
@@ -1113,7 +1112,7 @@ async function saveResult(
 export function fail(reason: string): void {
   if (reason === "slow timer") {
     showNoticeNotification(
-      'This could be caused by "efficiency mode" on Microsoft Edge.',
+      "可能是浏览器的节能模式（如 Microsoft Edge 的“效率模式”）或页面在后台导致的。",
     );
     slowTimerNotificationIds.push(
       showErrorNotification(

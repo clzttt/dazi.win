@@ -19,7 +19,7 @@ export function ProfilePage(): JSXElement {
       <Show when={profileQuery.isError}>
         <div class="flex items-baseline gap-2 text-error">
           <Fa icon="fa-times" />
-          <span>User {params().uidOrName} not found</span>
+          <span>没有找到用户「{params().uidOrName}」</span>
         </div>
       </Show>
     </div>

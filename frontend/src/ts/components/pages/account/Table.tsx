@@ -7,13 +7,18 @@ import { Accessor, createMemo, createSignal, JSXElement, Show } from "solid-js";
 import type { NormalizedLocalResult } from "../../../collections/results";
 
 import { getConfig } from "../../../config/store";
+import { t } from "../../../i18n";
 import { getTags, type Tag } from "../../../queries/tags";
 import { showEditResultTagsModal } from "../../../states/edit-result-tags";
 import { showModal } from "../../../states/modals";
 import { showNoticeNotification } from "../../../states/notifications";
+import { speedUnitLabel } from "../../../states/speed-unit";
 import { cn } from "../../../utils/cn";
 import { formatPercentage, formatTypingSpeed } from "../../../utils/format";
-import { replaceUnderscoresWithSpaces } from "../../../utils/strings";
+import {
+  getLanguageDisplayString,
+  replaceUnderscoresWithSpaces,
+} from "../../../utils/strings";
 import { Button } from "../../common/Button";
 import { Fa, FaProps } from "../../common/Fa";
 import {
@@ -114,12 +119,12 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("wpm", {
-      header: getConfig.typingSpeedUnit,
+      header: speedUnitLabel(getConfig.typingSpeedUnit),
       cell: (info) =>
         formatTypingSpeed(info.getValue(), { showDecimalPlaces: true }),
     }),
     defineColumn("rawWpm", {
-      header: "raw",
+      header: "原始速度",
       cell: (info) =>
         formatTypingSpeed(info.getValue(), { showDecimalPlaces: true }),
       meta: {
@@ -127,7 +132,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("acc", {
-      header: "accuracy",
+      header: "准确率",
       cell: (info) =>
         formatPercentage(info.getValue(), { showDecimalPlaces: true }),
       meta: {
@@ -135,7 +140,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("consistency", {
-      header: "consistency",
+      header: "稳定性",
       cell: (info) =>
         formatPercentage(info.getValue(), { showDecimalPlaces: true }),
       meta: {
@@ -143,7 +148,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("charStats", {
-      header: "chars",
+      header: "字符",
       cell: (info) =>
         `${info.row.original.charStats[0]}/${info.row.original.charStats[1]}/${info.row.original.charStats[2]}/${info.row.original.charStats[3]}`,
       meta: {
@@ -151,16 +156,16 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("mode", {
-      header: "mode",
+      header: "模式",
       enableSorting: false,
       cell: (info) =>
-        `${info.getValue()} ${info.row.original.mode2 === "custom" ? "" : info.row.original.mode2}`,
+        `${t(info.getValue())} ${info.row.original.mode2 === "custom" ? "" : info.row.original.mode2}`,
       meta: {
         breakpoint: "md",
       },
     }),
     defineColumn("_id", {
-      header: "info",
+      header: "详情",
       enableSorting: false,
       cell: (info) => {
         const hasChart =
@@ -169,32 +174,35 @@ function getColumns<M extends Mode>({
 
         return (
           <div class="flex gap-0.5">
-            <span aria-label={info.row.original.language} data-balloon-pos="up">
+            <span
+              aria-label={getLanguageDisplayString(info.row.original.language)}
+              data-balloon-pos="up"
+            >
               <Fa icon="fa-globe-americas" fixedWidth={true} />
             </span>
             <span
-              aria-label={info.row.original.difficulty}
+              aria-label={t(info.row.original.difficulty)}
               data-balloon-pos="up"
             >
               <Fa {...difficultyIcon(info.row.original.difficulty)} />
             </span>
             <Show when={info.row.original.punctuation}>
-              <span aria-label="punctuation" data-balloon-pos="up">
+              <span aria-label="标点" data-balloon-pos="up">
                 <Fa icon="fa-at" fixedWidth={true} />
               </span>
             </Show>
             <Show when={info.row.original.numbers}>
-              <span aria-label="numbers" data-balloon-pos="up">
+              <span aria-label="数字" data-balloon-pos="up">
                 <Fa icon="fa-hashtag" fixedWidth={true} />
               </span>
             </Show>
             <Show when={info.row.original.blindMode}>
-              <span aria-label="blind mode" data-balloon-pos="up">
+              <span aria-label="盲打模式" data-balloon-pos="up">
                 <Fa icon="fa-eye-slash" fixedWidth={true} />
               </span>
             </Show>
             <Show when={info.row.original.lazyMode}>
-              <span aria-label="lazy mode" data-balloon-pos="up">
+              <span aria-label="懒惰模式" data-balloon-pos="up">
                 <Fa icon="fa-couch" fixedWidth={true} />
               </span>
             </Show>
@@ -210,11 +218,7 @@ function getColumns<M extends Mode>({
             </Show>
             <span
               data-balloon-pos="up"
-              aria-label={
-                hasChart
-                  ? "View graph"
-                  : "Graph history is not available for long tests"
-              }
+              aria-label={hasChart ? "查看图表" : "较长的测试没有保存图表"}
             >
               <Button
                 disabled={!hasChart}
@@ -234,7 +238,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("tags", {
-      header: "tags",
+      header: "标签",
       enableSorting: false,
       cell: (info) => {
         const hasTags = () => info.getValue().length > 0;
@@ -254,16 +258,15 @@ function getColumns<M extends Mode>({
                     .getValue()
                     .map(
                       (it) =>
-                        tags.find((tag) => tag._id === it)?.name ??
-                        "unknown tag",
+                        tags.find((tag) => tag._id === it)?.name ?? "未知标签",
                     )
                     .join(", ")
-                : "no tags",
+                : "无标签",
             }}
             onClick={() => {
               if (tags.length === 0) {
                 showNoticeNotification(
-                  "You have no tags. You can create one in the tags section of the settings page.",
+                  "你还没有标签，可以在设置页的「标签」部分创建。",
                 );
                 return;
               }
@@ -281,11 +284,11 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("timestamp", {
-      header: "date",
+      header: "日期",
       cell: (info) => (
         <>
           <div class="text-em-sm">
-            {dateFormat(info.getValue(), "dd MMM yyyy")}
+            {dateFormat(info.getValue(), "yyyy-MM-dd")}
           </div>
           <div class="text-em-sm text-sub">
             {dateFormat(info.getValue(), "HH:mm")}

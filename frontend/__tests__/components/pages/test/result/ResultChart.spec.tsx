@@ -68,10 +68,10 @@ describe("ResultChart", () => {
 
     expect(queryByText("suspended")).toBeNull();
     expect(queryByTestId("chart")).not.toBeNull();
-    expect(getByTestId("chart")).not.toHaveTextContent("PB");
+    expect(getByTestId("chart")).not.toHaveTextContent("最佳");
 
     tagNames.set?.("tag1", "speed");
 
-    expect(getByTestId("chart")).toHaveTextContent("speed PB: 100.00");
+    expect(getByTestId("chart")).toHaveTextContent("speed 最佳：100.00");
   });
 });

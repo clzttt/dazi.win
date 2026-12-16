@@ -225,6 +225,51 @@ describe("dazi auth provider", () => {
     expect(settled).toBe("pending");
   });
 
+  it("signs in again with a third party back to the same tab", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", {
+      origin: "https://dazi.win",
+      pathname: "/account-settings",
+      search: "?tab=dangerZone",
+      assign,
+    });
+    const { calls } = mockApi({
+      "GET /api/auth/get-session": { body: session({ name: "name" }) },
+      "GET /api/auth/providers": { body: ["password", "wechat"] },
+      "POST /api/auth/sign-in/social": {
+        body: { url: "https://open.weixin.qq.com/connect", redirect: true },
+      },
+    });
+    const provider = await createDaziAuthProvider();
+    await provider.init(vi.fn());
+    void provider.reauthenticate({ method: "wechat" });
+
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled());
+    const request = calls.find(
+      (it) => it.key === "POST /api/auth/sign-in/social",
+    );
+    expect(JSON.parse(request?.init.body as string)).toMatchObject({
+      provider: "wechat",
+      callbackURL: "https://dazi.win/account-settings?tab=dangerZone",
+    });
+  });
+
+  it("says when an action needs a recent sign in", async () => {
+    mockApi({
+      "GET /api/auth/get-session": { body: session({ name: "name" }) },
+      "GET /api/auth/providers": { body: ["password", "google"] },
+      "POST /api/auth/unlink-account": {
+        status: 403,
+        body: { code: "SESSION_NOT_FRESH", message: "Session is not fresh" },
+      },
+    });
+    const provider = await createDaziAuthProvider();
+    await provider.init(vi.fn());
+    await expect(provider.removeMethod("google")).rejects.toMatchObject({
+      code: "sessionNotFresh",
+    });
+  });
+
   it("signs out and reports it", async () => {
     mockApi({
       "GET /api/auth/get-session": { body: session({ name: "name" }) },

@@ -32,7 +32,7 @@ export function ProfileSearchPage(): JSXElement {
       }
     },
     onSubmitInvalid: () => {
-      showNoticeNotification("Please fill in all fields");
+      showNoticeNotification("请输入用户名");
     },
   }));
 
@@ -51,7 +51,7 @@ export function ProfileSearchPage(): JSXElement {
         }}
       >
         <div class="text-center">
-          <H2 class="text-2xl" text="Profile lookup" />
+          <H2 class="text-2xl" text="查找用户" />
         </div>
 
         <div class="flex w-full gap-2 text-xl">
@@ -66,16 +66,16 @@ export function ProfileSearchPage(): JSXElement {
                     const result = await queryClient.query(
                       getUserProfile(field.value),
                     );
-                    return result !== null ? undefined : "Unknown user";
+                    return result !== null ? undefined : "没有这个用户";
                   } catch {
-                    return "Unknown user";
+                    return "没有这个用户";
                   }
                 },
               }}
               children={(field) => (
                 <InputField
                   field={field}
-                  placeholder="username"
+                  placeholder="用户名"
                   autocomplete="new-username"
                   disabled={!isEditable()}
                   ref={(el) => (inputRef = el)}

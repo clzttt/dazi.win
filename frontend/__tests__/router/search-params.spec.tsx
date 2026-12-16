@@ -283,11 +283,20 @@ describe("search params", () => {
 
     it("shows the tab from the url", async () => {
       const { app, shown } = renderAccountSettings(
+        "/account-settings?tab=dangerZone",
+      );
+      await app.settle();
+
+      expect(shown()).toBe("dangerZone");
+    });
+
+    it("shows the account tab for a tab not on this site", async () => {
+      const { app, shown } = renderAccountSettings(
         "/account-settings?tab=apeKeys",
       );
       await app.settle();
 
-      expect(shown()).toBe("apeKeys");
+      expect(shown()).toBe("account");
     });
 
     it("shows the account tab for a missing or invalid tab", async () => {

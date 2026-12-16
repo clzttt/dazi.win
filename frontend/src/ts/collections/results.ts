@@ -29,6 +29,7 @@ import {
 import { queryOptions } from "@tanstack/solid-query";
 import { Accessor, createMemo, createRoot, createSignal } from "solid-js";
 import Ape from "../ape";
+import { get as getServerConfiguration } from "../ape/server-configuration";
 import { createEffectOn } from "../hooks/effects";
 import { queryClient } from "../queries";
 import { baseKey } from "../queries/utils/keys";
@@ -487,7 +488,10 @@ export function saveLocalResult(data: SaveLocalResultData): void {
   }
 
   if (data.streak !== undefined) setStreak(data.streak);
-  if (data.xp !== undefined) addXp(data.xp, data.xpBreakdown);
+  // xp is off on this site: the server sends 0 and no breakdown
+  if (data.xp !== undefined && getServerConfiguration()?.users.xp.enabled) {
+    addXp(data.xp, data.xpBreakdown);
+  }
 }
 
 export async function deleteLocalTag(
@@ -782,6 +786,12 @@ function buildSettingsResultsQuery(
 }
 
 /** Whether the results downloaded (a failed download isn't ready). */
+/** Downloads the results again: after the server got results some other
+ * way (an import). */
+export async function refetchResults(): Promise<void> {
+  await resultsCollection.utils.refetch();
+}
+
 export function isResultsReady(): boolean {
   return isDownloaded(resultsCollection);
 }

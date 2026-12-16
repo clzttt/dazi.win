@@ -10,6 +10,16 @@ import { Button } from "../../common/Button";
 
 type GroupItem<T> = { id: T; text: string; icon: FaSolidIcon };
 
+/** The all-time boards' languages (worker/api/leaderboards.ts), as shown. */
+export const LEADERBOARD_LANGUAGE_NAMES: Partial<Record<Language, string>> = {
+  english: "English",
+  chinese_simplified: "简体中文",
+  pinyin: "拼音",
+};
+
+export const leaderboardLanguageName = (language: Language): string =>
+  LEADERBOARD_LANGUAGE_NAMES[language] ?? language;
+
 type LanguagesByModeByMode2 = Partial<Record<Mode, Record<string, Language[]>>>;
 
 type ValidLeaderboards = {
@@ -25,6 +35,9 @@ export function Sidebar(props: {
   onSelect: (selection: Selection) => void;
   validModeRules: ValidModeRule[];
   connectionsEnabled: boolean;
+  /** daily and weekly xp boards: shown when the server has them */
+  dailyEnabled: boolean;
+  weeklyEnabled: boolean;
 }): JSXElement {
   const updateSelection = (patch: Partial<Selection>) => {
     props.onSelect(
@@ -50,28 +63,39 @@ export function Sidebar(props: {
     updateSelection({ friendsOnly });
   };
 
+  const typeItems = (): GroupItem<Selection["type"]>[] => [
+    { id: "allTime", text: "总榜", icon: "fa-globe-americas" },
+    ...(props.weeklyEnabled
+      ? [
+          {
+            id: "weekly" as const,
+            text: "每周经验榜",
+            icon: "fa-calendar-day" as const,
+          },
+        ]
+      : []),
+    ...(props.dailyEnabled
+      ? [{ id: "daily" as const, text: "每日榜", icon: "fa-sun" as const }]
+      : []),
+  ];
+
   return (
     <>
-      <Group
-        selected={props.selection().type}
-        onSelect={selectType}
-        items={[
-          {
-            id: "allTime",
-            text: "all-time english",
-            icon: "fa-globe-americas",
-          },
-          { id: "weekly", text: "weekly xp", icon: "fa-calendar-day" },
-          { id: "daily", text: "daily", icon: "fa-sun" },
-        ]}
-      />
+      {/* only the all-time boards: no choice to make */}
+      <Show when={typeItems().length > 1}>
+        <Group
+          selected={props.selection().type}
+          onSelect={selectType}
+          items={typeItems()}
+        />
+      </Show>
       <Show when={isAuthenticated() && props.connectionsEnabled}>
         <Group
           selected={props.selection().friendsOnly}
           onSelect={selectFriendsOnly}
           items={[
-            { id: false, text: "everyone", icon: "fa-users" },
-            { id: true, text: "friends only", icon: "fa-user-friends" },
+            { id: false, text: "所有人", icon: "fa-users" },
+            { id: true, text: "仅好友", icon: "fa-user-friends" },
           ]}
         />
       </Show>
@@ -89,12 +113,14 @@ export function Sidebar(props: {
           )}
         />
       </Show>
-      <Show when={props.selection().type === "daily"}>
+      <Show when={props.selection().type !== "weekly"}>
         <Group
           selected={props.selection().language}
           onSelect={selectLanguage}
           items={getLanguageButtons(
-            getValidLeaderboards(props.validModeRules).daily,
+            getValidLeaderboards(props.validModeRules)[
+              props.selection().type as "allTime" | "daily"
+            ],
             props.selection().mode,
             props.selection().mode2,
           )}
@@ -174,7 +200,8 @@ function normalizeSelection(
   }
 
   if (!language || !supportedLanguages.includes(language)) {
-    language = supportedLanguages.sort()[0] as Language;
+    // the first listed: English on the all-time boards
+    language = supportedLanguages[0] as Language;
   }
 
   return { ...draft, mode, mode2, language };
@@ -192,7 +219,7 @@ function getModeButtons(
       )
       .flatMap(([mode2]) => ({
         id: { mode, mode2 },
-        text: `${mode} ${mode2}`,
+        text: mode === "time" ? `${mode2} 秒` : `${mode2} 词`,
         icon: mode === "time" ? "fa-clock" : "fa-align-left",
       })),
   );
@@ -209,7 +236,7 @@ function getLanguageButtons(
 
   return (valid[mode]?.[mode2] ?? []).map((language) => ({
     id: language,
-    text: language,
+    text: leaderboardLanguageName(language),
     icon: "fa-globe",
   }));
 }
@@ -229,10 +256,11 @@ function getValidLeaderboards(
   });
 
   return {
+    // worker/api/leaderboards.ts: English, Chinese and pinyin
     allTime: {
       time: {
-        "15": ["english"],
-        "60": ["english"],
+        "15": ["english", "chinese_simplified", "pinyin"],
+        "60": ["english", "chinese_simplified", "pinyin"],
       },
     },
     weekly: {},

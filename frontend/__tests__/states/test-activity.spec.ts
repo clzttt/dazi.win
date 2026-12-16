@@ -1206,8 +1206,8 @@ describe("test-activity.ts", () => {
       );
 
       expect(days[364]).toBeDate("2024-04-07").toHaveTests(5);
-      expect(days[365]?.label).toEqual("no activity on Monday 08 Apr 2024");
-      expect(days[366]?.label).toEqual("no activity on Tuesday 09 Apr 2024");
+      expect(days[365]?.label).toEqual("2024-04-08：无记录");
+      expect(days[366]?.label).toEqual("2024-04-09：无记录");
       expect(days[367]).toBeDate("2024-04-10").toHaveTests(5).toHaveLevel(2);
     });
   });
@@ -1351,8 +1351,8 @@ function getData(from: string, to: string): number[] {
 
 expect.extend({
   toBeDate(received: TestActivityCell, expected: string): MatcherResult {
-    const expectedDate = Dates.format(getDate(expected), "EEEE dd MMM yyyy");
-    const actual = received.label?.substring(received.label.indexOf("on") + 3);
+    const expectedDate = Dates.format(getDate(expected), "yyyy-MM-dd");
+    const actual = received.label?.split("：")[0];
 
     return {
       pass: actual === expectedDate,
@@ -1362,8 +1362,8 @@ expect.extend({
     };
   },
   toHaveTests(received: TestActivityCell, expected: number): MatcherResult {
-    const expectedLabel = `${expected} ${expected === 1 ? "test" : "tests"}`;
-    const actual = received.label?.substring(0, received.label.indexOf(" on"));
+    const expectedLabel = `${expected} 次测试`;
+    const actual = received.label?.split("：")[1];
 
     return {
       pass: actual === expectedLabel,

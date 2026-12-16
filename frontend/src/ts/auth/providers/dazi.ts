@@ -97,6 +97,10 @@ function toAuthError(answer: Answer): AuthError {
     FAILED_TO_UNLINK_LAST_ACCOUNT: ["unknown", "至少要保留一种登录方式"],
     ACCOUNT_NOT_FOUND: ["unknown", "没有找到这种登录方式"],
     SESSION_EXPIRED: ["unknown", "登录已过期，请重新登录"],
+    SESSION_NOT_FRESH: [
+      "sessionNotFresh",
+      "登录已超过 24 小时，请重新登录验证后再试",
+    ],
   };
   const match = known[code];
   if (match !== undefined) return new AuthError(match[0], match[1]);
@@ -237,11 +241,11 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
 
     async reauthenticate(options) {
       if (!isPasswordMethod(options)) {
-        // back on this page, signed in again
+        // back on this page (and tab), signed in again
         await redirectTo(
           "/sign-in/social",
           options.method,
-          window.location.pathname,
+          window.location.pathname + window.location.search,
         );
         return;
       }

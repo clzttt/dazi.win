@@ -13,7 +13,7 @@ import { Result } from "@monkeytype/util/trycatch";
 
 import Ape from "../ape";
 import { configurationPromise } from "../ape/server-configuration";
-import { fetchUserFromApi } from "../ape/user";
+import { clearUserResponse, fetchUserFromApi } from "../ape/user";
 import type { NormalizedLocalResult } from "../collections/results";
 import { UserData } from "../constants/user-data";
 import { isAuthenticated } from "../auth/state";
@@ -30,7 +30,7 @@ import {
 } from "./utils/optimistic-mutation";
 import { createSessionQuery } from "./utils/session-query";
 import { getLocalBest } from "../local-results/store";
-import { isOfflineMode } from "../utils/env";
+import { usesLocalResults } from "../local-results/mode";
 
 /** The cached user. Readonly: writes go through `userQuery.update`. */
 export type CachedUser = DeepReadonly<UserData>;
@@ -130,6 +130,13 @@ export async function loadUserData(): Promise<CachedUser> {
   }
 
   return getUserData() as CachedUser;
+}
+
+/** Downloads the user again, past the response the load shares: after the
+ * server changed it some other way (an import of results). */
+export async function refreshUserData(): Promise<void> {
+  clearUserResponse();
+  await loadUserData();
 }
 
 // --- Direct writes: mirror what the server already did ---
@@ -388,7 +395,7 @@ export function getLocalPB<M extends Mode>(
 ): PersonalBest | undefined {
   if (!funboxes.every((f) => f.canGetPb)) return undefined;
 
-  if (isOfflineMode()) {
+  if (usesLocalResults()) {
     const best = getLocalBest({
       mode,
       mode2,

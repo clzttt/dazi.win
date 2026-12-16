@@ -11,7 +11,7 @@ import solidPlugin from "vite-plugin-solid";
 const plugins = [
   languageHashes({ skip: true }),
   envConfig({ isDevelopment: true, clientVersion: "TESTING", env: {} }),
-  seo(),
+  seo({ online: true }), // as envConfig: dev, OFFLINE unset
   solidPlugin({ hot: false }),
 ];
 

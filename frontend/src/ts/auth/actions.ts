@@ -1,4 +1,5 @@
 import Ape from "../ape";
+import { setFreshSignInNeededFor } from "../states/account-settings";
 import { hideLoaderBar, showLoaderBar } from "../states/loader-bar";
 import {
   addNotificationWithLevel,
@@ -161,31 +162,58 @@ async function addPasswordMethod(options: {
   }
 }
 
-/** Removes an auth method: a third party by its id, or `"password"`. */
+/**
+ * Removes an auth method: a third party by its id, or `"password"`. With
+ * `password`, proves presence with it first. Without (the user signs in with
+ * third parties only), relies on the session: signing in again to prove
+ * presence is a page redirect, after which nothing here would run. The
+ * server refuses an old session; the user is then offered to sign in again
+ * (`setFreshSignInNeededFor`).
+ */
 export async function removeAuthMethod(
   authMethod: string,
-  reauthOptions: ReauthOptions,
+  password?: string,
 ): Promise<AuthActionResult> {
-  const reauth = await reauthenticate(reauthOptions);
-  if (reauth.status !== "success") return reauth;
+  if (password !== undefined) {
+    const reauth = await reauthenticate({ method: "password", password });
+    if (reauth.status !== "success") return reauth;
+  }
 
+  const methodName = getAuthMethodDisplay(authMethod);
   try {
     await unlinkMethod(authMethod);
   } catch (e) {
+    if (e instanceof AuthError && e.code === "sessionNotFresh") {
+      setFreshSignInNeededFor(`解绑${methodName}`);
+      showNoticeNotification(e.message);
+      return { status: "notice" };
+    }
     showErrorNotification(
       createErrorMessage(
         e,
         authMethod === "password"
-          ? "Failed to remove password authentication"
-          : `Failed to unlink ${getAuthMethodDisplay(authMethod)} account`,
+          ? "移除密码登录失败"
+          : `解绑${methodName}失败`,
       ),
     );
     return { status: "error" };
   }
   showSuccessNotification(
-    `${getAuthMethodDisplay(authMethod)} authentication removed`,
+    authMethod === "password" ? "已移除密码登录" : `已解绑${methodName}`,
   );
   return { status: "success" };
+}
+
+/**
+ * Signs in again with a third party, back to this page: a fresh session for
+ * an action the server refused an old one (`setFreshSignInNeededFor`).
+ */
+export async function signInAgain(): Promise<void> {
+  // a third party: with a password, the action asks for it instead
+  const method = pickReauthMethod("password");
+  if (method === undefined) return;
+  // redirects; resolves only on failure (told already)
+  await reauthenticate({ method });
 }
 
 export function signOut(): AuthActionResult {

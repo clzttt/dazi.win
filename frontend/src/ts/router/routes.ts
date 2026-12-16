@@ -290,16 +290,14 @@ const leaderboards = createRoute({
   },
 });
 
-// the results saved in this browser: only without a backend (the account
-// page has them otherwise)
+// the results saved in this browser: offline, and online for guests and
+// for whoever signs in on this browser (until they move them to their
+// account, which shows them)
 const history = createRoute({
   getParentRoute: () => userDataRoute,
   path: "/history",
   staticData: { page: "history" },
   component: createRouterPage(HistoryPage),
-  beforeLoad: () => {
-    if (!isOfflineMode()) redirect({ to: "/", throw: true });
-  },
 });
 
 const about = createRoute({

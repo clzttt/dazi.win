@@ -5,6 +5,7 @@ import { pickReauthMethod, reauthenticate } from "../../../auth/actions";
 import { isAuthenticated } from "../../../auth/state";
 import { resetConfig } from "../../../config/lifecycle";
 import { resetPersonalBests } from "../../../queries/user";
+import { setFreshSignInNeededFor } from "../../../states/account-settings";
 import { showNoticeNotification } from "../../../states/notifications";
 import { ExecReturn, showSimpleModal } from "../../../states/simple-modal";
 import FileStorage from "../../../utils/file-storage";
@@ -13,17 +14,28 @@ import { getPasswordSchema } from "../../common/form/utils";
 
 export function showDeleteAccountModal(): void {
   showReauthConfirmModal({
-    title: "Delete account",
-    buttonText: "delete",
-    confirmText: `I understand that all my data will be deleted and cannot be recovered.`,
-    action: async () => {
-      showNoticeNotification("Deleting all data...");
+    title: "删除账号",
+    buttonText: "删除",
+    confirmText: "我明白我的全部数据都会被删除，且无法恢复。",
+    action: async ({ withPassword }) => {
+      showNoticeNotification("正在删除全部数据…");
       const response = await Ape.users.delete();
+
+      // a third party user's session is over a day old: the account
+      // settings offer to sign in again, then they delete again
+      if (response.status === 401 && !withPassword) {
+        setFreshSignInNeededFor("删除账号");
+        return {
+          status: "notice",
+          message: "登录已超过 24 小时，请先重新登录验证，再删除账号",
+          alwaysHide: true,
+        };
+      }
 
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "Failed to delete user data",
+          message: "删除账号失败",
           notificationOptions: { response },
         };
       }
@@ -31,7 +43,7 @@ export function showDeleteAccountModal(): void {
 
       return {
         status: "success",
-        message: "Account deleted, goodbye",
+        message: "账号已删除，再见",
       };
     },
   });
@@ -121,15 +133,15 @@ export function showResetPersonalBestsModal(): void {
 
 export function showRevokeAllTokensModal() {
   showReauthConfirmModal({
-    title: "Revoke all tokens",
-    confirmText: `I understand that all my tokens will get revoked and that I will be logged out of all devices.`,
-    buttonText: "revoke all",
+    title: "退出所有设备",
+    confirmText: "我明白所有设备（包括当前设备）都会退出登录。",
+    buttonText: "全部退出",
     action: async () => {
       const response = await Ape.users.revokeAllTokens();
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "Failed to revoke tokens",
+          message: "退出所有设备失败",
           notificationOptions: { response },
         };
       }
@@ -138,7 +150,7 @@ export function showRevokeAllTokensModal() {
 
       return {
         status: "success",
-        message: "Tokens revoked",
+        message: "已退出所有设备",
       };
     },
   });
@@ -148,7 +160,9 @@ function showReauthConfirmModal(options: {
   title: string;
   buttonText: string;
   confirmText: string;
-  action: () => Promise<ExecReturn>;
+  /** `withPassword`: the user just proved presence with their password;
+   * else (third parties only) only the session vouches for them */
+  action: (context: { withPassword: boolean }) => Promise<ExecReturn>;
 }): void {
   if (!isAuthenticated()) return;
   const reauthMethod = pickReauthMethod();
@@ -157,16 +171,15 @@ function showReauthConfirmModal(options: {
 
   showSimpleModal({
     title: options.title,
-    buttonText: withPassword
-      ? options.buttonText
-      : `reauthenticate to ${options.buttonText}`,
+    buttonText: options.buttonText,
     schema: z.object({
-      password: getPasswordSchema(),
+      // hidden and empty for a third party user
+      password: withPassword ? getPasswordSchema() : z.string(),
       confirm: z.literal(true),
     }),
     inputs: {
       password: {
-        placeholder: "password",
+        placeholder: "当前密码",
         type: "password",
         hidden: !withPassword,
       },
@@ -177,17 +190,18 @@ function showReauthConfirmModal(options: {
     },
 
     execFn: async ({ password }) => {
-      const reauth = await reauthenticate(
-        withPassword
-          ? { method: "password", password }
-          : { method: reauthMethod },
-      );
-      if (reauth.status !== "success") {
-        // reauthenticate already told the user
-        return { status: reauth.status, showNotification: false };
+      // a third party proves presence by signing in again, a page redirect
+      // after which the action would never run: the confirmation and the
+      // session do (the server refuses an old session where it matters)
+      if (withPassword) {
+        const reauth = await reauthenticate({ method: "password", password });
+        if (reauth.status !== "success") {
+          // reauthenticate already told the user
+          return { status: reauth.status, showNotification: false };
+        }
       }
 
-      return options.action();
+      return options.action({ withPassword });
     },
   });
 }

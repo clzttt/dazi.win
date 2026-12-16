@@ -6,7 +6,7 @@ import { getLocalPB } from "../queries/user";
 import { formatTypingSpeed } from "../utils/format";
 import { hideCrown, ResultTag, resultState, showCrown } from "../states/result";
 import { CompletedResult } from "../states/test";
-import { isOfflineMode } from "../utils/env";
+import { usesLocalResults } from "../local-results/mode";
 
 export type PbEligibility = {
   value: boolean;
@@ -66,9 +66,9 @@ export function updateCrown(
     if (pbDiff <= 0) {
       hideCrown();
     } else {
-      //show half crown as the pb is not confirmed by the server (offline
-      //there is no server: the local pb is the pb)
-      showCrown(isOfflineMode() ? "normal" : "pending", `+${diffText}`);
+      //show half crown as the pb is not confirmed by the server (results
+      //kept in this browser have none: the local pb is the pb)
+      showCrown(usesLocalResults() ? "normal" : "pending", `+${diffText}`);
     }
   } else if (pbDiff <= 0) {
     showCrown(
@@ -119,7 +119,7 @@ export function getResultTags(
     const resultTag: ResultTag = {
       id: tag._id,
       isPb: false,
-      balloon: `PB: ${tpb}`,
+      balloon: `最佳：${tpb}`,
     };
     if (!pbAllowed) return resultTag;
 

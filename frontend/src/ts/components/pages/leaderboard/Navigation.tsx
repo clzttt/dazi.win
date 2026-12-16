@@ -64,7 +64,7 @@ export function Navigation(props: {
       <Button
         onClick={() =>
           showSimpleModal({
-            title: "Go to page",
+            title: "跳转到第几页",
             schema: z.object({
               //not using PageNumberSchema because we don't allow zero here
               pageNumber: z.number().int().safe().min(1),
@@ -72,10 +72,10 @@ export function Navigation(props: {
             inputs: {
               pageNumber: {
                 type: "number",
-                placeholder: "Page number",
+                placeholder: "页码",
               },
             },
-            buttonText: "Go",
+            buttonText: "跳转",
             execFn: async ({ pageNumber }) => {
               changePage(pageNumber - 1);
               return {

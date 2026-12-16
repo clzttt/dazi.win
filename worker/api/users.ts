@@ -1,76 +1,35 @@
 /**
  * The account endpoints the client calls (@monkeytype/contracts paths):
- * /api/users, /api/configs, /api/presets. Responses are `{ message, data }`.
+ * /api/users and /api/configs. Responses are `{ message, data }`.
  */
-import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import type { Context } from "hono";
 
 import * as schema from "../db/schema";
-import { type Auth, type Db, COOKIE_PREFIX, createDb, getAuth } from "./auth";
-import { type Env, isSet } from "./env";
+import { type Db, COOKIE_PREFIX, PASSWORD_PROVIDER_ID, createDb } from "./auth";
+import {
+  type AppContext,
+  type AppEnv,
+  ApiError,
+  type SessionUser,
+  MAX_JSON_BYTES,
+  byteLength,
+  findProfile,
+  getMembership,
+  getPersonalBests,
+  getTypingStats,
+  isUniqueViolation,
+  optionalString,
+  readJson,
+  requireAuth,
+  requireProfile,
+  requireUser,
+} from "./common";
+import { getAllTimeRanks } from "./leaderboards";
+import { hashPassword } from "./password";
+import { getResultTagIds, listTags, toTag } from "./tags";
 import { verifyCaptcha } from "./turnstile";
 import { isPlaceholderEmail } from "./wechat";
-
-export type AppEnv = { Bindings: Env };
-type AppContext = Context<AppEnv>;
-
-/** An error the client shows: `{ message }` with this status. */
-export class ApiError extends Error {
-  readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 503;
-
-  constructor(status: ApiError["status"], message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-/** Better Auth, or a 503 while the secret isn't configured. */
-export async function requireAuth(c: AppContext): Promise<Auth> {
-  if (!isSet(c.env.BETTER_AUTH_SECRET)) {
-    throw new ApiError(503, "账号系统尚未配置");
-  }
-  return getAuth(c.env);
-}
-
-type SessionUser = {
-  id: string;
-  /** null: none (a WeChat account) */
-  email: string | null;
-  sessionCreatedAt: Date;
-};
-
-async function requireUser(c: AppContext): Promise<SessionUser> {
-  const auth = await requireAuth(c);
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (session === null) throw new ApiError(401, "请先登录");
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    sessionCreatedAt: new Date(session.session.createdAt),
-  };
-}
-
-async function findProfile(
-  db: Db,
-  userId: string,
-): Promise<typeof schema.users.$inferSelect | undefined> {
-  return db
-    .select()
-    .from(schema.users)
-    .where(eq(schema.users.id, userId))
-    .get();
-}
-
-async function requireProfile(
-  c: AppContext,
-): Promise<{ user: SessionUser; db: Db }> {
-  const user = await requireUser(c);
-  const db = createDb(c.env);
-  const profile = await findProfile(db, user.id);
-  if (profile === undefined) throw new ApiError(404, "用户不存在");
-  return { user, db };
-}
 
 // ---- usernames
 
@@ -102,76 +61,44 @@ async function checkName(db: Db, name: string): Promise<string | undefined> {
   return taken === undefined ? undefined : "该用户名已被占用";
 }
 
-// ---- membership
-
-type Membership = {
-  plan: string;
-  status: string;
-  isPro: boolean;
-  currentPeriodEnd?: number;
-  cancelAtPeriodEnd?: boolean;
-};
-
-const FREE: Membership = { plan: "free", status: "active", isPro: false };
-
-async function getMembership(db: Db, userId: string): Promise<Membership> {
-  const subscription = await db
-    .select()
-    .from(schema.subscriptions)
-    .where(
-      and(
-        eq(schema.subscriptions.userId, userId),
-        inArray(schema.subscriptions.status, ["active", "trialing"]),
-      ),
-    )
-    .orderBy(desc(schema.subscriptions.updatedAt))
-    .get();
-  if (subscription === undefined) return FREE;
-  const end = subscription.currentPeriodEnd?.getTime();
-  if (end !== undefined && end < Date.now()) return FREE;
-  return {
-    plan: subscription.plan,
-    status: subscription.status,
-    isPro: true,
-    currentPeriodEnd: end,
-    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-  };
-}
-
-// ---- body parsing
-
-/** The most a request body, or a saved config, may hold. */
-const MAX_JSON_BYTES = 64 * 1024;
-
-const byteLength = (text: string): number =>
-  new TextEncoder().encode(text).byteLength;
-
-async function readJson(c: AppContext): Promise<Record<string, unknown>> {
-  // a declared size refuses early; a chunked body declares none
-  const declared = Number(c.req.header("Content-Length") ?? 0);
-  if (declared > MAX_JSON_BYTES) throw new ApiError(413, "请求内容过大");
-  const text = await c.req.text();
-  if (byteLength(text) > MAX_JSON_BYTES) {
-    throw new ApiError(413, "请求内容过大");
-  }
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    throw new ApiError(422, "请求格式错误");
-  }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw new ApiError(422, "请求格式错误");
-  }
-  return body as Record<string, unknown>;
-}
-
-const optionalString = (value: unknown): string | undefined =>
-  typeof value === "string" ? value : undefined;
-
 /** How long a session counts as a fresh sign in, for deleting the account
  * (Better Auth's default `freshAge`). */
 const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
+
+/** Changing the email or password needs a sign in this recent: the client
+ * asks for the password again right before. */
+const REAUTH_WINDOW_MS = 10 * 60 * 1000;
+
+function requireRecentSignIn(user: SessionUser): void {
+  if (Date.now() - user.sessionCreatedAt.getTime() > REAUTH_WINDOW_MS) {
+    throw new ApiError(401, "请重新输入密码后再试");
+  }
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function findPasswordAccount(
+  db: Db,
+  userId: string,
+): Promise<{ id: string } | undefined> {
+  return db
+    .select({ id: schema.authAccounts.id })
+    .from(schema.authAccounts)
+    .where(
+      and(
+        eq(schema.authAccounts.userId, userId),
+        eq(schema.authAccounts.providerId, PASSWORD_PROVIDER_ID),
+      ),
+    )
+    .get();
+}
+
+/** Signs the user out everywhere. */
+async function deleteSessions(db: Db, userId: string): Promise<void> {
+  await db
+    .delete(schema.authSessions)
+    .where(eq(schema.authSessions.userId, userId));
+}
 
 // ---- verification email: one a minute
 
@@ -244,10 +171,15 @@ export const usersRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const user = await requireUser(c);
     const db = createDb(c.env);
-    const [profile, membership] = await Promise.all([
-      findProfile(db, user.id),
-      getMembership(db, user.id),
-    ]);
+    const [profile, membership, personalBests, typingStats, tags, allTimeLbs] =
+      await Promise.all([
+        findProfile(db, user.id),
+        getMembership(db, user.id),
+        getPersonalBests(db, user.id),
+        getTypingStats(db, user.id),
+        listTags(db, user.id),
+        getAllTimeRanks(db, user.id),
+      ]);
     if (profile === undefined) throw new ApiError(404, "用户不存在");
     return c.json({
       message: "User data retrieved",
@@ -256,8 +188,10 @@ export const usersRoutes = new Hono<AppEnv>()
         name: profile.username,
         email: user.email ?? "",
         addedAt: profile.createdAt.getTime(),
-        personalBests: { time: {}, words: {}, quote: {}, custom: {}, zen: {} },
-        allTimeLbs: { time: {} },
+        personalBests,
+        ...typingStats,
+        typingStats,
+        allTimeLbs,
         xp: profile.xp,
         streak: {
           length: profile.streak,
@@ -268,7 +202,7 @@ export const usersRoutes = new Hono<AppEnv>()
         isPremium: membership.isPro,
         profileDetails: { bio: profile.bio ?? "" },
         avatarUrl: profile.avatarUrl ?? undefined,
-        tags: [],
+        tags: tags.map(toTag),
         resultFilterPresets: [],
         inboxUnreadSize: 0,
         membership,
@@ -293,7 +227,7 @@ export const usersRoutes = new Hono<AppEnv>()
       await db.insert(schema.users).values({ id: user.id, username: name });
     } catch (error) {
       // a sign up racing this one took the name (or this user's row)
-      if (String(error).includes("UNIQUE")) {
+      if (isUniqueViolation(error)) {
         throw new ApiError(409, "该用户名已被占用");
       }
       throw error;
@@ -349,6 +283,212 @@ export const usersRoutes = new Hono<AppEnv>()
       throw error;
     }
     return c.json({ message: "Verification email sent", data: null });
+  })
+  .patch("/email", async (c) => {
+    const user = await requireUser(c);
+    requireRecentSignIn(user);
+    const body = await readJson(c);
+    const newEmail =
+      optionalString(body["newEmail"])?.trim().toLowerCase() ?? "";
+    const previousEmail =
+      optionalString(body["previousEmail"])?.trim().toLowerCase() ?? "";
+    if (!EMAIL_PATTERN.test(newEmail) || newEmail.length > 254) {
+      throw new ApiError(422, "邮箱格式不正确");
+    }
+    if (isPlaceholderEmail(newEmail)) throw new ApiError(422, "该邮箱不可用");
+    const db = createDb(c.env);
+    if ((await findPasswordAccount(db, user.id)) === undefined) {
+      throw new ApiError(400, "该账号没有设置邮箱密码登录");
+    }
+    if (user.email === null || user.email.toLowerCase() !== previousEmail) {
+      throw new ApiError(400, "当前邮箱不正确");
+    }
+    if (newEmail === previousEmail) {
+      throw new ApiError(400, "新邮箱与当前邮箱相同");
+    }
+    const taken = await db
+      .select({ id: schema.authUsers.id })
+      .from(schema.authUsers)
+      .where(eq(schema.authUsers.email, newEmail))
+      .get();
+    if (taken !== undefined) throw new ApiError(409, "该邮箱已被其他账号使用");
+    try {
+      await db
+        .update(schema.authUsers)
+        .set({ email: newEmail, emailVerified: false, updatedAt: new Date() })
+        .where(eq(schema.authUsers.id, user.id));
+    } catch (error) {
+      // another account took the address since the check
+      if (isUniqueViolation(error)) {
+        throw new ApiError(409, "该邮箱已被其他账号使用");
+      }
+      throw error;
+    }
+    // the new address is to be verified: one email, as the resend's limit
+    if (await claimVerificationEmail(db, user.id)) {
+      const auth = await requireAuth(c);
+      try {
+        await auth.api.sendVerificationEmail({ body: { email: newEmail } });
+      } catch (error) {
+        // the email changed all the same: the user can resend at once
+        console.error(error);
+        await releaseVerificationEmail(db, user.id);
+      }
+    }
+    // every device signs in again, with the new email
+    await deleteSessions(db, user.id);
+    clearSessionCookies(c);
+    return c.json({ message: "Email updated", data: null });
+  })
+  .patch("/password", async (c) => {
+    const user = await requireUser(c);
+    requireRecentSignIn(user);
+    const body = await readJson(c);
+    const newPassword = optionalString(body["newPassword"]) ?? "";
+    if (newPassword.length < 8 || newPassword.length > 64) {
+      throw new ApiError(422, "密码长度需为 8–64 位");
+    }
+    const db = createDb(c.env);
+    const account = await findPasswordAccount(db, user.id);
+    if (account === undefined) {
+      throw new ApiError(400, "该账号没有设置邮箱密码登录");
+    }
+    await db
+      .update(schema.authAccounts)
+      .set({ password: await hashPassword(newPassword), updatedAt: new Date() })
+      .where(eq(schema.authAccounts.id, account.id));
+    // every device signs in again, with the new password
+    await deleteSessions(db, user.id);
+    clearSessionCookies(c);
+    return c.json({ message: "Password updated", data: null });
+  })
+  .post("/revokeAllTokens", async (c) => {
+    const user = await requireUser(c);
+    await deleteSessions(createDb(c.env), user.id);
+    clearSessionCookies(c);
+    return c.json({ message: "All tokens revoked", data: null });
+  })
+  .get("/export", async (c) => {
+    const user = await requireUser(c);
+    const db = createDb(c.env);
+    const [
+      account,
+      methods,
+      sessions,
+      profile,
+      config,
+      results,
+      personalBests,
+      tags,
+      resultTags,
+      presets,
+    ] = await Promise.all([
+      db
+        .select({
+          email: schema.authUsers.email,
+          emailVerified: schema.authUsers.emailVerified,
+          name: schema.authUsers.name,
+          image: schema.authUsers.image,
+          createdAt: schema.authUsers.createdAt,
+        })
+        .from(schema.authUsers)
+        .where(eq(schema.authUsers.id, user.id))
+        .get(),
+      db
+        .select({
+          method: schema.authAccounts.providerId,
+          linkedAt: schema.authAccounts.createdAt,
+        })
+        .from(schema.authAccounts)
+        .where(eq(schema.authAccounts.userId, user.id)),
+      db
+        .select({
+          createdAt: schema.authSessions.createdAt,
+          expiresAt: schema.authSessions.expiresAt,
+          ipAddress: schema.authSessions.ipAddress,
+          userAgent: schema.authSessions.userAgent,
+        })
+        .from(schema.authSessions)
+        .where(eq(schema.authSessions.userId, user.id)),
+      findProfile(db, user.id),
+      db
+        .select({ json: schema.userConfigs.configJson })
+        .from(schema.userConfigs)
+        .where(eq(schema.userConfigs.userId, user.id))
+        .get(),
+      db
+        .select()
+        .from(schema.results)
+        .where(eq(schema.results.userId, user.id))
+        .orderBy(desc(schema.results.timestamp)),
+      getPersonalBests(db, user.id),
+      listTags(db, user.id),
+      getResultTagIds(db, user.id),
+      db
+        .select()
+        .from(schema.presets)
+        .where(eq(schema.presets.userId, user.id)),
+    ]);
+    const exported = {
+      format: "dazi.win-account",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      account: {
+        id: user.id,
+        email:
+          account === undefined || isPlaceholderEmail(account.email)
+            ? null
+            : account.email,
+        emailVerified: account?.emailVerified ?? false,
+        // the name and picture a third party gave (WeChat: nickname, avatar)
+        providerName: account?.name ?? null,
+        providerImage: account?.image ?? null,
+        createdAt: account?.createdAt.toISOString(),
+        signInMethods: methods.map((it) => ({
+          method: it.method === PASSWORD_PROVIDER_ID ? "password" : it.method,
+          linkedAt: it.linkedAt.toISOString(),
+        })),
+        sessions: sessions.map((it) => ({
+          createdAt: it.createdAt.toISOString(),
+          expiresAt: it.expiresAt.toISOString(),
+          ipAddress: it.ipAddress,
+          userAgent: it.userAgent,
+        })),
+      },
+      profile:
+        profile === undefined
+          ? null
+          : {
+              username: profile.username,
+              bio: profile.bio,
+              createdAt: profile.createdAt.toISOString(),
+            },
+      settings:
+        config === undefined ? null : (JSON.parse(config.json) as unknown),
+      personalBests,
+      tags: tags.map(toTag),
+      presets: presets.map((row) => ({
+        id: row.id,
+        name: row.name,
+        config: JSON.parse(row.configJson) as unknown,
+        settingGroups:
+          row.settingGroupsJson === null
+            ? null
+            : (JSON.parse(row.settingGroupsJson) as unknown),
+      })),
+      results: results.map((row) => ({
+        ...(JSON.parse(row.dataJson) as Record<string, unknown>),
+        id: row.id,
+        tags: resultTags.get(row.id) ?? [],
+        flagged: row.flagged,
+        isPb: row.isPb,
+      })),
+    };
+    c.header(
+      "Content-Disposition",
+      'attachment; filename="dazi-win-account.json"',
+    );
+    return c.json(exported);
   })
   .post("/forgotPasswordEmail", async (c) => {
     const body = await readJson(c);
@@ -425,16 +565,3 @@ export const configsRoutes = new Hono<AppEnv>()
       .where(eq(schema.userConfigs.userId, user.id));
     return c.json({ message: "Configuration deleted", data: null });
   });
-
-/** Results: listed (none yet: saving results comes with the next phase,
- * GET /api/configuration says `results.savingEnabled: false`). */
-export const resultsRoutes = new Hono<AppEnv>().get("/", async (c) => {
-  await requireProfile(c);
-  return c.json({ message: "Results retrieved", data: [] });
-});
-
-/** Presets: listed (none yet); saving comes with the next phase. */
-export const presetsRoutes = new Hono<AppEnv>().get("/", async (c) => {
-  await requireProfile(c);
-  return c.json({ message: "Presets retrieved", data: [] });
-});

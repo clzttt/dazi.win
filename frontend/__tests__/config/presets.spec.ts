@@ -65,7 +65,7 @@ describe("applyPreset", () => {
       expect(configApplyMock).toHaveBeenCalledWith(preset.config);
       expect(tagsSetMock).toHaveBeenCalledWith([]);
       expect(testRestartMock).toHaveBeenCalled();
-      expect(notificationAddMock).toHaveBeenCalledWith("Preset applied", {
+      expect(notificationAddMock).toHaveBeenCalledWith("预设已应用", {
         durationMs: 2000,
       });
       expect(configSaveFullConfigMock).toHaveBeenCalled();
@@ -115,7 +115,7 @@ describe("applyPreset", () => {
         punctuation: true,
       });
       expect(testRestartMock).toHaveBeenCalled();
-      expect(notificationAddMock).toHaveBeenCalledWith("Preset applied", {
+      expect(notificationAddMock).toHaveBeenCalledWith("预设已应用", {
         durationMs: 2000,
       });
       expect(configSaveFullConfigMock).toHaveBeenCalled();

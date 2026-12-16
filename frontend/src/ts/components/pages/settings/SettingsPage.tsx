@@ -266,9 +266,7 @@ function AccountSettingsNotice(): JSXElement {
       >
         <Fa icon="fa-user-cog" class="text-4xl text-sub" />
         <div>
-          Account settings have moved. You can now access them by hovering over
-          the account button in the top right corner, then clicking
-          &quot;Account settings&quot;.
+          账号设置已移到右上角：把鼠标移到账号按钮上，然后点击「账号设置」。
         </div>
         <Button
           text="go to account settings"

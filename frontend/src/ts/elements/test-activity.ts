@@ -120,7 +120,7 @@ export function updateActivityCalendar(
   const title = element.querySelector(".title");
   {
     if (title !== null) {
-      title.innerHTML = `${getTotalTests(calendar)} tests`;
+      title.innerHTML = `${getTotalTests(calendar)} 次测试`;
     }
   }
 
@@ -146,20 +146,33 @@ function updateMonths(months: TestActivityMonth[]): void {
   element.innerHTML = months
     .map(
       (month) =>
-        `<div style="grid-column: span ${month.weeks}">${month.text}</div>`,
+        `<div style="grid-column: span ${month.weeks}">${monthLabel(month.text)}</div>`,
     )
     .join("");
 }
 
-const daysDisplay = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
+const monthNames = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
 ];
+
+/** "apr" -> "4月" */
+function monthLabel(text: string): string {
+  const index = monthNames.indexOf(text);
+  return index === -1 ? text : `${index + 1}月`;
+}
+
+const daysDisplay = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 function updateLabels(element: HTMLElement, firstDayOfWeek: number): void {
   const days: (string | undefined)[] = [];
   for (let i = 0; i < 7; i++) {

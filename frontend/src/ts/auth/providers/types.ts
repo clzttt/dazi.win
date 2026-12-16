@@ -33,6 +33,8 @@ export type AuthErrorCode =
   | "wrongPassword"
   | "invalidCredential"
   | "emailInUse"
+  /** the action needs a recent sign in (the server's fresh session age) */
+  | "sessionNotFresh"
   | "unknown";
 
 export class AuthError extends Error {

@@ -2,7 +2,7 @@ import {
   ConfigGroupName,
   ConfigGroupNameSchema,
 } from "@monkeytype/schemas/configs";
-import { PresetNameSchema, PresetType } from "@monkeytype/schemas/presets";
+import { PresetType } from "@monkeytype/schemas/presets";
 import { createForm } from "@tanstack/solid-form";
 import { createSignal, JSXElement } from "solid-js";
 
@@ -15,6 +15,7 @@ import {
   showNoticeNotification,
   showSuccessNotification,
 } from "../../../states/notifications";
+import { ItemNameSchema } from "../../../utils/item-name";
 import { normalizeName } from "../../../utils/strings";
 import { AnimatedModal } from "../../common/AnimatedModal";
 import { Checkbox } from "../../common/form/Checkbox";
@@ -45,7 +46,7 @@ export function AddPresetModal(): JSXElement {
           presetType() === "partial" &&
           Object.values(getCheckboxes(value)).every((v) => !v)
         ) {
-          return "At least one setting group must be active while saving partial presets";
+          return "部分设置的预设至少要选一个设置分组";
         }
         return undefined;
       },
@@ -54,11 +55,13 @@ export function AddPresetModal(): JSXElement {
       onChange: allFieldsMandatory(),
     },
     onSubmit: async ({ value }) => {
-      const parsedName = PresetNameSchema.safeParse(
+      const parsedName = ItemNameSchema.safeParse(
         normalizeName(value.presetName),
       );
       if (!parsedName.success) {
-        showNoticeNotification("Preset name is not valid");
+        showNoticeNotification(
+          "预设名不合法：只能用中英文和数字，可用 _ 或 - 连接",
+        );
         return;
       }
 
@@ -69,9 +72,7 @@ export function AddPresetModal(): JSXElement {
         presetType() === "partial" &&
         Object.values(checkboxes).every((v) => !v)
       ) {
-        showNoticeNotification(
-          "At least one setting group must be active while saving partial presets",
-        );
+        showNoticeNotification("部分设置的预设至少要选一个设置分组");
         return;
       }
 
@@ -88,9 +89,9 @@ export function AddPresetModal(): JSXElement {
           presetType() === "partial" ? activeSettingGroups : undefined,
       });
       if (error === null) {
-        showSuccessNotification("Preset added", { durationMs: 2000 });
+        showSuccessNotification("预设已添加", { durationMs: 2000 });
       } else {
-        showErrorNotification("Failed to add preset", { error });
+        showErrorNotification("添加预设失败", { error });
       }
 
       hideLoaderBar();
@@ -110,7 +111,7 @@ export function AddPresetModal(): JSXElement {
   //  const formErrorMap = form.useStore((state) => state.errorMap);
 
   return (
-    <AnimatedModal id="AddPresetModal" title="Add new preset">
+    <AnimatedModal id="AddPresetModal" title="添加预设">
       <form
         class="grid gap-4"
         onSubmit={(e) => {
@@ -122,14 +123,10 @@ export function AddPresetModal(): JSXElement {
         <form.Field
           name="presetName"
           validators={{
-            onChange: fromSchema(PresetNameSchema, { convert: normalizeName }),
+            onChange: fromSchema(ItemNameSchema, { convert: normalizeName }),
           }}
           children={(field) => (
-            <InputField
-              field={field}
-              placeholder="preset name"
-              autocomplete="off"
-            />
+            <InputField field={field} placeholder="预设名" autocomplete="off" />
           )}
         />
         <FullOrPartial
@@ -146,7 +143,7 @@ export function AddPresetModal(): JSXElement {
           <div>{formErrorMap().onChange}</div>
         </Show>
         */}
-        <SubmitButton form={form} variant="button" text="add" />
+        <SubmitButton form={form} variant="button" text="添加" />
       </form>
     </AnimatedModal>
   );

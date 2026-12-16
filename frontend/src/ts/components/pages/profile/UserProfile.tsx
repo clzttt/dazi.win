@@ -1,3 +1,5 @@
+import type { Language } from "@monkeytype/schemas/languages";
+
 import { PersonalBest, PersonalBests } from "@monkeytype/schemas/shared";
 import {
   RankAndCount,
@@ -8,6 +10,7 @@ import { createMemo, For, JSXElement, Show } from "solid-js";
 
 import { getConfig } from "../../../config/store";
 import { showPbTablesModal } from "../../../states/pb-tables-modal";
+import { speedUnitLabel } from "../../../states/speed-unit";
 import {
   formatAccuracy,
   formatPercentage,
@@ -17,6 +20,10 @@ import {
 import { formatTopPercentage } from "../../../utils/misc";
 import { DeepReadonly } from "../../../utils/types";
 import { Button } from "../../common/Button";
+import {
+  LEADERBOARD_LANGUAGE_NAMES,
+  leaderboardLanguageName,
+} from "../leaderboard/Sidebar";
 import { ActivityCalendar } from "./ActivityCalendar";
 import { UserDetails } from "./UserDetails";
 
@@ -31,10 +38,16 @@ export function UserProfile(props: {
         isAccountPage={props.isAccountPage}
       />
       <Show when={!props.profile.banned && !props.profile.lbOptOut}>
-        <LeaderboardPosition
-          top15={props.profile.allTimeLbs?.time?.["15"]?.["english"]}
-          top60={props.profile.allTimeLbs?.time?.["60"]?.["english"]}
-        />
+        {/* each board language the user is on (worker/api/leaderboards.ts) */}
+        <For each={Object.keys(LEADERBOARD_LANGUAGE_NAMES) as Language[]}>
+          {(language) => (
+            <LeaderboardPosition
+              language={language}
+              top15={props.profile.allTimeLbs?.time?.["15"]?.[language]}
+              top60={props.profile.allTimeLbs?.time?.["60"]?.[language]}
+            />
+          )}
+        </For>
       </Show>
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <PbCard
@@ -52,9 +65,7 @@ export function UserProfile(props: {
       </div>
       <Show when={props.profile.lbOptOut}>
         <span class="text-center text-xs text-sub">
-          Note: This account has opted out of the leaderboards, meaning their
-          results aren&apos;t verified by the anticheat system and may not be
-          legitimate.
+          注意：该账号已退出排行榜，其成绩未经过反作弊校验，可能不可信。
         </span>
       </Show>
 
@@ -69,6 +80,7 @@ export function UserProfile(props: {
 }
 
 function LeaderboardPosition(props: {
+  language: Language;
   top15?: RankAndCount;
   top60?: RankAndCount;
 }): JSXElement {
@@ -76,11 +88,11 @@ function LeaderboardPosition(props: {
     <Show when={props.top15 !== undefined || props.top60 !== undefined}>
       <div class="grid w-full grid-cols-1 items-center gap-4 rounded bg-sub-alt p-4 text-sub md:grid-cols-2 lg:grid-cols-3">
         <span class="text-center md:col-span-2 lg:col-span-1">
-          All-Time English Leaderboards
+          {leaderboardLanguageName(props.language)} 排行榜
         </span>
         <Show when={props.top15 !== undefined}>
           <div class="grid grid-cols-2 gap-x-4">
-            <div class="justify-self-end">15 seconds</div>
+            <div class="justify-self-end">15 秒</div>
             <div class="row-span-2 text-3xl text-text">
               {formatRank(props.top15?.rank)}
             </div>
@@ -91,7 +103,7 @@ function LeaderboardPosition(props: {
         </Show>
         <Show when={props.top60 !== undefined}>
           <div class="grid grid-cols-2 gap-x-4">
-            <div class="justify-self-end">60 seconds</div>
+            <div class="justify-self-end">60 秒</div>
             <div class="row-span-2 text-3xl text-text">
               {formatRank(props.top60?.rank)}
             </div>
@@ -141,7 +153,7 @@ function PbCard<M extends "time" | "words">(props: {
                 }
               >
                 <div class="text-xs text-sub">
-                  {item.mode2} {props.mode === "time" ? "seconds" : "words"}
+                  {item.mode2} {props.mode === "time" ? "秒" : "词"}
                 </div>
                 <div class="text-4xl">
                   {formatTypingSpeed(item.pb?.wpm, {
@@ -158,17 +170,17 @@ function PbCard<M extends "time" | "words">(props: {
               <Show when={item.pb !== undefined}>
                 <div class="col-start-1 row-start-1 grid bg-sub-alt text-center text-xs opacity-0 transition-opacity group-hover:opacity-100">
                   <div class="text-sub">
-                    {item.mode2} {props.mode === "time" ? "seconds" : "words"}
+                    {item.mode2} {props.mode === "time" ? "秒" : "词"}
                   </div>
                   <div>
                     {formatTypingSpeed(item.pb?.wpm)}{" "}
-                    {getConfig.typingSpeedUnit}
+                    {speedUnitLabel(getConfig.typingSpeedUnit)}
                   </div>
-                  <div>{formatTypingSpeed(item.pb?.raw)} raw</div>
-                  <div>{formatAccuracy(item.pb?.acc)} acc</div>
-                  <div>{formatPercentage(item.pb?.consistency)} con</div>
+                  <div>原始 {formatTypingSpeed(item.pb?.raw)}</div>
+                  <div>准确率 {formatAccuracy(item.pb?.acc)}</div>
+                  <div>稳定性 {formatPercentage(item.pb?.consistency)}</div>
                   <div class="text-sub">
-                    {formatDate(item.pb?.timestamp ?? 0, "dd MMM yyyy")}
+                    {formatDate(item.pb?.timestamp ?? 0, "yyyy-MM-dd")}
                   </div>
                 </div>
               </Show>
@@ -179,7 +191,7 @@ function PbCard<M extends "time" | "words">(props: {
       <Show when={props.isAccountPage}>
         <div class="flex h-full flex-col">
           <Button
-            balloon={{ text: "Show all personal bests", position: "left" }}
+            balloon={{ text: "查看全部个人最佳", position: "left" }}
             class="h-full rounded-none rounded-r text-sub hover:text-bg"
             fa={{ icon: "fa-ellipsis-v" }}
             onClick={() => showPbTablesModal(props.mode)}

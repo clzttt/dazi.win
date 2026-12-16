@@ -1,3 +1,4 @@
+import type { TypingSpeedUnit } from "@monkeytype/schemas/configs";
 import { z } from "zod";
 import { LocalStorageWithSchema } from "../utils/local-storage-with-schema";
 
@@ -12,6 +13,11 @@ const autoCpmLS = new LocalStorageWithSchema({
   fallback: false,
 });
 
+/** The unit as shown: cpm in Chinese (字/分), the others as they are. */
+export function speedUnitLabel(unit: string): string {
+  return unit === "cpm" ? "字/分" : unit;
+}
+
 export function prefersCpm(language: string): boolean {
   return language.startsWith("chinese_");
 }
@@ -22,4 +28,17 @@ export function getAutoCpm(): boolean {
 
 export function setAutoCpm(value: boolean): void {
   autoCpmLS.set(value);
+}
+
+/**
+ * The unit for speeds in `language` (a leaderboard's): cpm in Chinese, else
+ * the user's own: wpm when cpm is only on because they type Chinese now.
+ */
+export function speedUnitFor(
+  language: string,
+  unit: TypingSpeedUnit,
+): TypingSpeedUnit {
+  if (prefersCpm(language)) return "cpm";
+  if (unit === "cpm" && getAutoCpm()) return "wpm";
+  return unit;
 }

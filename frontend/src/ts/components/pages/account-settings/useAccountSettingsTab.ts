@@ -1,5 +1,8 @@
 import { useRouteSearch } from "../../../router/search-params";
-import { AccountSettingsTab } from "../../../states/account-settings";
+import {
+  AccountSettingsTab,
+  accountSettingsTabs,
+} from "../../../states/account-settings";
 
 /**
  * The account settings tab, kept in the url. Writes replace the url (no
@@ -10,7 +13,11 @@ export function useAccountSettingsTab() {
   const { search, replace } = useRouteSearch("/account-settings");
 
   return {
-    tab: (): AccountSettingsTab => search().tab ?? "account",
+    // a hidden tab (an old link) shows the first
+    tab: (): AccountSettingsTab => {
+      const tab = search().tab;
+      return tab !== undefined && tab in accountSettingsTabs ? tab : "account";
+    },
     setTab: (tab: AccountSettingsTab): void => replace(() => ({ tab })),
   };
 }

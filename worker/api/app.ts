@@ -7,15 +7,13 @@ import { Hono } from "hono";
 import { CONFIGURATION } from "./configuration";
 import { getEnabledMethods, getSiteUrl } from "./env";
 import { checkRequestOrigin } from "./origin";
-import {
-  type AppEnv,
-  ApiError,
-  configsRoutes,
-  presetsRoutes,
-  requireAuth,
-  resultsRoutes,
-  usersRoutes,
-} from "./users";
+import { leaderboardsRoutes } from "./leaderboards";
+import { presetsRoutes } from "./presets";
+import { profilesRoutes } from "./profiles";
+import { resultsRoutes } from "./results";
+import { tagsRoutes } from "./tags";
+import { type AppEnv, ApiError, requireAuth } from "./common";
+import { configsRoutes, usersRoutes } from "./users";
 
 export const api = new Hono<AppEnv>().basePath("/api");
 
@@ -56,7 +54,10 @@ api.get("/configuration", (c) =>
 // announcements: none
 api.get("/psas", (c) => c.json({ message: "PSAs retrieved", data: [] }));
 
+api.route("/users/tags", tagsRoutes);
+api.route("/users", profilesRoutes);
 api.route("/users", usersRoutes);
 api.route("/configs", configsRoutes);
 api.route("/presets", presetsRoutes);
 api.route("/results", resultsRoutes);
+api.route("/leaderboards", leaderboardsRoutes);

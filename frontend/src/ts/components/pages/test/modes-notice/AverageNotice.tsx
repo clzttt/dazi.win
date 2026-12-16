@@ -3,9 +3,9 @@ import { createMemo, JSXElement } from "solid-js";
 import { isAuthenticated } from "../../../../auth/state";
 import { useUserAverage10LiveQuery } from "../../../../collections/results";
 import { getConfig } from "../../../../config/store";
+import { usesLocalResults } from "../../../../local-results/mode";
 import { getLocalAverage10 } from "../../../../local-results/store";
 import { getCurrentQuote } from "../../../../states/test";
-import { isOfflineMode } from "../../../../utils/env";
 import { formatAccuracy, formatTypingSpeed } from "../../../../utils/format";
 import { getMode2 } from "../../../../utils/misc";
 import { Notice } from "./Notice";
@@ -14,9 +14,9 @@ export function AverageNotice(): JSXElement {
   const accountLast10 = useUserAverage10LiveQuery({
     isEnabled: () => isAuthenticated() && getConfig.showAverage !== "off",
   });
-  // offline: the last 10 results saved in this browser
+  // offline and for guests: the last 10 results saved in this browser
   const last10 = createMemo(() =>
-    isOfflineMode()
+    usesLocalResults()
       ? getLocalAverage10({
           ...getConfig,
           mode2: getMode2(getConfig, getCurrentQuote()),
@@ -51,7 +51,7 @@ export function AverageNotice(): JSXElement {
   return (
     <Notice
       when={
-        (isAuthenticated() || isOfflineMode()) &&
+        (isAuthenticated() || usesLocalResults()) &&
         getConfig.showAverage !== "off"
       }
       icon="fa-chart-bar"

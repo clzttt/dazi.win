@@ -2,7 +2,7 @@ import {
   ConfigGroupName,
   ConfigGroupNameSchema,
 } from "@monkeytype/schemas/configs";
-import { PresetNameSchema, PresetType } from "@monkeytype/schemas/presets";
+import { PresetType } from "@monkeytype/schemas/presets";
 import { createForm } from "@tanstack/solid-form";
 import { createSignal, JSXElement, Show } from "solid-js";
 
@@ -16,6 +16,7 @@ import {
   showNoticeNotification,
   showSuccessNotification,
 } from "../../../states/notifications";
+import { ItemNameSchema } from "../../../utils/item-name";
 import { normalizeName } from "../../../utils/strings";
 import { AnimatedModal } from "../../common/AnimatedModal";
 import { Checkbox } from "../../common/form/Checkbox";
@@ -47,11 +48,13 @@ export function EditPresetModal(): JSXElement {
       const data = editPresetData();
       if (data === null) return;
 
-      const parsedName = PresetNameSchema.safeParse(
+      const parsedName = ItemNameSchema.safeParse(
         normalizeName(value.presetName),
       );
       if (!parsedName.success) {
-        showNoticeNotification("Preset name is not valid");
+        showNoticeNotification(
+          "预设名不合法：只能用中英文和数字，可用 _ 或 - 连接",
+        );
         return;
       }
 
@@ -61,9 +64,7 @@ export function EditPresetModal(): JSXElement {
         presetType() === "partial" &&
         Object.values(checkboxes).every((v) => !v)
       ) {
-        showNoticeNotification(
-          "At least one setting group must be active while saving partial presets",
-        );
+        showNoticeNotification("部分设置的预设至少要选一个设置分组");
         return;
       }
 
@@ -90,9 +91,9 @@ export function EditPresetModal(): JSXElement {
         });
       }
       if (result.error === null) {
-        showSuccessNotification("Preset updated");
+        showSuccessNotification("预设已更新");
       } else {
-        showErrorNotification("Failed to edit preset", {
+        showErrorNotification("更新预设失败", {
           error: result.error,
         });
       }
@@ -134,7 +135,7 @@ export function EditPresetModal(): JSXElement {
   };
 
   return (
-    <AnimatedModal id="EditPresetModal" title="Edit preset">
+    <AnimatedModal id="EditPresetModal" title="编辑预设">
       <form
         class="grid gap-4"
         onSubmit={(e) => {
@@ -146,20 +147,14 @@ export function EditPresetModal(): JSXElement {
         <form.Field
           name="presetName"
           validators={{
-            onChange: fromSchema(PresetNameSchema, { convert: normalizeName }),
+            onChange: fromSchema(ItemNameSchema, { convert: normalizeName }),
           }}
           children={(field) => (
-            <InputField
-              field={field}
-              placeholder="preset name"
-              autocomplete="off"
-            />
+            <InputField field={field} placeholder="预设名" autocomplete="off" />
           )}
         />
         <form.Field name="updateConfig">
-          {(field) => (
-            <Checkbox field={field} label="update config to current" />
-          )}
+          {(field) => <Checkbox field={field} label="用当前设置更新这个预设" />}
         </form.Field>
         <Show when={isUpdateConfig()}>
           <FullOrPartial
@@ -172,7 +167,7 @@ export function EditPresetModal(): JSXElement {
             )}
           />
         </Show>
-        <SubmitButton form={form} variant="button" text="save" />
+        <SubmitButton form={form} variant="button" text="保存" />
       </form>
     </AnimatedModal>
   );

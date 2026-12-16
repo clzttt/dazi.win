@@ -28,18 +28,16 @@ export function NextUpdate(props: {
     const now = new Date(tick());
     if (props.type === "daily") {
       const diff = differenceInSeconds(endOfDay(new UTCDateMini()), now);
-      return `Next reset in: ${secondsToString(diff, true)}`;
+      return `距下次重置：${secondsToString(diff, true)}`;
     } else if (props.type === "allTime") {
-      const minutesToNextUpdate = 14 - (now.getMinutes() % 15);
-      const secondsToNextUpdate = 60 - now.getSeconds();
-      const totalSeconds = minutesToNextUpdate * 60 + secondsToNextUpdate;
-      return `Next update in: ${secondsToString(totalSeconds, true)}`;
+      // ranked as asked (worker/api/leaderboards.ts), not every 15 minutes
+      return "按个人最好成绩实时排名";
     } else if (props.type === "weekly") {
       const nextWeekTimestamp = endOfWeek(new UTCDateMini(), {
         weekStartsOn: 1,
       });
       const totalSeconds = differenceInSeconds(nextWeekTimestamp, now);
-      return `Next reset in: ${secondsToString(
+      return `距下次重置：${secondsToString(
         totalSeconds,
         true,
         true,

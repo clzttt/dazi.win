@@ -10,6 +10,7 @@ import {
 import { usePendingConnectionsQuery } from "../../../collections/connections";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
+import { usesLocalResults } from "../../../local-results/mode";
 import { getServerConfigurationQueryOptions } from "../../../queries/server-configuration";
 import { getUserData } from "../../../queries/user";
 import {
@@ -98,6 +99,7 @@ export function Nav(): JSXElement {
           if (getRoutePage() === "test") void restartTest();
         }}
       />
+      {/* leaderboards: the server's (none offline) */}
       <Show when={!isOfflineMode()}>
         <Button
           variant="text"
@@ -109,10 +111,12 @@ export function Nav(): JSXElement {
             "data-nav-item": "leaderboards",
           }}
           class={buttonClass()}
+          balloon={{ text: "排行榜", position: "down" }}
           to="/leaderboards"
         />
       </Show>
-      <Show when={isOfflineMode()}>
+      {/* results kept in this browser: offline, and for guests */}
+      <Show when={usesLocalResults()}>
         <Button
           variant="text"
           fa={{
@@ -154,7 +158,8 @@ export function Nav(): JSXElement {
         }}
       />
       <div class="grow"></div>
-      <Show when={!isOfflineMode()}>
+      {/* the inbox: only where the server has one */}
+      <Show when={serverConfig.data?.users.inbox.enabled === true}>
         <Button
           variant="text"
           fa={{

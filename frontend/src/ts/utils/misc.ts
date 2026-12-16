@@ -429,7 +429,7 @@ export function updateTitle(title?: string): void {
   const local = isDevEnvironment() ? "localhost - " : "";
 
   if (title === undefined || title === "") {
-    document.title = `${local}在线打字速度测试 - 英文/中文/拼音打字练习 | 打字赢`;
+    document.title = `${local}打字赢｜在线打字速度测试-英文/中文/拼音打字练习`;
   } else {
     document.title = local + title;
   }

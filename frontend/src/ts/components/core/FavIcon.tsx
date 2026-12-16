@@ -15,15 +15,14 @@ export function FavIcon(props: { theme: Theme }): JSXElement {
       main = "#eee";
     }
 
+    // the header's mark (static/images/logo-mark.svg) in the theme's colours
     const svgPre = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-      <style>
-        #bg{fill:${bg};}
-        path{fill:${main};}
-      </style>
-      <g>
-        <path id="bg" d="M0 16Q0 0 16 0h32q16 0 16 16v32q0 16-16 16H16Q0 64 0 48"/>
-        <path d="M9.09 24.1v21.2h5.12V33.1q.256-4.61 4.48-4.61 3.46.384 3.46 3.84v12.9h5.12v-11.5q-.128-5.25 4.48-5.25 3.46.384 3.46 3.84v12.9h5.12v-12.2q0-9.47-7.04-9.47-4.22 0-7.04 3.46-2.18-3.46-6.02-3.46-3.46 0-6.02 2.43v-2.05M47 18.9v5.12h-4.61v5.12H47v16.1h5.12v-16.1h4.61v-5.12h-4.61V18.9"/>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+      <rect width="200" height="200" rx="44" fill="${bg}"/>
+      <g fill="none" stroke="${main}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="22" y="22" width="156" height="156" rx="30"/>
+        <polyline points="62,70 98,100 62,130"/>
+        <line x1="110" y1="132" x2="142" y2="132"/>
       </g>
     </svg>
     `;

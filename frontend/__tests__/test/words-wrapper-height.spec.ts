@@ -124,7 +124,11 @@ describe("words wrapper height", () => {
   });
 
   it("keeps three lines' height when the words fill fewer lines", () => {
-    configTesting.replaceConfig({ mode: "words", tapeMode: "off" });
+    configTesting.replaceConfig({
+      mode: "words",
+      tapeMode: "off",
+      showAllLines: false,
+    });
     // one line of words
     const wordsWrapper = renderWords(wordsPerLine, { timed: false });
 

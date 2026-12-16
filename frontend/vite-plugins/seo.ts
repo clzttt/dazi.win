@@ -481,7 +481,7 @@ function renderGuidePage(
     `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">`,
     `<meta name="viewport" content="width=device-width,initial-scale=1">`,
     headTags(page, pages),
-    `<meta name="theme-color" content="#242933">`,
+    `<meta name="theme-color" content="#333a45">`,
     `<link rel="icon" type="image/x-icon" sizes="32x32" href="/images/favicon/favicon.ico">`,
     `<link rel="icon" type="image/svg+xml" href="/images/favicon/favicon.svg">`,
     `<link rel="apple-touch-icon" sizes="180x180" href="/images/favicon/apple-touch-icon.png">`,

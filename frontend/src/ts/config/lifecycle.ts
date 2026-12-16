@@ -42,6 +42,33 @@ export async function applyConfigFromJson(json: string): Promise<void> {
 
 const KEYMAP_DEFAULT_MIGRATION_KEY = "daziKeymapDefaultV1";
 const QUICK_RESTART_DEFAULT_MIGRATION_KEY = "daziQuickRestartTabV1";
+const UI_PRESET_DEFAULT_MIGRATION_KEY = "daziDefaultUiPresetV1";
+
+function migrateTo8008UiPreset(config: ConfigSchemas.Config): void {
+  if (config.theme === "nord") {
+    config.theme = "8008";
+    window.localStorage.removeItem("firstPaintThemeCss");
+  }
+  if (config.themeDark === "nord") config.themeDark = "8008";
+  if (config.themeLight === "nord_light") config.themeLight = "serika";
+  if (config.fontFamily === "Roboto_Mono") config.fontFamily = "Nunito";
+  if (config.fontSize === 2) config.fontSize = 2.2;
+  if (!config.colorfulMode) config.colorfulMode = true;
+  if (config.highlightMode === "letter") {
+    config.highlightMode = "next_two_words";
+  }
+  if (config.indicateTypos === "off") config.indicateTypos = "below";
+  if (config.timerStyle === "mini") config.timerStyle = "off";
+  if (!config.smoothLineScroll) config.smoothLineScroll = true;
+  if (!config.showAllLines) config.showAllLines = true;
+  if (config.maxLineWidth === 0) config.maxLineWidth = 60;
+  if (!config.hideExtraLetters) config.hideExtraLetters = true;
+  if (!config.strictSpace) config.strictSpace = true;
+  if (config.time === 30) config.time = 60;
+  if (config.words === 50) config.words = 100;
+  if (config.soundVolume === 0.5) config.soundVolume = 0.1;
+  if (config.minAccCustom === 90) config.minAccCustom = 96;
+}
 
 export async function loadFromLocalStorage(): Promise<void> {
   console.log("loading localStorage config");
@@ -50,6 +77,7 @@ export async function loadFromLocalStorage(): Promise<void> {
     await resetConfig();
     window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
     window.localStorage.setItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY, "1");
+    window.localStorage.setItem(UI_PRESET_DEFAULT_MIGRATION_KEY, "1");
   } else {
     if (
       window.localStorage.getItem(KEYMAP_DEFAULT_MIGRATION_KEY) === null &&
@@ -64,8 +92,12 @@ export async function loadFromLocalStorage(): Promise<void> {
     ) {
       newConfig.quickRestart = "tab";
     }
+    if (window.localStorage.getItem(UI_PRESET_DEFAULT_MIGRATION_KEY) === null) {
+      migrateTo8008UiPreset(newConfig);
+    }
     window.localStorage.setItem(KEYMAP_DEFAULT_MIGRATION_KEY, "1");
     window.localStorage.setItem(QUICK_RESTART_DEFAULT_MIGRATION_KEY, "1");
+    window.localStorage.setItem(UI_PRESET_DEFAULT_MIGRATION_KEY, "1");
     await applyConfig(newConfig);
     saveFullConfigToLocalStorage(true);
   }

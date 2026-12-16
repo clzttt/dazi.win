@@ -442,7 +442,7 @@ describe("after-input words rendering", () => {
       mountWithWords();
 
       setConfig("blindMode", true);
-      setConfig("colorfulMode", true);
+      setConfig("colorfulMode", false);
       setConfig("showAllLines", false);
 
       expect(layoutsAll()).toBe(3);

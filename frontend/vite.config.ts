@@ -154,9 +154,9 @@ function getPlugins({
             purpose: "any",
           },
         ],
-        background_color: "#242933",
+        background_color: "#333a45",
         display: "standalone",
-        theme_color: "#242933",
+        theme_color: "#333a45",
       },
       manifestFilename: "manifest.json",
       workbox: {

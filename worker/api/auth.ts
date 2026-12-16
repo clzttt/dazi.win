@@ -11,6 +11,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import * as schema from "../db/schema";
 import { getAppleClientSecret } from "./apple";
+import { passwordResetCooldownId, releaseSend } from "./cooldown";
 import { sendResetPasswordEmail, sendVerificationEmail } from "./email";
 import {
   type Env,
@@ -130,7 +131,14 @@ async function createAuth(env: Env) {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, token }) => {
         if (isPlaceholderEmail(user.email)) return;
-        await sendResetPasswordEmail(env, user.email, token);
+        try {
+          await sendResetPasswordEmail(env, user.email, token);
+        } catch (e) {
+          // not sent: the address may ask again at once. Better Auth logs
+          // the error and answers as sent, so the claim is given back here
+          await releaseSend(db, await passwordResetCooldownId(user.email));
+          throw e;
+        }
       },
     },
     emailVerification: {
@@ -164,7 +172,8 @@ async function createAuth(env: Env) {
     advanced: { cookiePrefix: COOKIE_PREFIX },
     // verification emails go through GET /api/users/verificationEmail,
     // which allows one a minute
-    disabledPaths: ["/send-verification-email"],
+    // sent through /api/users (once a minute), never directly
+    disabledPaths: ["/send-verification-email", "/request-password-reset"],
     telemetry: { enabled: false },
     plugins: [
       ...(isWechatEnabled(env)

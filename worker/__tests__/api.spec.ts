@@ -158,6 +158,98 @@ describe("verification email", () => {
   });
 });
 
+describe("password reset email", () => {
+  let env: Env;
+  let log: MockInstance<typeof console.log>;
+  const GENERIC = {
+    message: "如果该邮箱已注册，你将收到一封重置密码的邮件",
+    data: null,
+  };
+
+  beforeEach(() => {
+    env = makeEnv();
+    log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const ask = async (email: string): Promise<Response> =>
+    call(env, "POST", "/api/users/forgotPasswordEmail", {
+      body: JSON.stringify({ email }),
+    });
+
+  /** Reset emails logged (no Resend key: sent to the console). */
+  const resetEmails = (to: string): number =>
+    log.mock.calls.filter(
+      ([line]) =>
+        typeof line === "string" &&
+        line.includes(`To: ${to}\n`) &&
+        line.includes("重置你的打字赢密码"),
+    ).length;
+
+  it("sends one a minute per address, and never says if it's registered", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    await signUp(env, "tester@example.com");
+    const answers: unknown[] = [];
+    for (const email of [
+      "tester@example.com",
+      " Tester@Example.com ",
+      "nobody@example.com",
+      "nobody@example.com",
+    ]) {
+      const response = await ask(email);
+      expect(response.status).toBe(200);
+      answers.push(await response.json());
+    }
+    // registered or not, sent or held back: the same answer
+    expect(answers).toEqual([GENERIC, GENERIC, GENERIC, GENERIC]);
+    expect(resetEmails("tester@example.com")).toBe(1);
+    expect(resetEmails("nobody@example.com")).toBe(0);
+    // the cooldown keeps no address
+    const rows = await env.DB.prepare(
+      "select id from auth_verifications where id like 'password-reset-sent:%'",
+    ).all<{ id: string }>();
+    expect(rows.results).toHaveLength(2);
+    expect(JSON.stringify(rows.results)).not.toContain("example.com");
+
+    vi.setSystemTime(Date.now() + 59_000);
+    await ask("tester@example.com");
+    expect(resetEmails("tester@example.com")).toBe(1);
+    vi.setSystemTime(Date.now() + 1000);
+    expect((await ask("tester@example.com")).status).toBe(200);
+    expect(resetEmails("tester@example.com")).toBe(2);
+  });
+
+  it("lets the address ask again at once when the send failed", async () => {
+    env = { ...env, RESEND_API_KEY: "re_test" };
+    await signUp(env, "tester@example.com");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const resend = vi.fn(
+      async () => new Response("unavailable", { status: 503 }),
+    );
+    vi.stubGlobal("fetch", resend);
+    expect(await (await ask("tester@example.com")).json()).toEqual(GENERIC);
+    expect(await (await ask("tester@example.com")).json()).toEqual(GENERIC);
+    expect(resend).toHaveBeenCalledTimes(2);
+  });
+
+  it("can't be sent through Better Auth's own endpoint", async () => {
+    await signUp(env, "tester@example.com");
+    const response = await call(
+      env,
+      "POST",
+      "/api/auth/request-password-reset",
+      { body: JSON.stringify({ email: "tester@example.com" }) },
+    );
+    expect(response.status).toBe(404);
+    expect(resetEmails("tester@example.com")).toBe(0);
+  });
+});
+
 describe("request size", () => {
   let env: Env;
   beforeEach(() => {

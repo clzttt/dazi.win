@@ -2,7 +2,7 @@
  * The account endpoints the client calls (@monkeytype/contracts paths):
  * /api/users and /api/configs. Responses are `{ message, data }`.
  */
-import { and, desc, eq, lte, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import * as schema from "../db/schema";
@@ -25,6 +25,12 @@ import {
   requireProfile,
   requireUser,
 } from "./common";
+import {
+  claimSend,
+  normalizeEmail,
+  passwordResetCooldownId,
+  releaseSend,
+} from "./cooldown";
 import { getAllTimeRanks } from "./leaderboards";
 import { hashPassword } from "./password";
 import { getResultTagIds, listTags, toTag } from "./tags";
@@ -102,51 +108,22 @@ async function deleteSessions(db: Db, userId: string): Promise<void> {
 
 // ---- verification email: one a minute
 
-const RESEND_COOLDOWN_MS = 60 * 1000;
-
 const cooldownId = (userId: string): string =>
   `verification-email-sent:${userId}`;
 
-/**
- * Claims the user's next verification email: false while the last one is
- * under a minute old. A row in auth_verifications marks the send (Better
- * Auth's own tokens are JWTs, not rows); one insert claims it, so two
- * requests at once can't both send.
- */
+/** Claims the user's next verification email: false while the last one is
+ * under a minute old (cooldown.ts). */
 export async function claimVerificationEmail(
   db: Db,
   userId: string,
   now = Date.now(),
 ): Promise<boolean> {
-  const id = cooldownId(userId);
-  await db
-    .delete(schema.authVerifications)
-    .where(
-      and(
-        eq(schema.authVerifications.id, id),
-        lte(schema.authVerifications.expiresAt, new Date(now)),
-      ),
-    );
-  const claimed = await db
-    .insert(schema.authVerifications)
-    .values({
-      id,
-      identifier: id,
-      value: "sent",
-      expiresAt: new Date(now + RESEND_COOLDOWN_MS),
-      createdAt: new Date(now),
-      updatedAt: new Date(now),
-    })
-    .onConflictDoNothing()
-    .returning({ id: schema.authVerifications.id });
-  return claimed.length > 0;
+  return claimSend(db, cooldownId(userId), now);
 }
 
 /** Gives the claim back, after a send that failed. */
 async function releaseVerificationEmail(db: Db, userId: string): Promise<void> {
-  await db
-    .delete(schema.authVerifications)
-    .where(eq(schema.authVerifications.id, cooldownId(userId)));
+  await releaseSend(db, cooldownId(userId));
 }
 
 // ---- session cookies
@@ -507,7 +484,7 @@ export const usersRoutes = new Hono<AppEnv>()
   })
   .post("/forgotPasswordEmail", async (c) => {
     const body = await readJson(c);
-    const email = optionalString(body["email"])?.trim().toLowerCase() ?? "";
+    const email = normalizeEmail(optionalString(body["email"]) ?? "");
     const captcha = optionalString(body["captcha"]);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new ApiError(422, "邮箱格式不正确");
@@ -522,8 +499,18 @@ export const usersRoutes = new Hono<AppEnv>()
       throw new ApiError(422, "人机验证未通过，请重试");
     }
     const auth = await requireAuth(c);
-    // sent only when the account exists; the answer doesn't say
-    await auth.api.requestPasswordReset({ body: { email } });
+    const db = createDb(c.env);
+    // one email a minute per address, registered or not (spares Resend);
+    // sent only when the account exists. The answer is the same either way.
+    const cooldown = await passwordResetCooldownId(email);
+    if (await claimSend(db, cooldown)) {
+      try {
+        await auth.api.requestPasswordReset({ body: { email } });
+      } catch (e) {
+        await releaseSend(db, cooldown);
+        throw e;
+      }
+    }
     return c.json({
       message: "如果该邮箱已注册，你将收到一封重置密码的邮件",
       data: null,

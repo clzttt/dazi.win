@@ -12,6 +12,9 @@ const { ape, system } = vi.hoisted(() => ({
     cancelSignUp: vi.fn(),
     createProviderUser: vi.fn(),
     finishSignUp: vi.fn(),
+    getProviderUser: vi.fn(),
+    reauthenticateWithProvider: vi.fn(),
+    unlinkMethod: vi.fn(),
   },
 }));
 
@@ -31,8 +34,12 @@ vi.mock("../../src/ts/auth/state", async (importOriginal) => ({
   isAuthAvailable: () => true,
 }));
 
-import { signUp } from "../../src/ts/auth/actions";
+import { removeAuthMethod, signUp } from "../../src/ts/auth/actions";
 import { AuthError } from "../../src/ts/auth/providers/types";
+import {
+  getFreshSignInNeededFor,
+  setFreshSignInNeededFor,
+} from "../../src/ts/states/account-settings";
 
 const user = { uid: "uid", email: "a@b.c", emailVerified: false, methods: [] };
 
@@ -93,5 +100,55 @@ describe("signUp", () => {
     expect(ape.users.create).not.toHaveBeenCalled();
     expect(ape.users.delete).not.toHaveBeenCalled();
     expect(system.cancelSignUp).toHaveBeenCalled();
+  });
+});
+
+describe("removeAuthMethod", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setFreshSignInNeededFor(undefined);
+    system.getProviderUser.mockReturnValue(user);
+    system.reauthenticateWithProvider.mockResolvedValue(undefined);
+    system.unlinkMethod.mockResolvedValue(undefined);
+  });
+
+  it("unlinks right away without a password: no redirecting reauth", async () => {
+    expect(await removeAuthMethod("wechat")).toEqual({ status: "success" });
+
+    expect(system.reauthenticateWithProvider).not.toHaveBeenCalled();
+    expect(system.unlinkMethod).toHaveBeenCalledWith("wechat");
+  });
+
+  it("checks the password first, when given", async () => {
+    await removeAuthMethod("wechat", "Passw0rd!");
+
+    expect(system.reauthenticateWithProvider).toHaveBeenCalledWith({
+      method: "password",
+      password: "Passw0rd!",
+    });
+    expect(
+      system.reauthenticateWithProvider.mock.invocationCallOrder[0],
+    ).toBeLessThan(system.unlinkMethod.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("unlinks nothing with a wrong password", async () => {
+    system.reauthenticateWithProvider.mockRejectedValue(
+      new AuthError("wrongPassword", "密码错误"),
+    );
+
+    expect(await removeAuthMethod("wechat", "wrong")).toMatchObject({
+      status: "notice",
+    });
+    expect(system.unlinkMethod).not.toHaveBeenCalled();
+  });
+
+  it("offers to sign in again when the session is too old", async () => {
+    system.unlinkMethod.mockRejectedValue(
+      new AuthError("sessionNotFresh", "登录已超过 24 小时"),
+    );
+
+    expect(await removeAuthMethod("google")).toEqual({ status: "notice" });
+    expect(system.reauthenticateWithProvider).not.toHaveBeenCalled();
+    expect(getFreshSignInNeededFor()).toBe("解绑google");
   });
 });

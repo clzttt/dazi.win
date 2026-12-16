@@ -32,12 +32,18 @@ export function showRemoveAuthMethodModal(options: {
   const methodDisplay = getAuthMethodDisplay(options.authMethod);
 
   showSimpleModal({
-    title: `解绑${methodDisplay}`,
-    buttonText: options.authMethod !== "password" ? "解绑" : "重新验证后解绑",
+    title:
+      options.authMethod === "password"
+        ? "移除密码登录"
+        : `解绑${methodDisplay}`,
+    buttonText: options.authMethod === "password" ? "移除" : "解绑",
     buttonAlwaysEnabled: options.authMethod !== "password",
     schema: z.object({
-      password: getPasswordSchema(),
-      checked: z.literal(true),
+      // hidden and empty for a third party user
+      password: withPassword ? getPasswordSchema() : z.string(),
+      // asked only when removing the password
+      checked:
+        options.authMethod === "password" ? z.literal(true) : z.boolean(),
     }),
     inputs: {
       password: {
@@ -55,12 +61,11 @@ export function showRemoveAuthMethodModal(options: {
     },
 
     execFn: async ({ password }) => {
-      // shows its own notifications
+      // shows its own notifications. A third party proves presence by the
+      // session: signing in again would redirect away before the unlink
       const result = await removeAuthMethod(
         options.authMethod,
-        withPassword
-          ? { method: "password", password }
-          : { method: reauthMethod },
+        withPassword ? password : undefined,
       );
       return { status: result.status, showNotification: false };
     },

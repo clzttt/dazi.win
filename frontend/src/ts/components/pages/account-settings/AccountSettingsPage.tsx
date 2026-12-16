@@ -10,6 +10,7 @@ import { ApeKeysTab } from "./ApeKeysTab";
 import { AuthenticationTab } from "./AuthenticationTab";
 import { BlockedUsersTab } from "./BlockedUsersTab";
 import { DangerZoneTab } from "./DangerZoneTab";
+import { FreshSignInNotice } from "./FreshSignInNotice";
 import { useAccountSettingsTab } from "./useAccountSettingsTab";
 
 const tabContent: Record<AccountSettingsTab, () => JSXElement> = {
@@ -27,7 +28,10 @@ export function AccountSettingsPage() {
       <div class="w-full shrink-0 md:w-60">
         <Sidebar />
       </div>
-      <div class="flex w-full flex-1 flex-col gap-8">{tabContent[tab()]()}</div>
+      <div class="flex w-full flex-1 flex-col gap-8">
+        <FreshSignInNotice />
+        {tabContent[tab()]()}
+      </div>
     </div>
   );
 }

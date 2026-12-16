@@ -5,6 +5,7 @@ import { pickReauthMethod, reauthenticate } from "../../../auth/actions";
 import { isAuthenticated } from "../../../auth/state";
 import { resetConfig } from "../../../config/lifecycle";
 import { resetPersonalBests } from "../../../queries/user";
+import { setFreshSignInNeededFor } from "../../../states/account-settings";
 import { showNoticeNotification } from "../../../states/notifications";
 import { ExecReturn, showSimpleModal } from "../../../states/simple-modal";
 import FileStorage from "../../../utils/file-storage";
@@ -16,9 +17,20 @@ export function showDeleteAccountModal(): void {
     title: "删除账号",
     buttonText: "删除",
     confirmText: "我明白我的全部数据都会被删除，且无法恢复。",
-    action: async () => {
+    action: async ({ withPassword }) => {
       showNoticeNotification("正在删除全部数据…");
       const response = await Ape.users.delete();
+
+      // a third party user's session is over a day old: the account
+      // settings offer to sign in again, then they delete again
+      if (response.status === 401 && !withPassword) {
+        setFreshSignInNeededFor("删除账号");
+        return {
+          status: "notice",
+          message: "登录已超过 24 小时，请先重新登录验证，再删除账号",
+          alwaysHide: true,
+        };
+      }
 
       if (response.status !== 200) {
         return {
@@ -148,7 +160,9 @@ function showReauthConfirmModal(options: {
   title: string;
   buttonText: string;
   confirmText: string;
-  action: () => Promise<ExecReturn>;
+  /** `withPassword`: the user just proved presence with their password;
+   * else (third parties only) only the session vouches for them */
+  action: (context: { withPassword: boolean }) => Promise<ExecReturn>;
 }): void {
   if (!isAuthenticated()) return;
   const reauthMethod = pickReauthMethod();
@@ -157,11 +171,10 @@ function showReauthConfirmModal(options: {
 
   showSimpleModal({
     title: options.title,
-    buttonText: withPassword
-      ? options.buttonText
-      : `重新验证后${options.buttonText}`,
+    buttonText: options.buttonText,
     schema: z.object({
-      password: getPasswordSchema(),
+      // hidden and empty for a third party user
+      password: withPassword ? getPasswordSchema() : z.string(),
       confirm: z.literal(true),
     }),
     inputs: {
@@ -177,17 +190,18 @@ function showReauthConfirmModal(options: {
     },
 
     execFn: async ({ password }) => {
-      const reauth = await reauthenticate(
-        withPassword
-          ? { method: "password", password }
-          : { method: reauthMethod },
-      );
-      if (reauth.status !== "success") {
-        // reauthenticate already told the user
-        return { status: reauth.status, showNotification: false };
+      // a third party proves presence by signing in again, a page redirect
+      // after which the action would never run: the confirmation and the
+      // session do (the server refuses an old session where it matters)
+      if (withPassword) {
+        const reauth = await reauthenticate({ method: "password", password });
+        if (reauth.status !== "success") {
+          // reauthenticate already told the user
+          return { status: reauth.status, showNotification: false };
+        }
       }
 
-      return options.action();
+      return options.action({ withPassword });
     },
   });
 }

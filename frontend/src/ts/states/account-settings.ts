@@ -33,6 +33,16 @@ export const accountSettingsTabs: Record<
   dangerZone: { text: "危险操作", icon: "fa-exclamation-triangle" },
 };
 
+/**
+ * An action the server refused for an old sign in (eg. "删除账号"): the
+ * account settings show a way to sign in again. A third party user proves
+ * presence only by signing in, a full page redirect, so the action can't
+ * run after it: they come back and do it again.
+ */
+export const [getFreshSignInNeededFor, setFreshSignInNeededFor] = createSignal<
+  string | undefined
+>(undefined);
+
 export const [isApeKeysDenied, setApeKeysDenied] = createSignal<
   boolean | undefined
 >(undefined);
@@ -41,6 +51,7 @@ createRoot(() =>
   createEffectOn(isAuthenticated, (hasUser) => {
     if (!hasUser) {
       setApeKeysDenied(undefined);
+      setFreshSignInNeededFor(undefined);
     }
   }),
 );

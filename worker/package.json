@@ -1,0 +1,22 @@
+{
+  "name": "@dazi/worker",
+  "private": true,
+  "license": "GPL-3.0",
+  "type": "module",
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "@monkeytype/contracts": "workspace:*",
+    "@monkeytype/schemas": "workspace:*",
+    "@monkeytype/typescript-config": "workspace:*",
+    "drizzle-kit": "0.31.11"
+  }
+}

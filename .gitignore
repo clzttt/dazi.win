@@ -145,5 +145,6 @@ frontend/scripts/keylog-report.ts
 # private anticheat repo, cloned here for local development
 backend/src/anticheat/private/
 
-# wrangler dev state
+# wrangler dev state and local secrets (see .dev.vars.example)
 .wrangler/
+.dev.vars

@@ -1,0 +1,54 @@
+/**
+ * The API, on /api/*: Better Auth at /api/auth/*, and the endpoints the
+ * client calls (@monkeytype/contracts). Responses are JSON, never cached.
+ */
+import { Hono } from "hono";
+
+import { CONFIGURATION } from "./configuration";
+import { getEnabledMethods } from "./env";
+import {
+  type AppEnv,
+  ApiError,
+  configsRoutes,
+  presetsRoutes,
+  requireAuth,
+  resultsRoutes,
+  usersRoutes,
+} from "./users";
+
+export const api = new Hono<AppEnv>().basePath("/api");
+
+api.use("*", async (c, next) => {
+  await next();
+  c.res.headers.set("Cache-Control", "no-store");
+  c.res.headers.set("X-Content-Type-Options", "nosniff");
+});
+
+api.onError((error, c) => {
+  if (error instanceof ApiError) {
+    return c.json({ message: error.message }, error.status);
+  }
+  console.error(error);
+  return c.json({ message: "服务器出错了，请稍后再试" }, 500);
+});
+
+api.notFound((c) => c.json({ message: "未找到该接口" }, 404));
+
+// the sign-in methods this deployment offers, eg. ["password","google"]
+api.get("/auth/providers", (c) => c.json(getEnabledMethods(c.env)));
+
+api.on(["GET", "POST"], "/auth/*", async (c) =>
+  (await requireAuth(c)).handler(c.req.raw),
+);
+
+api.get("/configuration", (c) =>
+  c.json({ message: "Configuration retrieved", data: CONFIGURATION }),
+);
+
+// announcements: none
+api.get("/psas", (c) => c.json({ message: "PSAs retrieved", data: [] }));
+
+api.route("/users", usersRoutes);
+api.route("/configs", configsRoutes);
+api.route("/presets", presetsRoutes);
+api.route("/results", resultsRoutes);

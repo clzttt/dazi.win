@@ -1,0 +1,288 @@
+/**
+ * The auth provider for dazi.win's own API (worker/api: Better Auth on
+ * /api/auth/*). Sessions are an httpOnly cookie on the same origin, so
+ * there's no token to hand the API: requests carry the cookie.
+ *
+ * - methods: the ones the server offers (GET /api/auth/providers), read
+ *   before auth starts
+ * - third parties sign in by redirecting; the user comes back signed in,
+ *   and `init` reports them (`isNewUser` until they pick a username)
+ */
+import { envConfig } from "virtual:env-config";
+
+import {
+  AuthError,
+  type AuthErrorCode,
+  type AuthMethodInfo,
+  type AuthProvider,
+  type AuthUser,
+  isPasswordMethod,
+} from "./types";
+
+const METHODS: Record<string, AuthMethodInfo> = {
+  password: { id: "password", display: "邮箱密码", fa: { icon: "fa-lock" } },
+  google: {
+    id: "google",
+    display: "Google",
+    fa: { variant: "brand", icon: "fa-google" },
+  },
+  apple: {
+    id: "apple",
+    display: "Apple",
+    fa: { variant: "brand", icon: "fa-apple" },
+  },
+  wechat: {
+    id: "wechat",
+    display: "微信",
+    fa: { variant: "brand", icon: "fa-weixin" },
+  },
+};
+
+/** Better Auth's id for a password. */
+const PASSWORD_PROVIDER_ID = "credential";
+
+/** GET /api/auth/get-session (the server adds `profile` and `methods`). */
+type Session = {
+  user: { id: string; email: string | null; emailVerified: boolean };
+  /** null: signed in, but no username yet */
+  profile: { name: string } | null;
+  methods: { id: string; email: string | null }[];
+} | null;
+
+type ErrorBody = { code?: string; message?: string };
+
+const authUrl = (path: string): string => `${envConfig.backendUrl}/auth${path}`;
+
+type Answer = { ok: boolean; status: number; body: unknown };
+
+async function call(
+  path: string,
+  options: { body?: unknown; headers?: Record<string, string> } = {},
+): Promise<Answer> {
+  const response = await fetch(authUrl(path), {
+    method: options.body === undefined ? "GET" : "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...(options.body === undefined
+        ? {}
+        : { "Content-Type": "application/json" }),
+      ...options.headers,
+    },
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const text = await response.text();
+  const body: unknown = text === "" ? null : JSON.parse(text);
+  return { ok: response.ok, status: response.status, body };
+}
+
+const errorBody = (answer: Answer): ErrorBody | null =>
+  typeof answer.body === "object" ? answer.body : null;
+
+/** Better Auth's error codes, as the client's and in Chinese. */
+function toAuthError(answer: Answer): AuthError {
+  const { status } = answer;
+  const body = errorBody(answer);
+  const code = body?.code ?? "";
+  const known: Record<string, [AuthErrorCode, string]> = {
+    INVALID_EMAIL_OR_PASSWORD: ["invalidCredential", "邮箱或密码错误"],
+    INVALID_PASSWORD: ["wrongPassword", "密码错误"],
+    USER_ALREADY_EXISTS: ["emailInUse", "该邮箱已被注册"],
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: ["emailInUse", "该邮箱已被注册"],
+    INVALID_EMAIL: ["unknown", "邮箱格式不正确"],
+    PASSWORD_TOO_SHORT: ["unknown", "密码至少 8 位"],
+    PASSWORD_TOO_LONG: ["unknown", "密码最多 64 位"],
+    MISSING_RESPONSE: ["unknown", "请先完成人机验证"],
+    VERIFICATION_FAILED: ["unknown", "人机验证未通过，请重试"],
+    FAILED_TO_UNLINK_LAST_ACCOUNT: ["unknown", "至少要保留一种登录方式"],
+    ACCOUNT_NOT_FOUND: ["unknown", "没有找到这种登录方式"],
+    SESSION_EXPIRED: ["unknown", "登录已过期，请重新登录"],
+  };
+  const match = known[code];
+  if (match !== undefined) return new AuthError(match[0], match[1]);
+  if (status === 429) return new AuthError("unknown", "操作太频繁，请稍后再试");
+  return new AuthError("unknown", body?.message ?? `请求失败（${status}）`);
+}
+
+async function getSession(): Promise<Session> {
+  const response = await call("/get-session");
+  if (!response.ok) throw toAuthError(response);
+  return (response.body ?? null) as Session;
+}
+
+function toAuthUser(session: Session): AuthUser | null {
+  if (session === null) return null;
+  return {
+    uid: session.user.id,
+    email: session.user.email,
+    emailVerified: session.user.emailVerified,
+    methods: session.methods,
+  };
+}
+
+/** Goes to a third party's sign in page; resolves never (the page
+ * unloads). */
+async function redirectTo(
+  path: "/sign-in/social" | "/link-social",
+  provider: string,
+  callbackPath: string,
+): Promise<never> {
+  const origin = window.location.origin;
+  const response = await call(path, {
+    body: {
+      provider,
+      callbackURL: `${origin}${callbackPath}`,
+      errorCallbackURL: `${origin}/login`,
+    },
+  });
+  const url = (response.body as { url?: unknown } | null)?.url;
+  if (!response.ok || typeof url !== "string") throw toAuthError(response);
+  window.location.assign(url);
+  return new Promise<never>(() => {
+    // the page unloads
+  });
+}
+
+/**
+ * The provider, with the methods the server offers. Starts loading the
+ * session at once, so `init` rarely waits.
+ */
+export async function createDaziAuthProvider(): Promise<AuthProvider> {
+  const sessionLoad = getSession();
+  // init reports a failed load; don't let it be unhandled before then
+  sessionLoad.catch(() => undefined);
+
+  let methodIds: string[] = [];
+  try {
+    const response = await call("/providers");
+    if (response.ok && Array.isArray(response.body)) {
+      methodIds = response.body.filter((it) => typeof it === "string");
+    }
+  } catch (e) {
+    console.error("Failed to load sign-in methods", e);
+  }
+  const methods = methodIds
+    .map((id) => METHODS[id])
+    .filter((it) => it !== undefined);
+
+  let user: AuthUser | null = null;
+  let onUserChange: ((user: AuthUser | null) => void) | undefined;
+
+  const reload = async (): Promise<Session> => {
+    const session = await getSession();
+    user = toAuthUser(session);
+    return session;
+  };
+
+  return {
+    methods,
+
+    async init(listener) {
+      onUserChange = listener;
+      const session = await sessionLoad;
+      user = toAuthUser(session);
+      if (session === null) {
+        listener(null);
+        return;
+      }
+      listener(user, { isNewUser: session.profile === null });
+    },
+
+    getUser: () => user,
+
+    getToken: async () => null,
+
+    async signIn(options) {
+      if (!isPasswordMethod(options)) {
+        return redirectTo("/sign-in/social", options.method, "/");
+      }
+      const response = await call("/sign-in/email", {
+        body: {
+          email: options.email,
+          password: options.password,
+          rememberMe: options.rememberMe,
+        },
+      });
+      if (!response.ok) throw toAuthError(response);
+      const session = await reload();
+      if (user === null) throw new AuthError("unknown", "登录失败，请重试");
+      return { user, isNewUser: session?.profile === null };
+    },
+
+    async createUser({ email, password, name, captcha }) {
+      const response = await call("/sign-up/email", {
+        body: { email, password, name },
+        headers:
+          captcha === undefined || captcha === ""
+            ? {}
+            : { "x-captcha-response": captcha },
+      });
+      if (!response.ok) throw toAuthError(response);
+      await reload();
+      if (user === null) throw new AuthError("unknown", "注册失败，请重试");
+      return user;
+    },
+
+    async deleteUser() {
+      const response = await call("/delete-user", { body: {} });
+      if (!response.ok) throw toAuthError(response);
+      user = null;
+    },
+
+    async signOut() {
+      await call("/sign-out", { body: {} });
+      user = null;
+      onUserChange?.(null);
+    },
+
+    async reauthenticate(options) {
+      if (!isPasswordMethod(options)) {
+        // back on this page, signed in again
+        await redirectTo(
+          "/sign-in/social",
+          options.method,
+          window.location.pathname,
+        );
+        return;
+      }
+      const email = user?.email;
+      if (email === undefined || email === null) {
+        throw new AuthError("invalidCredential", "该账号没有设置密码");
+      }
+      const response = await call("/sign-in/email", {
+        body: { email, password: options.password },
+      });
+      if (!response.ok) {
+        const error = toAuthError(response);
+        throw error.code === "invalidCredential"
+          ? new AuthError("wrongPassword", "密码错误")
+          : error;
+      }
+      await reload();
+    },
+
+    async addMethod(options) {
+      if (isPasswordMethod(options)) {
+        throw new AuthError(
+          "unknown",
+          "暂不支持在这里设置密码：请退出后用「忘记密码」为账号邮箱设置密码",
+        );
+      }
+      return redirectTo(
+        "/link-social",
+        options.method,
+        window.location.pathname,
+      );
+    },
+
+    async removeMethod(method) {
+      const response = await call("/unlink-account", {
+        body: {
+          providerId: method === "password" ? PASSWORD_PROVIDER_ID : method,
+        },
+      });
+      if (!response.ok) throw toAuthError(response);
+      await reload();
+    },
+  };
+}

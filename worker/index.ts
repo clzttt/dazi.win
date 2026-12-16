@@ -3,6 +3,8 @@
  * sends it page requests only; scripts, styles, fonts and word lists are
  * served straight from the assets).
  *
+ * - the API: /api/* goes to worker/api (Hono), before anything below, so
+ *   OAuth callbacks (Apple's is a POST) are never redirected
  * - one host: www.dazi.win redirects to dazi.win (301)
  * - real 404s: unknown paths get 404.html with a 404 status, not the app
  * - Markdown for agents: a page requested with `Accept: text/markdown` is
@@ -12,13 +14,20 @@
  *   shouldn't be indexed, `Link` to the Markdown copy or the canonical page
  */
 
-type Env = { ASSETS: { fetch: (request: Request | URL) => Promise<Response> } };
+import { api } from "./api/app";
+import { type Env, isSet } from "./api/env";
 
 const HOST = "dazi.win";
 const SITE = `https://${HOST}`;
 
 /** Pages that exist but shouldn't be in search results. */
-const NOINDEX = new Set(["/history", "/404"]);
+const NOINDEX = new Set(["/history", "/404", "/email-handler"]);
+
+/** The account pages: no prerendered HTML of their own, the app shell
+ * (index.html) serves them, once the account API is configured; without
+ * it (an offline build) they stay 404s, as the app sends them home. */
+const ACCOUNT_PAGE =
+  /^\/(?:login|account|account-settings|leaderboards|friends|profile(?:\/[^/]+)?)$/;
 
 /** What agents may do with the content (contentsignals.org). */
 const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
@@ -89,8 +98,16 @@ async function notFound(env: Env, url: URL): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
+      return api.fetch(request, env, ctx);
+    }
 
     if (url.hostname !== HOST && url.hostname.endsWith(`.${HOST}`)) {
       return Response.redirect(`${SITE}${url.pathname}${url.search}`, 301);
@@ -121,6 +138,16 @@ export default {
           ...SECURITY_HEADERS,
         });
       }
+    }
+
+    if (isSet(env.BETTER_AUTH_SECRET) && ACCOUNT_PAGE.test(url.pathname)) {
+      const shell = await env.ASSETS.fetch(new URL("/", url));
+      return withHeaders(shell, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "X-Robots-Tag": "noindex",
+        ...SECURITY_HEADERS,
+      });
     }
 
     const response = await env.ASSETS.fetch(request);
@@ -158,7 +185,8 @@ export default {
     if (NOINDEX.has(pathname)) {
       headers["X-Robots-Tag"] = "noindex";
     } else if (isPage) {
-      headers.Link = `<${SITE}${markdownPath(pathname)}>; rel="alternate"; type="text/markdown"`;
+      headers["Link"] =
+        `<${SITE}${markdownPath(pathname)}>; rel="alternate"; type="text/markdown"`;
     }
     return withHeaders(response, headers);
   },

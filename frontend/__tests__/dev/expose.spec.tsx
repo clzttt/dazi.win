@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
 
-// the harness mocks the modules the debug handle loads (firebase, test logic...)
+// the harness mocks the modules the debug handle loads (auth provider, test logic...)
 import "../__harness__/app-shell";
 
 const read = (path: string): string =>

@@ -12,7 +12,6 @@ import { hideModal, ModalId, showModal } from "../../states/modals";
 import { showNoticeNotification } from "../../states/notifications";
 import { remoteValidationForm } from "../../utils/remote-validation";
 import { AnimatedModal } from "../common/AnimatedModal";
-import { Captcha } from "../common/form/Captcha";
 import { InputField } from "../common/form/InputField";
 import { SubmitButton } from "../common/form/SubmitButton";
 import { allFieldsMandatory, fromSchema } from "../common/form/utils";
@@ -28,7 +27,6 @@ export function ThirdPartySignUpModal() {
   const form = createForm(() => ({
     defaultValues: {
       username: "",
-      captcha: "",
     },
     onSubmit: async ({ value }) => apply(value),
     onSubmitInvalid: () => {
@@ -42,11 +40,14 @@ export function ThirdPartySignUpModal() {
   return (
     <AnimatedModal
       id={modalId}
-      title="Account name"
+      title="设置用户名"
       mode="dialog"
       afterHide={() => void afterHide()}
     >
-      <p>Please enter a username before continuing</p>
+      <p>
+        欢迎来到打字赢！请先设置一个用户名：1–16
+        位字母、数字、下划线、点或连字符，设置后其他人会看到它。
+      </p>
       <form
         class="flex flex-col justify-center gap-4"
         onSubmit={(e) => {
@@ -70,16 +71,6 @@ export function ThirdPartySignUpModal() {
             <InputField field={field} placeholder="username" type="input" />
           )}
         />
-        <form.Field
-          name="captcha"
-          children={(field) => (
-            <Captcha
-              field={field}
-              class="flex w-full flex-row justify-center"
-            />
-          )}
-        />
-
         <SubmitButton form={form} text="continue" />
       </form>
     </AnimatedModal>
@@ -90,12 +81,9 @@ async function afterHide(): Promise<void> {
   await cancelThirdPartySignUp();
 }
 
-async function apply(options: {
-  username: string;
-  captcha: string;
-}): Promise<void> {
+async function apply(options: { username: string }): Promise<void> {
   try {
-    await completeThirdPartySignUp(options.username, options.captcha);
+    await completeThirdPartySignUp(options.username);
   } finally {
     hideModal(modalId);
   }

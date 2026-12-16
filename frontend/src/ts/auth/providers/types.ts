@@ -96,6 +96,8 @@ export type AuthProvider = {
     email: string;
     password: string;
     name: string;
+    /** the sign up form's captcha token, when the site has captcha on */
+    captcha?: string;
   }): Promise<AuthUser>;
   /** Deletes the signed in user. */
   deleteUser(): Promise<void>;

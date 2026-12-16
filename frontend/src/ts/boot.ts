@@ -25,11 +25,12 @@ export async function boot(): Promise<void> {
     setVersion(data);
   });
 
-  // firebase is loaded on demand: the offline build never downloads it
+  // the auth provider is loaded on demand: the offline build never
+  // downloads it
   const authStarted = isOfflineMode()
     ? startWithoutAuth()
-    : import("./auth/providers/firebase").then(
-        async ({ firebaseAuthProvider }) => startAuth(firebaseAuthProvider),
+    : import("./auth/providers/dazi").then(async ({ createDaziAuthProvider }) =>
+        startAuth(await createDaziAuthProvider()),
       );
   // no analytics, ads or error reporting: nothing to ask consent for
   const accepted = Cookies.getAcceptedCookies();

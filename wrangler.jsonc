@@ -1,9 +1,14 @@
-// Cloudflare Worker + static assets: serves the offline frontend build.
+// Cloudflare Worker + static assets: serves the frontend build, and the
+// account API on /api/* (worker/api, D1 database `dazi-db`).
 // Build first (`pnpm run build-fe`), then `npx wrangler deploy`.
+// Secrets: .dev.vars locally (see .dev.vars.example), `wrangler secret put`
+// in production.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dazi-win",
   "compatibility_date": "2026-12-01",
+  // Better Auth needs node:async_hooks (AsyncLocalStorage)
+  "compatibility_flags": ["nodejs_compat"],
   // pages go through worker/index.ts (redirects, real 404s, Markdown for
   // agents, headers); unknown paths reach it too, as no asset matches them
   "main": "worker/index.ts",
@@ -18,6 +23,9 @@
     // everything but the build's static files (hashed scripts and styles,
     // fonts, images, word lists, sounds), which need no worker
     "run_worker_first": [
+      // everything, /api/* included (wrangler refuses a separate "/api/*"
+      // as redundant): the API, OAuth callbacks too, never reaches the
+      // assets
       "/*",
       "!/js/*",
       "!/css/*",
@@ -32,6 +40,19 @@
       "!/funbox/*",
       "!/challenges/*",
     ],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dazi-db",
+      // placeholder: `wrangler d1 create dazi-db` prints the real id
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "worker/migrations",
+    },
+  ],
+  "vars": {
+    // the site's origin: links in emails, OAuth redirect URLs
+    "BETTER_AUTH_URL": "https://dazi.win",
   },
   "routes": [
     { "pattern": "dazi.win", "custom_domain": true },

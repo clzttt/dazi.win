@@ -1,6 +1,7 @@
 import { AnyFieldApi } from "@tanstack/solid-form";
 import { Accessor, JSXElement } from "solid-js";
 
+import { tMaybe } from "../../../i18n";
 import { cn } from "../../../utils/cn";
 import { Fa } from "../Fa";
 
@@ -47,7 +48,7 @@ export function Checkbox(props: {
             )}
           />
         </div>
-        <div>{props.label}</div>
+        <div>{tMaybe(props.label)}</div>
       </label>
     </div>
   );

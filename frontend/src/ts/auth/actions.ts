@@ -207,7 +207,12 @@ export async function signUp(
   }
 
   try {
-    const createdAuthUser = await createProviderUser({ email, password, name });
+    const createdAuthUser = await createProviderUser({
+      email,
+      password,
+      name,
+      captcha: captchaToken,
+    });
 
     const signInResponse = await Ape.users.create({
       body: {
@@ -249,7 +254,6 @@ export async function signUp(
  */
 export async function completeThirdPartySignUp(
   name: string,
-  captcha: string,
 ): Promise<AuthActionResult> {
   const signedInUser = getPendingSignUpUser();
   if (!signedInUser) {
@@ -258,15 +262,12 @@ export async function completeThirdPartySignUp(
     );
     return { status: "error" };
   }
-  if (!captcha) {
-    showNoticeNotification("Please complete the captcha");
-    return { status: "notice" };
-  }
 
   showLoaderBar();
   try {
     if (name.length === 0) throw new Error("Name cannot be empty");
-    const response = await Ape.users.create({ body: { name, captcha } });
+    // signed in with a third party already: no captcha
+    const response = await Ape.users.create({ body: { name, captcha: "" } });
     if (response.status !== 200) {
       throw new Error(`Failed to create user: ${response.body.message}`);
     }

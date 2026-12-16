@@ -49,10 +49,14 @@ export function handleResult(
 
 type ValidatorCallback<T> = (args: { value: T }) => string | undefined;
 
-export function allFieldsMandatory<T extends object>(): ValidatorCallback<T> {
+/** Every field filled, but those in `except` (eg. a captcha that's off). */
+export function allFieldsMandatory<T extends object>(options?: {
+  except?: string[];
+}): ValidatorCallback<T> {
+  const except = new Set<string>(options?.except ?? []);
   return ({ value }: { value: T }): string | undefined => {
-    const hasInvalid = Object.values(value).some(
-      (v) => v === undefined || v === "",
+    const hasInvalid = Object.entries(value).some(
+      ([key, v]) => !except.has(key) && (v === undefined || v === ""),
     );
 
     return hasInvalid ? "all fields are mandatory" : undefined;

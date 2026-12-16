@@ -1,6 +1,7 @@
 packages:
   - frontend
   - backend
+  - worker
   - packages/*
   - frontend/storybook
 

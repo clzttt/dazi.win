@@ -45,6 +45,8 @@ function buildApi(timeout: number): (args: ApiFetcherArgs) => Promise<{
 
       request.fetchOptions = {
         ...request.fetchOptions,
+        // the session cookie (auth/providers/dazi.ts)
+        credentials: "include",
         signal: usePolyfill
           ? timeoutSignal(timeout)
           : AbortSignal.timeout(timeout),

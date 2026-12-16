@@ -26,6 +26,7 @@ import { FriendsPage } from "../components/pages/connections/FriendsPage";
 import { LeaderboardPage } from "../components/pages/leaderboard/LeaderboardPage";
 import { LoginPage } from "../components/pages/login/LoginPage";
 import { createRouterPage } from "../components/core/Page";
+import { PricingPage } from "../components/pages/pricing/PricingPage";
 import { ProfilePage } from "../components/pages/profile/ProfilePage";
 import { ProfileSearchPage } from "../components/pages/profile/ProfileSearchPage";
 import { SettingsPage } from "../components/pages/settings/SettingsPage";
@@ -41,6 +42,7 @@ import {
   getSupportersQueryOptions,
   getTypingStatsQueryOptions,
 } from "../queries/public";
+import { getBillingPlansQueryOptions } from "../queries/billing";
 import { getServerConfigurationQueryOptions } from "../queries/server-configuration";
 import { AccountSettingsSearchSchema } from "../states/account-settings";
 import {
@@ -48,6 +50,7 @@ import {
   LeaderboardSearchSchema,
   toSelection,
 } from "../states/leaderboard-selection";
+import { PricingSearchSchema } from "../states/pricing";
 import { SettingsSearchSchema } from "../states/settings-highlight";
 import { getUserData } from "../queries/user";
 import * as TodayTracker from "../test/today-tracker";
@@ -76,6 +79,7 @@ export type PageName =
   | "accountSettings"
   | "friends"
   | "leaderboards"
+  | "pricing"
   | "eventLogViewer";
 
 declare module "@tanstack/solid-router" {
@@ -432,6 +436,20 @@ const friends = createRoute({
   },
 });
 
+// Pro membership: open signed out too (the plans, then sign in to buy)
+const pricing = createRoute({
+  getParentRoute: () => userDataRoute,
+  path: "/pricing",
+  staticData: { page: "pricing" },
+  component: createRouterPage(PricingPage),
+  validateSearch: PricingSearchSchema,
+  beforeLoad: onlineOnly,
+  // background data: start the fetch, the page shows its loader
+  loader: ({ context: { queryClient } }) => {
+    void queryClient.query(getBillingPlansQueryOptions()).catch(noop);
+  },
+});
+
 // dev only: the import sits behind import.meta.env.DEV so a production build
 // drops the page (and its chart code) entirely
 const EventLogViewerPage = import.meta.env.DEV
@@ -465,6 +483,7 @@ export const routeTree = root.addChildren([
     profileSearch,
     profile,
     friends,
+    pricing,
     eventLogViewer,
   ]),
 ]);

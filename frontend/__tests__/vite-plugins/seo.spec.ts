@@ -5,6 +5,7 @@ const {
   forMode,
   loadPages,
   renderAppPage,
+  pauseAppAds,
   renderGuidePage,
   renderMarkdownCopy,
   renderSitemap,
@@ -166,6 +167,39 @@ describe("renderGuidePage", () => {
     expect(count(html, /<h1>/g)).toBe(1);
     expect(html).toContain('<a href="/guide/typing-speed">');
     expect(html).not.toContain('<a href="/guide/wpm">');
+  });
+});
+
+describe("no ads for Pro (online builds)", () => {
+  const adsense =
+    /<script async src="https:\/\/pagead2\.googlesyndication\.com/;
+
+  it("pauses AdSense in the app shell before its script loads", () => {
+    const shell = `<head>\n    <script\n      async\n      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=x"\n    ></script>\n</head>`;
+    const paused = pauseAppAds(shell);
+    const pause = paused.indexOf(".pauseAdRequests=1");
+    expect(pause).toBeGreaterThan(0);
+    expect(pause).toBeLessThan(paused.indexOf("adsbygoogle.js"));
+    // a page without AdSense is left alone
+    expect(pauseAppAds("<head></head>")).toBe("<head></head>");
+  });
+
+  it("pauses a guide page only online, for a browser that saw Pro", () => {
+    const offline = renderGuidePage(page("/guide/wpm"), pages, "/css/s.css");
+    expect(offline).toMatch(adsense);
+    expect(offline).not.toContain("pauseAdRequests");
+    const online = renderGuidePage(
+      page("/guide/wpm"),
+      pages,
+      "/css/s.css",
+      true,
+    );
+    expect(online).toContain(
+      'if(localStorage.getItem("adFree")==="1")(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1',
+    );
+    expect(online.indexOf("pauseAdRequests")).toBeLessThan(
+      online.search(adsense),
+    );
   });
 });
 

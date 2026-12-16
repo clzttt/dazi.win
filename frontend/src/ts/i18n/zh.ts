@@ -586,6 +586,7 @@ export const zh: Record<string, string> = {
   AccountSettings: "账号设置",
   leaderboards: "排行榜",
   profile: "个人资料",
+  pricing: "会员",
 
   // ---- result statuses
   invalid: "无效",

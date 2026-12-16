@@ -3,6 +3,7 @@ import {
   User,
   UserProfileDetails,
 } from "@monkeytype/schemas/users";
+import type { Membership } from "../billing/membership";
 import { getDefaultConfig } from "./default-config";
 
 export type UserData = Omit<
@@ -28,6 +29,8 @@ export type UserData = Omit<
   streak: number;
   maxStreak: number;
   isPremium: boolean;
+  /** Pro: plan and period (dazi.win) */
+  membership?: Membership;
   streakHourOffset?: number;
   xp: number;
   testActivity?: TestActivity;

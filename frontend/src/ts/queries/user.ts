@@ -15,6 +15,7 @@ import Ape from "../ape";
 import { configurationPromise } from "../ape/server-configuration";
 import { clearUserResponse, fetchUserFromApi } from "../ape/user";
 import type { NormalizedLocalResult } from "../collections/results";
+import { parseMembership } from "../billing/membership";
 import { UserData } from "../constants/user-data";
 import { isAuthenticated } from "../auth/state";
 import { setXpBarData } from "../states/header";
@@ -93,6 +94,9 @@ async function fetchUser(): Promise<UserData> {
     maxStreak: userData.streak?.maxLength ?? 0,
     streakHourOffset: userData.streak?.hourOffset ?? undefined,
     isPremium: userData.isPremium ?? false,
+    membership: parseMembership(
+      (userData as { membership?: unknown }).membership,
+    ),
     allTimeLbs: userData.allTimeLbs,
     testActivity: userData.testActivity,
     lbMemory: userData.lbMemory,

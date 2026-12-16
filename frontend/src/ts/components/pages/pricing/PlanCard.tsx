@@ -27,9 +27,12 @@ export function PlanCard(props: {
 }): JSXElement {
   return (
     <div
-      class={cn("relative flex flex-col gap-3 rounded-lg bg-sub-alt p-6", {
-        "ring-2 ring-main": props.plan.recommended,
-      })}
+      class={cn(
+        "group relative flex flex-col gap-3 rounded-lg bg-sub-alt p-6 transition-all duration-150 hover:-translate-y-0.5",
+        props.plan.recommended
+          ? "ring-2 ring-main"
+          : "ring-1 ring-sub/35 hover:ring-2 hover:ring-main/80",
+      )}
       data-plan={props.plan.id}
     >
       <Show when={props.plan.recommended}>
@@ -45,10 +48,14 @@ export function PlanCard(props: {
       <div class="flex-1 text-xs text-sub">{NOTE[props.plan.interval]}</div>
       <Button
         text={props.buttonText}
-        class={cn("w-full", {
-          "[--themable-button-bg:var(--main-color)] [--themable-button-text:var(--bg-color)]":
-            props.plan.recommended,
-        })}
+        class={cn(
+          "mt-2 w-full py-2.5 font-medium transition-colors",
+          props.plan.recommended
+            ? // always the theme's highlight, hover included
+              "[--themable-button-bg:var(--main-color)] [--themable-button-hover-bg:var(--main-color)] [--themable-button-hover-text:var(--bg-color)] [--themable-button-text:var(--bg-color)] hover:opacity-90"
+            : // stands out from the card; lights up with it
+              "ring-1 ring-sub/45 [--themable-button-bg:var(--bg-color)] [--themable-button-hover-bg:var(--main-color)] [--themable-button-hover-text:var(--bg-color)] [--themable-button-text:var(--text-color)] group-hover:ring-main group-hover:[--themable-button-bg:var(--main-color)] group-hover:[--themable-button-text:var(--bg-color)]",
+        )}
         disabled={props.disabled}
         onClick={() => props.onChoose()}
       />

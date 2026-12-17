@@ -1,5 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { __testing } from "../../vite-plugins/seo";
+import { __testing, seo } from "../../vite-plugins/seo";
 
 const {
   forMode,
@@ -15,6 +17,28 @@ const {
 
 const pages = loadPages(false);
 type Page = ReturnType<typeof loadPages>[number];
+
+/** Every page of either build, once (online-only pages included). */
+const allPages = [
+  ...new Map(
+    [...loadPages(false), ...loadPages(true)].map((it) => [it.path, it]),
+  ).values(),
+];
+
+const GUIDES = [
+  "/guide/wpm",
+  "/guide/typing-speed",
+  "/guide/touch-typing",
+  "/guide/chinese-typing",
+  "/guide/pinyin-typing",
+  "/guide/wubi-typing",
+  "/guide/kids-typing",
+  "/guide/code-typing",
+];
+
+/** The site paths a page's Markdown links to. */
+const links = (markdown: string): string[] =>
+  [...markdown.matchAll(/\]\((\/[^)#]*)/g)].map((it) => it[1] as string);
 
 const page = (path: string): Page => {
   const found = pages.find((it) => it.path === path);
@@ -40,7 +64,7 @@ describe("seo content", () => {
     expect(new Set(pages.map((it) => it.path)).size).toBe(pages.length);
   });
 
-  it.each(pages.map((it) => [it.path, it] as const))(
+  it.each(allPages.map((it) => [it.path, it] as const))(
     "%s has a usable title and description",
     (_path, it) => {
       // what Baidu and Google show without cutting it off (CJK)
@@ -51,6 +75,60 @@ describe("seo content", () => {
       expect(count(it.markdown, /^# /gm)).toBe(1);
     },
   );
+
+  it("has the guides, in order, each with a short FAQ", () => {
+    expect(
+      pages
+        .filter((it) => it.kind === "guide" && it.path !== "/guide")
+        .map((it) => it.path),
+    ).toEqual(GUIDES);
+    for (const guide of GUIDES) {
+      const faq = page(guide).faq.length;
+      expect(faq, guide).toBeGreaterThanOrEqual(3);
+      expect(faq, guide).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it.each([false, true])(
+    "links every guide from the home page and the hub (online: %s)",
+    (mode) => {
+      const list = loadPages(mode);
+      const find = (path: string): Page =>
+        list.find((it) => it.path === path) as Page;
+      const home = links(find("/").markdown);
+      expect(home).toContain("/guide");
+      const hub = links(find("/guide").markdown);
+      for (const guide of GUIDES) {
+        expect(home, guide).toContain(guide);
+        expect(hub, guide).toContain(guide);
+      }
+    },
+  );
+
+  it("links each guide to related guides in its text", () => {
+    for (const guide of GUIDES) {
+      const related = new Set(
+        links(page(guide).markdown).filter(
+          (it) => it.startsWith("/guide/") && it !== guide,
+        ),
+      );
+      expect(related.size, guide).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("links only to pages that exist", () => {
+    const known = new Set([
+      ...allPages.map((it) => it.path),
+      "/privacy-policy",
+      "/terms-of-service",
+      "/security-policy",
+    ]);
+    for (const it of allPages) {
+      for (const link of links(it.markdown)) {
+        expect(known.has(link), `${it.path} -> ${link}`).toBe(true);
+      }
+    }
+  });
 
   it("reads FAQ sections", () => {
     const faq = page("/guide/wpm").faq;
@@ -318,5 +396,88 @@ describe("text outputs", () => {
     const text = renderLlmsTxt(pages);
     expect(text).toContain("不登录时设置和成绩只保存在浏览器本地");
     expect(text).not.toContain("不收集个人信息");
+  });
+});
+
+describe("online-only pages (/pricing)", () => {
+  const online = loadPages(true);
+  const pricing = online.find((it) => it.path === "/pricing") as Page;
+
+  /** `virtual:seo-meta`, the app's page heads, as a build has it. */
+  const pageMeta = (mode: boolean): Record<string, { canonical: string }> => {
+    const load = seo({ online: mode }).load as (
+      this: unknown,
+      id: string,
+    ) => string;
+    const code = load.call(
+      { addWatchFile: () => undefined },
+      "\0virtual:seo-meta",
+    );
+    return JSON.parse(
+      code.replace("export const pageMeta = ", "").replace(/;$/, ""),
+    ) as Record<string, { canonical: string }>;
+  };
+
+  it("is only in online builds", () => {
+    expect(pages.map((it) => it.path)).not.toContain("/pricing");
+    expect(pricing).toMatchObject({ kind: "app", preview: false });
+  });
+
+  it("is left out of offline builds' sitemap, llms.txt and page heads", () => {
+    expect(renderSitemap(pages)).not.toContain("/pricing");
+    expect(renderLlmsTxt(pages)).not.toContain("/pricing");
+    expect(__testing.renderLlmsFull(pages)).not.toContain("/pricing");
+    expect(pageMeta(false)["/pricing"]).toBeUndefined();
+  });
+
+  it("is in online builds' sitemap, llms.txt and page heads", () => {
+    expect(renderSitemap(online)).toContain(
+      "<loc>https://dazi.win/pricing</loc>",
+    );
+    expect(renderLlmsTxt(online, true)).toContain(
+      "(https://dazi.win/pricing.md)",
+    );
+    expect(__testing.renderLlmsFull(online)).toContain(
+      "url: https://dazi.win/pricing\n",
+    );
+    expect(pageMeta(true)["/pricing"]?.canonical).toBe(
+      "https://dazi.win/pricing",
+    );
+  });
+
+  it("is prerendered with its own head", () => {
+    const html = renderAppPage(SHELL, pricing, online, true);
+    expect(html).toContain(`<title>${pricing.title}</title>`);
+    expect(html).toContain(
+      '<link rel="canonical" href="https://dazi.win/pricing">',
+    );
+    expect(html).toContain(
+      '<meta property="og:url" content="https://dazi.win/pricing">',
+    );
+    expect(html).toContain("<h1>打字赢 Pro 会员</h1>");
+    expect(html).not.toContain("data-preview");
+    const types = (
+      JSON.parse(jsonLd(pricing, online, true)) as {
+        "@graph": { "@type": string }[];
+      }
+    )["@graph"].map((it) => it["@type"]);
+    expect(types).toEqual(
+      expect.arrayContaining(["WebPage", "BreadcrumbList", "FAQPage"]),
+    );
+  });
+
+  it("has the prices the worker sells (worker/api/billing/plans.ts)", () => {
+    const plans = fs.readFileSync(
+      path.resolve(__dirname, "../../../worker/api/billing/plans.ts"),
+      "utf8",
+    );
+    const price = (plan: string): string =>
+      new RegExp(`${plan}: \\{ price: "([^"]+)"`).exec(plans)?.[1] ?? "none";
+    expect(pricing.markdown).toContain(`| 月付 | ${price("monthly")}/月 |`);
+    expect(pricing.markdown).toContain(`| 年付 | ${price("yearly")}/年 |`);
+    expect(pricing.markdown).toContain(
+      `| 终身（推荐） | ${price("lifetime")} |`,
+    );
+    expect(plans).toMatch(/lifetime: \{[^}]*recommended: true/);
   });
 });

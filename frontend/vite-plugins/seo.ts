@@ -139,13 +139,15 @@ function forMode(markdown: string, online: boolean, file: string): string {
   return text;
 }
 
-/** The content pages, as an online or an offline build shows them. */
+/** The content pages, as an online or an offline build shows them: an
+ * `onlineOnly` page (/pricing) isn't in offline builds at all. */
 function loadPages(online: boolean): SeoPage[] {
-  const pages = walk(CONTENT_DIR).map((file): SeoPage => {
+  const pages = walk(CONTENT_DIR).flatMap((file): SeoPage[] => {
     const [data, markdown] = parseFrontmatter(
       forMode(fs.readFileSync(file, "utf8"), online, file),
       file,
     );
+    if (data["onlineOnly"] === "true" && !online) return [];
     for (const key of [
       "path",
       "kind",
@@ -160,22 +162,24 @@ function loadPages(online: boolean): SeoPage[] {
     }
     const h1 = /^# (.+)$/m.exec(markdown)?.[1];
     if (h1 === undefined) throw new Error(`${file}: no "# " heading`);
-    return {
-      path: data["path"] as string,
-      kind: data["kind"] === "guide" ? "guide" : "app",
-      nav: data["nav"] as string,
-      title: data["title"] as string,
-      description: data["description"] as string,
-      published: data["published"] ?? (data["updated"] as string),
-      updated: data["updated"] as string,
-      noindex: data["noindex"] === "true",
-      preview: data["preview"] === "true",
-      order: Number(data["order"] ?? 99),
-      h1,
-      markdown,
-      faq: extractFaq(markdown),
-      file,
-    };
+    return [
+      {
+        path: data["path"] as string,
+        kind: data["kind"] === "guide" ? "guide" : "app",
+        nav: data["nav"] as string,
+        title: data["title"] as string,
+        description: data["description"] as string,
+        published: data["published"] ?? (data["updated"] as string),
+        updated: data["updated"] as string,
+        noindex: data["noindex"] === "true",
+        preview: data["preview"] === "true",
+        order: Number(data["order"] ?? 99),
+        h1,
+        markdown,
+        faq: extractFaq(markdown),
+        file,
+      },
+    ];
   });
   // home first, then by `order`, then by path: stable output
   const rank = (page: SeoPage): number => (page.path === "/" ? -1 : page.order);
@@ -729,5 +733,6 @@ export const __testing = {
   renderMarkdownCopy,
   renderSitemap,
   renderLlmsTxt,
+  renderLlmsFull,
   jsonLd,
 };

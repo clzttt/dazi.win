@@ -2,7 +2,8 @@
  * The Pro plans: what each costs, as the pricing page shows it, and which
  * ones this deployment sells (those with a Creem product set). To change a
  * price, change it here and on the product in Creem: the page reads it from
- * GET /api/billing/plans.
+ * GET /api/billing/plans. Also update frontend/content/pricing.md, the
+ * page's prerendered copy for search engines (prices and the free/Pro table).
  */
 import { type Env, isSet } from "../env";
 

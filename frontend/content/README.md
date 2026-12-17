@@ -15,7 +15,10 @@ changes: it is the sitemap `lastmod` and the schema.org `dateModified`),
 `published`, `kind` (`app` or `guide`), `nav` (short name for links and
 breadcrumbs), `order` (position in lists, lower first), `noindex: true`,
 `preview: true` (app page: its text shows while the app loads, instead of
-the logo; only where the text matches what the app page shows).
+the logo; only where the text matches what the app page shows),
+`onlineOnly: true` (only in online builds, with accounts: an offline build
+writes no HTML or Markdown for it and leaves it out of `sitemap.xml`,
+`llms.txt`, `llms-full.txt` and the app's page titles; `/pricing`).
 
 A `## 常见问题` section with `### question` headings also becomes schema.org
 FAQPage data. `index.md` is shown below the typing test as well, so keep it

@@ -5,8 +5,12 @@ import worker from "../index";
 
 const SHELL = "<!doctype html><title>app</title>";
 
-/** The static build: `/` is the app shell, nothing else exists. */
-function makeEnv(vars: Partial<Env> = {}): Env {
+/** The static build: `/` is the app shell, and `files` (by path, as the
+ * assets serve them: `/pricing` is pricing.html). */
+function makeEnv(
+  vars: Partial<Env> = {},
+  files: Record<string, { body: string; type: string }> = {},
+): Env {
   return {
     ASSETS: {
       fetch: vi.fn(async (input: Request | URL | string) => {
@@ -14,6 +18,12 @@ function makeEnv(vars: Partial<Env> = {}): Env {
         if (url.pathname === "/") {
           return new Response(SHELL, {
             headers: { "Content-Type": "text/html" },
+          });
+        }
+        const file = files[url.pathname];
+        if (file !== undefined) {
+          return new Response(file.body, {
+            headers: { "Content-Type": file.type },
           });
         }
         return new Response("not found", { status: 404 });
@@ -146,5 +156,52 @@ describe("worker", () => {
     // an offline build: still a 404
     const off = await get("/login", makeEnv());
     expect(off.status).toBe(404);
+  });
+
+  describe("/pricing, prerendered in online builds", () => {
+    const PRICING = "<!doctype html><title>Pro 会员</title>";
+    const MARKDOWN = "# 打字赢 Pro 会员";
+    const files = {
+      "/pricing": { body: PRICING, type: "text/html" },
+      "/pricing.md": { body: MARKDOWN, type: "text/markdown" },
+    };
+    const online = (): Env => makeEnv({ BETTER_AUTH_SECRET: "secret" }, files);
+
+    it("serves its own page to index, not the app shell", async () => {
+      const response = await get("/pricing", online());
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(PRICING);
+      expect(response.headers.get("X-Robots-Tag")).toBeNull();
+      expect(response.headers.get("Vary")).toBe("Accept");
+      expect(response.headers.get("Link")).toBe(
+        '<https://dazi.win/pricing.md>; rel="alternate"; type="text/markdown"',
+      );
+    });
+
+    it("answers agents with its Markdown copy", async () => {
+      const response = await get("/pricing", online(), {
+        headers: { Accept: "text/markdown" },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(MARKDOWN);
+      expect(response.headers.get("Content-Type")).toBe(
+        "text/markdown; charset=utf-8",
+      );
+
+      const copy = await get("/pricing.md", online());
+      expect(copy.status).toBe(200);
+      expect(await copy.text()).toBe(MARKDOWN);
+    });
+
+    it("is a 404 where accounts are off", async () => {
+      for (const path of ["/pricing", "/pricing.md"]) {
+        const response = await get(path, makeEnv({}, files));
+        expect(response.status, path).toBe(404);
+      }
+      const markdown = await get("/pricing", makeEnv({}, files), {
+        headers: { Accept: "text/markdown" },
+      });
+      expect(markdown.status).toBe(404);
+    });
   });
 });

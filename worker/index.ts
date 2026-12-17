@@ -31,7 +31,11 @@ const NOINDEX = new Set(["/history", "/404", "/email-handler"]);
  * (index.html) serves them, once the account API is configured; without
  * it (an offline build) they stay 404s, as the app sends them home. */
 const ACCOUNT_PAGE =
-  /^\/(?:login|account|account-settings|leaderboards|friends|pricing|profile(?:\/[^/]+)?)$/;
+  /^\/(?:login|account|account-settings|leaderboards|friends|profile(?:\/[^/]+)?)$/;
+
+/** Pages only online builds have (content/*.md `onlineOnly`): prerendered
+ * like the other pages, and 404s where the account API isn't configured. */
+const ONLINE_ONLY_PAGE = /^\/pricing(?:\.md)?$/;
 
 /** What agents may do with the content (contentsignals.org). */
 const CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes";
@@ -140,6 +144,10 @@ export default {
     if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
       const pathname = url.pathname.replace(/\/+$/, "") || "/";
       return Response.redirect(`${SITE}${pathname}${url.search}`, 301);
+    }
+
+    if (!isSet(env.BETTER_AUTH_SECRET) && ONLINE_ONLY_PAGE.test(url.pathname)) {
+      return notFound(env, url);
     }
 
     const isPage = !hasExtension(url.pathname);

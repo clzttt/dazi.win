@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { marked } from "marked";
 import type { Plugin } from "vite";
-import { GOOGLE_TAG } from "./google-tag";
+import { ANALYTICS_TAGS } from "./google-tag";
 
 const SITE = "https://dazi.win";
 const SITE_NAME = "打字赢";
@@ -35,7 +35,7 @@ const LEGAL_PAGES = [
     // true offline and online (the policy covers accounts)
     description:
       "不登录时设置和成绩只保存在浏览器本地；注册账号和购买会员后的数据收集、存储、导出与删除说明。",
-    updated: "2026-12-16",
+    updated: "2026-12-18",
   },
   {
     path: "/terms-of-service",
@@ -533,7 +533,7 @@ function renderGuidePage(
     `<link rel="stylesheet" href="${stylesheet}">`,
     online ? PAUSE_ADS_IF_AD_FREE : "",
     `<script async src="${ADSENSE_SRC}" crossorigin="anonymous"></script>`,
-    GOOGLE_TAG,
+    ANALYTICS_TAGS,
     `<style>${GUIDE_CSS}</style></head><body>`,
     `<div id="app" class="content-grid">`,
     `<header class="site-header"><a id="logo" href="/"><div class="icon"><div class="mark"></div></div><div class="text">打字赢 <span style="color:var(--main-color)">打字教程</span></div></a>`,

@@ -8,6 +8,7 @@ import {
 import { formatDate } from "date-fns/format";
 import { createMemo, For, JSXElement, Show } from "solid-js";
 
+import { getUserId } from "../../../auth/state";
 import { getConfig } from "../../../config/store";
 import { showPbTablesModal } from "../../../states/pb-tables-modal";
 import { speedUnitLabel } from "../../../states/speed-unit";
@@ -25,6 +26,7 @@ import {
   leaderboardLanguageName,
 } from "../leaderboard/Sidebar";
 import { ActivityCalendar } from "./ActivityCalendar";
+import { BadgeEmbed } from "./BadgeEmbed";
 import { UserDetails } from "./UserDetails";
 
 export function UserProfile(props: {
@@ -63,6 +65,14 @@ export function UserProfile(props: {
           isAccountPage={props.isAccountPage}
         />
       </div>
+      <Show
+        when={
+          !props.profile.banned &&
+          (props.isAccountPage === true || props.profile.uid === getUserId())
+        }
+      >
+        <BadgeEmbed name={props.profile.name} />
+      </Show>
       <Show when={props.profile.lbOptOut}>
         <span class="text-center text-xs text-sub">
           注意：该账号已退出排行榜，其成绩未经过反作弊校验，可能不可信。

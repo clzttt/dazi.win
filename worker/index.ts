@@ -11,6 +11,8 @@
  * - no framing: pages can't be put in another site's iframe (clickjacking);
  *   the pages' own iframes (AdSense, Turnstile) are unaffected
  * - real 404s: unknown paths get 404.html with a 404 status, not the app
+ * - README badges: /badge/<username>.svg, the user's best result
+ *   (worker/badge.ts)
  * - Markdown for agents: a page requested with `Accept: text/markdown` is
  *   answered with its Markdown copy (`/about` -> `/about.md`, built by
  *   frontend/vite-plugins/seo.ts)
@@ -20,6 +22,7 @@
 
 import { api } from "./api/app";
 import { type Env, isSet } from "./api/env";
+import { BADGE_PATH, badgeResponse } from "./badge";
 
 const HOST = "dazi.win";
 const SITE = `https://${HOST}`;
@@ -144,6 +147,13 @@ export default {
     if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
       const pathname = url.pathname.replace(/\/+$/, "") || "/";
       return Response.redirect(`${SITE}${pathname}${url.search}`, 301);
+    }
+
+    const badge = BADGE_PATH.exec(url.pathname);
+    if (badge !== null && ["GET", "HEAD"].includes(request.method)) {
+      // accounts only exist where the account API is configured
+      if (!isSet(env.BETTER_AUTH_SECRET)) return notFound(env, url);
+      return badgeResponse(env, url, badge[1] ?? "", SECURITY_HEADERS);
     }
 
     if (!isSet(env.BETTER_AUTH_SECRET) && ONLINE_ONLY_PAGE.test(url.pathname)) {

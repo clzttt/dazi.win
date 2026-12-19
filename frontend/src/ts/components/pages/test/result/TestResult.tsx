@@ -155,28 +155,48 @@ function RetrySavingButton(): JSXElement {
   );
 }
 
+/**
+ * In screenshots only: the site's mark and address on the left, so a shared
+ * image says where it came from; the user and the date on the right.
+ */
 function Watermark(): JSXElement {
   return (
     <Show when={getIsScreenshotting()}>
       {(_) => {
         // created per screenshot so the date is current
-        const date = format(new Date(), "dd MMM yyyy HH:mm");
+        const date = format(new Date(), "yyyy-MM-dd HH:mm");
         return (
-          <div class="col-span-full flex flex-wrap justify-end gap-x-[1em] text-[1.25rem] text-sub [&_.fas]:ml-[0.33em]">
-            <Show when={getUserData()}>
-              {(user) => (
-                <>
-                  <span>
-                    {user().name}
-                    <UserFlags {...user()} iconsOnly />
-                  </span>
-                  <span>|</span>
-                </>
-              )}
-            </Show>
-            <span>{date}</span>
-            <span>|</span>
-            <span>打字赢 dazi.win</span>
+          <div class="col-span-full flex flex-wrap items-center justify-between gap-x-[1em] gap-y-2 text-[1.25rem] text-sub [&_.fas]:ml-[0.33em]">
+            <div class="flex items-center gap-[0.5em]">
+              {/* inline, not the header's CSS mask: the capture draws it */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 200 200"
+                class="h-[1.4em] w-[1.4em] text-main"
+              >
+                <g class="fill-none stroke-current stroke-18 [stroke-linecap:round] [stroke-linejoin:round]">
+                  <rect x="22" y="22" width="156" height="156" rx="30"></rect>
+                  <polyline points="62,70 98,100 62,130"></polyline>
+                  <line x1="110" y1="132" x2="142" y2="132"></line>
+                </g>
+              </svg>
+              <span class="font-semibold text-text">打字赢</span>
+              <span class="text-main">dazi.win</span>
+            </div>
+            <div class="flex flex-wrap gap-x-[1em]">
+              <Show when={getUserData()}>
+                {(user) => (
+                  <>
+                    <span>
+                      {user().name}
+                      <UserFlags {...user()} iconsOnly />
+                    </span>
+                    <span>|</span>
+                  </>
+                )}
+              </Show>
+              <span>{date}</span>
+            </div>
           </div>
         );
       }}

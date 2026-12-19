@@ -35,7 +35,7 @@ const LEGAL_PAGES = [
     // true offline and online (the policy covers accounts)
     description:
       "不登录时设置和成绩只保存在浏览器本地；注册账号和购买会员后的数据收集、存储、导出与删除说明。",
-    updated: "2026-12-18",
+    updated: "2026-12-19",
   },
   {
     path: "/terms-of-service",

@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import { getLocalPB } from "../queries/user";
 import {
   getRememberLazyMode,
@@ -773,11 +773,22 @@ function onResult({
     );
   }
   if (check === "failed") {
-    showNoticeNotification(`测试失败：${t(failReason ?? "")}`, {
-      durationMs: 1000,
-    });
+    showNoticeNotification(
+      tr(
+        `测试失败：${t(failReason ?? "")}`,
+        `Test failed - ${failReason ?? ""}`,
+      ),
+      {
+        durationMs: 1000,
+      },
+    );
   } else if (check !== "ok") {
-    showNoticeNotification(`测试无效：${INVALID_REASONS[check]}`);
+    showNoticeNotification(
+      tr(
+        `测试无效：${INVALID_REASONS[check]}`,
+        `Test invalid - ${INVALID_REASONS[check]}`,
+      ),
+    );
   }
   let dontSave = malformed || check !== "ok";
   const invalid = check !== "ok" && check !== "failed";
@@ -956,8 +967,15 @@ function onResult({
     getSarcasticResultMessage()
   ) {
     showNoticeNotification(
-      `测试结束：${Math.round(completedEvent.testDuration)} 秒内未检测到有效输入`,
-      { customTitle: "提示", durationMs: 5000, important: true },
+      tr(
+        `测试结束：${Math.round(completedEvent.testDuration)} 秒内未检测到有效输入`,
+        `Test ended: no valid input in ${Math.round(completedEvent.testDuration)} seconds`,
+      ),
+      {
+        customTitle: tr("提示", "Notice"),
+        durationMs: 5000,
+        important: true,
+      },
     );
   }
 }
@@ -1079,7 +1097,10 @@ async function saveResult(
 export function fail(reason: string): void {
   if (reason === "slow timer") {
     showNoticeNotification(
-      "可能是浏览器的节能模式（如 Microsoft Edge 的“效率模式”）或页面在后台导致的。",
+      tr(
+        "可能是浏览器的节能模式（如 Microsoft Edge 的“效率模式”）或页面在后台导致的。",
+        "This may be caused by your browser's power saving mode (like Microsoft Edge's \"efficiency mode\") or the page running in the background.",
+      ),
     );
     slowTimerNotificationIds.push(
       showErrorNotification(
@@ -1158,7 +1179,12 @@ createRoot(() => {
             language.startsWith("pinyin") &&
             !untrack(() => getConfig.lazyMode)
           ) {
-            showNoticeNotification("已开启懒惰模式：拼音可以不输入声调");
+            showNoticeNotification(
+              tr(
+                "已开启懒惰模式：拼音可以不输入声调",
+                "Lazy mode on: pinyin can be typed without tones",
+              ),
+            );
           }
           setConfig("lazyMode", true, {
             nosave: true,

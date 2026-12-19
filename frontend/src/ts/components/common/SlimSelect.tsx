@@ -5,7 +5,7 @@ import SlimSelectCore, { Config } from "slim-select";
 import { Optgroup, Option } from "slim-select/store";
 import { onMount, onCleanup, createEffect, createSignal } from "solid-js";
 
-import { t } from "../../i18n";
+import { t, tr } from "../../i18n";
 
 // Helper: Update SlimSelect data and trigger renders
 function updateSlimSelectData(
@@ -290,7 +290,7 @@ export default function SlimSelect(props: SlimSelectProps): JSXElement {
       select: selectRef,
       data: getInitialData() as Option[],
       settings: {
-        searchPlaceholder: "搜索",
+        searchPlaceholder: tr("搜索", "search"),
         ...props.settings,
         ...(props.appendTo === "container" && {
           contentLocation: containerRef,

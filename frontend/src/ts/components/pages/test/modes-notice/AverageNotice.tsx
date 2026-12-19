@@ -3,6 +3,7 @@ import { createMemo, JSXElement } from "solid-js";
 import { isAuthenticated } from "../../../../auth/state";
 import { useUserAverage10LiveQuery } from "../../../../collections/results";
 import { getConfig } from "../../../../config/store";
+import { tr } from "../../../../i18n";
 import { usesLocalResults } from "../../../../local-results/mode";
 import { getLocalAverage10 } from "../../../../local-results/store";
 import { getCurrentQuote } from "../../../../states/test";
@@ -25,14 +26,14 @@ export function AverageNotice(): JSXElement {
   );
 
   const displayText = createMemo(() => {
-    if (last10() === undefined) return "暂无平均成绩";
+    if (last10() === undefined) return tr("暂无平均成绩", "no average yet");
     let speed = undefined;
     let acc = undefined;
 
     if (getConfig.showAverage === "both" || getConfig.showAverage === "speed") {
       const unitLabel =
         getConfig.typingSpeedUnit === "cpm"
-          ? "字/分"
+          ? tr("字/分", "cpm")
           : getConfig.typingSpeedUnit;
       speed = formatTypingSpeed(last10()?.wpm ?? 0, {
         suffix: ` ${unitLabel}`,
@@ -41,7 +42,7 @@ export function AverageNotice(): JSXElement {
 
     if (getConfig.showAverage === "both" || getConfig.showAverage === "acc") {
       acc = formatAccuracy(last10()?.acc ?? 0, {
-        suffix: " 准确率",
+        suffix: tr(" 准确率", " acc"),
       });
     }
 

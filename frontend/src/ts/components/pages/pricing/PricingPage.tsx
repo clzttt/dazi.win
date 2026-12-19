@@ -20,6 +20,7 @@ import {
   planName,
   waitForPro,
 } from "../../../billing/membership";
+import { tr } from "../../../i18n";
 import { getBillingPlansQueryOptions } from "../../../queries/billing";
 import { getUserData, refreshUserData } from "../../../queries/user";
 import { navigate } from "../../../router/navigate";
@@ -69,9 +70,11 @@ export function PricingPage(): JSXElement {
   };
 
   const buttonText = (plan: BillingPlan): string => {
-    if (busyPlan() === plan.id) return "正在前往支付…";
-    if (!isAuthenticated()) return "登录后购买";
-    return `选择${planName(plan.id)}`;
+    if (busyPlan() === plan.id) {
+      return tr("正在前往支付…", "Redirecting to checkout…");
+    }
+    if (!isAuthenticated()) return tr("登录后购买", "Sign in to buy");
+    return tr(`选择${planName(plan.id)}`, `Choose ${planName(plan.id)}`);
   };
 
   return (
@@ -79,8 +82,10 @@ export function PricingPage(): JSXElement {
       <header class="flex flex-col gap-2">
         <H2 text="打字赢 Pro" fa={{ icon: "fa-gem" }} class="pb-0 text-text" />
         <p class="text-sub">
-          打字测试的全部功能都免费。Pro
-          给常练习的你更大的云端成绩空间、更多标签与预设，以及不含广告的页面，也帮助打字赢持续运营。
+          {tr(
+            "打字测试的全部功能都免费。Pro 给常练习的你更大的云端成绩空间、更多标签与预设，以及不含广告的页面，也帮助打字赢持续运营。",
+            "Every feature of the typing test is free. Pro gives regular typists more room for cloud results, more tags and presets, and pages without ads, and helps keep 打字赢 running.",
+          )}
         </p>
       </header>
 
@@ -100,10 +105,20 @@ export function PricingPage(): JSXElement {
             </div>
           </Match>
           <Match when={plansQuery.isError}>
-            <p class="text-error">无法加载会员方案，请稍后再试。</p>
+            <p class="text-error">
+              {tr(
+                "无法加载会员方案，请稍后再试。",
+                "Couldn't load the plans, please try again later.",
+              )}
+            </p>
           </Match>
           <Match when={(plansQuery.data?.plans.length ?? 0) === 0}>
-            <p class="text-sub">会员功能暂未开放，敬请期待。</p>
+            <p class="text-sub">
+              {tr(
+                "会员功能暂未开放，敬请期待。",
+                "Pro isn't available yet, stay tuned.",
+              )}
+            </p>
           </Match>
           <Match when={plansQuery.data}>
             {(data) => (
@@ -133,7 +148,7 @@ export function PricingPage(): JSXElement {
         <div>
           <Button
             variant="text"
-            text="查看历史订单与账单"
+            text={tr("查看历史订单与账单", "View past orders and invoices")}
             fa={{ icon: "fa-external-link-alt", fixedWidth: true }}
             disabled={portalBusy()}
             onClick={() => {
@@ -148,19 +163,24 @@ export function PricingPage(): JSXElement {
 
       <footer class="flex flex-col gap-1 text-xs text-sub">
         <p>
-          价格以美元计。支付由 Creem 作为经销商（Merchant of
-          Record）处理，可能按你所在地区另含税费；打字赢不会接触你的银行卡信息。
+          {tr(
+            "价格以美元计。支付由 Creem 作为经销商（Merchant of Record）处理，可能按你所在地区另含税费；打字赢不会接触你的银行卡信息。",
+            "Prices are in USD. Payments are handled by Creem as the Merchant of Record and may include taxes for your region; 打字赢 never sees your card details.",
+          )}
         </p>
         <p>
-          月付和年付到期自动续费，可随时在「管理订阅与账单」中取消，取消后会员保留到当期结束。退款与其他说明见
+          {tr(
+            "月付和年付到期自动续费，可随时在「管理订阅与账单」中取消，取消后会员保留到当期结束。退款与其他说明见",
+            "Monthly and yearly plans renew automatically. Cancel anytime under “Manage subscription and billing”; Pro stays active until the end of the current period. For refunds and more, see the ",
+          )}
           <a class="text-main" href="/terms-of-service#billing">
-            服务条款
+            {tr("服务条款", "terms of service")}
           </a>
-          和
+          {tr("和", " and ")}
           <a class="text-main" href="/privacy-policy">
-            隐私政策
+            {tr("隐私政策", "privacy policy")}
           </a>
-          。
+          {tr("。", ".")}
         </p>
       </footer>
     </div>

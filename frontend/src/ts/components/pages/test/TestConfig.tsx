@@ -7,6 +7,7 @@ import { setConfig, setQuoteLengthAll } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
+import { tr } from "../../../i18n";
 import { showModal } from "../../../states/modals";
 import { isFocusMode } from "../../../states/test";
 import { isTestRestarting, isTestFinished } from "../../../test/engine/state";
@@ -241,7 +242,7 @@ function Mode2(): JSXElement {
           "pointer-events-none absolute right-0 self-center px-(--horizontal-padding) opacity-0 transition-[margin-right,background-color,opacity] duration-125 group-hover:pointer-events-auto group-hover:mr-[calc((1.25em+(var(--horizontal-padding)*2))*-1)] group-hover:opacity-100 hover:mr-[calc((1.25em+(var(--horizontal-padding)*2))*-1)] hover:opacity-100"
         }
         fa={{ icon: "fa-share" }}
-        label="分享测试设置"
+        label={tr("分享测试设置", "share test settings")}
         onClick={() => showModal("ShareTestSettings")}
       />
     </div>
@@ -270,7 +271,7 @@ function Mode2Time(props: ComponentProps<"div">): JSXElement {
         fa={{
           icon: "fa-tools",
         }}
-        label="自定义时长"
+        label={tr("自定义时长", "custom time")}
         onClick={() => {
           showModal("TestDuration");
         }}
@@ -303,7 +304,7 @@ function Mode2Words(props: ComponentProps<"div">): JSXElement {
         fa={{
           icon: "fa-tools",
         }}
-        label="自定义单词数"
+        label={tr("自定义单词数", "custom word amount")}
         onClick={() => {
           showModal("CustomWordAmount");
         }}
@@ -358,7 +359,7 @@ function Mode2Quote(props: ComponentProps<"div">): JSXElement {
         fa={{
           icon: "fa-search",
         }}
-        label="搜索名句"
+        label={tr("搜索名句", "quote search")}
         active={areUnsortedArraysEqual(getConfig.quoteLength, [-2])}
         onClick={() => {
           showModal("QuoteSearch");

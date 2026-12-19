@@ -4,6 +4,7 @@ import { z } from "zod";
 import Ape from "../../../ape";
 import { reauthenticate, signOut } from "../../../auth/actions";
 import { isAuthenticated, isUsingPasswordAuth } from "../../../auth/state";
+import { tr } from "../../../i18n";
 import { showNoticeNotification } from "../../../states/notifications";
 import { showSimpleModal } from "../../../states/simple-modal";
 import { getPasswordSchema } from "../../common/form/utils";
@@ -11,13 +12,18 @@ import { getPasswordSchema } from "../../common/form/utils";
 export function showUpdateEmailModal(): void {
   if (!isAuthenticated()) return;
   if (!isUsingPasswordAuth()) {
-    showNoticeNotification("该账号没有设置邮箱密码登录");
+    showNoticeNotification(
+      tr(
+        "该账号没有设置邮箱密码登录",
+        "This account doesn't use email and password",
+      ),
+    );
     return;
   }
 
   showSimpleModal({
-    title: "修改邮箱",
-    buttonText: "修改",
+    title: tr("修改邮箱", "update email"),
+    buttonText: tr("修改", "update"),
     schema: z.object({
       password: getPasswordSchema(),
       email: UserEmailSchema,
@@ -25,16 +31,16 @@ export function showUpdateEmailModal(): void {
     }),
     inputs: {
       password: {
-        placeholder: "当前密码",
+        placeholder: tr("当前密码", "current password"),
         type: "password",
       },
       email: {
         type: "text",
-        placeholder: "新邮箱",
+        placeholder: tr("新邮箱", "new email"),
       },
       emailConfirm: {
         type: "text",
-        placeholder: "再次输入新邮箱",
+        placeholder: tr("再次输入新邮箱", "confirm new email"),
       },
     },
 
@@ -42,7 +48,7 @@ export function showUpdateEmailModal(): void {
       if (email !== emailConfirm) {
         return {
           status: "notice",
-          message: "两次输入的邮箱不一致",
+          message: tr("两次输入的邮箱不一致", "Emails don't match"),
         };
       }
 
@@ -62,7 +68,7 @@ export function showUpdateEmailModal(): void {
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "修改邮箱失败",
+          message: tr("修改邮箱失败", "Failed to update email"),
           notificationOptions: { response },
         };
       }
@@ -71,8 +77,10 @@ export function showUpdateEmailModal(): void {
 
       return {
         status: "success",
-        message:
+        message: tr(
           "邮箱已修改，所有设备都已退出。请查收验证邮件，并用新邮箱重新登录",
+          "Email updated and signed out everywhere. Check your inbox for a verification email and sign in with your new email",
+        ),
       };
     },
   });

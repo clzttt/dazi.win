@@ -8,6 +8,7 @@ import {
   describePurchase,
   useBillingEnabled,
 } from "../../../billing/membership";
+import { tr } from "../../../i18n";
 import { getUserData } from "../../../queries/user";
 import { navigate } from "../../../router/navigate";
 import { hideLoaderBar, showLoaderBar } from "../../../states/loader-bar";
@@ -41,21 +42,28 @@ export function hasEmail(): boolean {
 function AccountInfo() {
   return (
     <Section
-      title="账号信息"
+      title={tr("账号信息", "account info")}
       fa={{ icon: "fa-id-card" }}
       description=<div class="flex flex-col gap-1">
         <div>
-          用户名：<span class="text-text">{getUserData()?.name}</span>
+          {tr("用户名：", "username: ")}
+          <span class="text-text">{getUserData()?.name}</span>
         </div>
         <Show
           when={hasEmail()}
           fallback=<div>
-            你目前仅通过第三方账号（如微信）登录，账号未绑定邮箱，因此无需验证邮箱，也不能用邮箱找回密码。
+            {tr(
+              "你目前仅通过第三方账号（如微信）登录，账号未绑定邮箱，因此无需验证邮箱，也不能用邮箱找回密码。",
+              "You only sign in with a third party account (eg. WeChat). No email is linked, so there's nothing to verify and no password to reset by email.",
+            )}
           </div>
         >
           <div>
-            邮箱：<span class="text-text">{getAuthUser()?.email}</span>
-            {isUserVerified() ? "（已验证）" : "（未验证）"}
+            {tr("邮箱：", "email: ")}
+            <span class="text-text">{getAuthUser()?.email}</span>
+            {isUserVerified()
+              ? tr("（已验证）", " (verified)")
+              : tr("（未验证）", " (not verified)")}
           </div>
         </Show>
       </div>
@@ -70,18 +78,29 @@ function MembershipAndBilling() {
   const hasPortal = (): boolean => membership()?.hasBillingPortal === true;
 
   const hint = (): string => {
-    if (!hasPortal()) return "了解 Pro 会员的权益和价格。";
+    if (!hasPortal()) {
+      return tr(
+        "了解 Pro 会员的权益和价格。",
+        "See what Pro membership includes and what it costs.",
+      );
+    }
     return isPro()
-      ? "在 Creem 账单门户中取消续费、查看发票或更换付款方式。"
-      : "在 Creem 账单门户中查看过往订单、付款记录和发票。";
+      ? tr(
+          "在 Creem 账单门户中取消续费、查看发票或更换付款方式。",
+          "Cancel renewal, view invoices or change your payment method in the Creem billing portal.",
+        )
+      : tr(
+          "在 Creem 账单门户中查看过往订单、付款记录和发票。",
+          "View past orders, payments and invoices in the Creem billing portal.",
+        );
   };
 
   return (
     <Section
-      title="会员与账单"
+      title={tr("会员与账单", "membership and billing")}
       fa={{ icon: "fa-gem" }}
       description=<>
-        当前：
+        {tr("当前：", "current: ")}
         <span class="text-text">{describeMembership(membership())}</span>
         <br />
         {hint()}
@@ -97,7 +116,9 @@ function MembershipAndBilling() {
         ...(hasPortal()
           ? [
               {
-                text: isPro() ? "管理订阅与账单" : "查看订单与账单",
+                text: isPro()
+                  ? tr("管理订阅与账单", "manage subscription and billing")
+                  : tr("查看订单与账单", "view orders and billing"),
                 disabled: isBusy(),
                 onClick: () => {
                   setBusy(true);
@@ -110,7 +131,7 @@ function MembershipAndBilling() {
           ? []
           : [
               {
-                text: "了解 Pro",
+                text: tr("了解 Pro", "learn about Pro"),
                 onClick: () => void navigate({ to: "/pricing" }),
               },
             ]),
@@ -129,7 +150,14 @@ function ExportData() {
       const response = await fetch(`${envConfig.backendUrl}/users/export`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error(`服务器错误（${response.status}）`);
+      if (!response.ok) {
+        throw new Error(
+          tr(
+            `服务器错误（${response.status}）`,
+            `Server error (${response.status})`,
+          ),
+        );
+      }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
@@ -138,7 +166,8 @@ function ExportData() {
       URL.revokeObjectURL(url);
     } catch (e) {
       showErrorNotification(
-        `导出失败：${e instanceof Error ? e.message : String(e)}`,
+        tr("导出失败：", "Export failed: ") +
+          (e instanceof Error ? e.message : String(e)),
       );
     } finally {
       setExporting(false);
@@ -148,14 +177,16 @@ function ExportData() {
 
   return (
     <Section
-      title="导出个人数据"
+      title={tr("导出个人数据", "export personal data")}
       fa={{ icon: "fa-file-download" }}
       description=<>
-        下载你的账号信息、登录方式、偏好设置、个人最佳和全部打字成绩（JSON
-        文件）。
+        {tr(
+          "下载你的账号信息、登录方式、偏好设置、个人最佳和全部打字成绩（JSON 文件）。",
+          "Download your account info, sign in methods, settings, personal bests and all your typing results (a JSON file).",
+        )}
       </>
       button={{
-        text: "导出数据",
+        text: tr("导出数据", "export data"),
         disabled: isExporting(),
         onClick: () => void download(),
       }}

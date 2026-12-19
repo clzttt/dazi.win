@@ -6,6 +6,8 @@
 import { z } from "zod";
 import { envConfig } from "virtual:env-config";
 
+import { tr } from "../i18n";
+
 const PlanSchema = z.object({
   id: z.enum(["monthly", "yearly", "lifetime"]),
   /** as shown, eg. "$2.99" */
@@ -42,7 +44,10 @@ async function request<T>(
     throw new Error(
       message.success
         ? message.data.message
-        : `服务器错误（${response.status}）`,
+        : tr(
+            `服务器错误（${response.status}）`,
+            `Server error (${response.status})`,
+          ),
     );
   }
   return answer.data;

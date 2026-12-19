@@ -2,6 +2,7 @@ import { For, JSXElement } from "solid-js";
 import { z } from "zod";
 
 import { deleteLocalTag } from "../../../../collections/results";
+import { tr } from "../../../../i18n";
 import {
   clearTagPBs,
   deleteTag,
@@ -41,42 +42,51 @@ export function Tags(): JSXElement {
                   <span>{tag.name}</span>
                 </Button>
                 <Button
-                  balloon={{ text: "清除最好成绩", position: "left" }}
+                  balloon={{
+                    text: tr("清除最好成绩", "clear pb"),
+                    position: "left",
+                  }}
                   fa={{
                     icon: "fa-crown",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "清除最好成绩",
-                      text: `确定清除标签「${tag.name}」的最好成绩吗？此操作无法撤销。`,
-                      buttonText: "清除",
+                      title: tr("清除最好成绩", "Clear tag PB"),
+                      text: tr(
+                        `确定清除标签「${tag.name}」的最好成绩吗？此操作无法撤销。`,
+                        `Are you sure you want to clear the PB for tag ${tag.name}? You can't undo this action.`,
+                      ),
+                      buttonText: tr("清除", "clear"),
                       execFn: async () => {
                         const { error } = await clearTagPBs(tag._id);
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "清除最好成绩失败",
+                            message: tr(
+                              "清除最好成绩失败",
+                              "Failed to clear tag PB",
+                            ),
                             notificationOptions: { error },
                           };
                         }
 
                         return {
                           status: "success",
-                          message: "已清除最好成绩",
+                          message: tr("已清除最好成绩", "Tag PB cleared"),
                         };
                       },
                     });
                   }}
                 />
                 <Button
-                  balloon={{ text: "重命名", position: "left" }}
+                  balloon={{ text: tr("重命名", "rename"), position: "left" }}
                   fa={{
                     icon: "fa-pen",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "重命名标签",
-                      buttonText: "保存",
+                      title: tr("重命名标签", "Rename tag"),
+                      buttonText: tr("保存", "save"),
                       focusFirstInput: "focusAndSelect",
                       schema: z.object({ tagName: ItemNameSchema }),
                       inputs: {
@@ -91,35 +101,41 @@ export function Tags(): JSXElement {
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "重命名标签失败",
+                            message: tr(
+                              "重命名标签失败",
+                              "Failed to rename tag",
+                            ),
                             notificationOptions: { error },
                           };
                         }
 
                         return {
                           status: "success",
-                          message: "标签已重命名",
+                          message: tr("标签已重命名", "Tag renamed"),
                         };
                       },
                     });
                   }}
                 />
                 <Button
-                  balloon={{ text: "删除", position: "left" }}
+                  balloon={{ text: tr("删除", "delete"), position: "left" }}
                   fa={{
                     icon: "fa-trash",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "删除标签",
-                      text: `确定删除标签「${tag.name}」吗？已打上它的成绩会去掉这个标签，此操作无法撤销。`,
-                      buttonText: "删除",
+                      title: tr("删除标签", "Delete tag"),
+                      text: tr(
+                        `确定删除标签「${tag.name}」吗？已打上它的成绩会去掉这个标签，此操作无法撤销。`,
+                        `Are you sure you want to delete tag ${tag.name}? It will be removed from your results. You can't undo this action.`,
+                      ),
+                      buttonText: tr("删除", "delete"),
                       execFn: async () => {
                         const { error } = await deleteTag(tag._id);
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "删除标签失败",
+                            message: tr("删除标签失败", "Failed to delete tag"),
                             notificationOptions: { error },
                           };
                         }
@@ -127,7 +143,7 @@ export function Tags(): JSXElement {
 
                         return {
                           status: "success",
-                          message: "标签已删除",
+                          message: tr("标签已删除", "Tag deleted"),
                         };
                       },
                     });

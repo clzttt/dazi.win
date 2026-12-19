@@ -1,6 +1,7 @@
 import { JSXElement, Setter, Show } from "solid-js";
 import { z } from "zod";
 
+import { tr } from "../../../i18n";
 import { showSimpleModal } from "../../../states/simple-modal";
 import { cn } from "../../../utils/cn";
 import { Button } from "../../common/Button";
@@ -64,7 +65,7 @@ export function Navigation(props: {
       <Button
         onClick={() =>
           showSimpleModal({
-            title: "跳转到第几页",
+            title: tr("跳转到第几页", "Go to page"),
             schema: z.object({
               //not using PageNumberSchema because we don't allow zero here
               pageNumber: z.number().int().safe().min(1),
@@ -72,10 +73,10 @@ export function Navigation(props: {
             inputs: {
               pageNumber: {
                 type: "number",
-                placeholder: "页码",
+                placeholder: tr("页码", "page number"),
               },
             },
-            buttonText: "跳转",
+            buttonText: tr("跳转", "go"),
             execFn: async ({ pageNumber }) => {
               changePage(pageNumber - 1);
               return {

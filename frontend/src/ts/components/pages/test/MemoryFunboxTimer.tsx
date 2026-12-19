@@ -6,6 +6,7 @@ import {
   onCleanup,
 } from "solid-js";
 
+import { tr } from "../../../i18n";
 import {
   getMemoryTimerDuration,
   setMemoryTimerDuration,
@@ -38,7 +39,10 @@ export function MemoryFunboxTimer(): JSXElement {
     <FunboxTimer
       id="memoryTimer"
       visible={remaining() > 0}
-      text={`记忆所有单词的剩余时间：${remaining()} 秒`}
+      text={tr(
+        `记忆所有单词的剩余时间：${remaining()} 秒`,
+        `Time left to memorise all words: ${remaining()}s`,
+      )}
       animated={false} //not animated because the restart animation will take care of it
     />
   );

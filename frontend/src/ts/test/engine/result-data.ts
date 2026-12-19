@@ -24,6 +24,7 @@ import {
 import { EventLog } from "@monkeytype/schemas/event-log";
 import { getTestEnd, type TestEnd } from "./state";
 import { getTestSettings } from "./test-settings";
+import { tr } from "../../i18n";
 
 /**
  * The first check a finished test failed, else "ok". Only "ok" is saved.
@@ -46,13 +47,16 @@ export const INVALID_REASONS: Record<
   Exclude<ResultDataCheck, "ok" | "failed">,
   string
 > = {
-  inconsistentDuration: "测试时长异常",
-  tooShort: "时间过短",
-  afk: "检测到挂机（长时间无输入）",
-  repeated: "重复测试",
-  wpm: "速度超出范围",
-  raw: "原始速度超出范围",
-  accuracy: "准确率过低",
+  inconsistentDuration: tr("测试时长异常", "inconsistent test duration"),
+  tooShort: tr("时间过短", "test too short"),
+  afk: tr(
+    "检测到挂机（长时间无输入）",
+    "afk detected (no input for a long time)",
+  ),
+  repeated: tr("重复测试", "repeated test"),
+  wpm: tr("速度超出范围", "wpm out of range"),
+  raw: tr("原始速度超出范围", "raw out of range"),
+  accuracy: tr("准确率过低", "accuracy too low"),
 };
 
 /** A finished test's result: the engine builds it after finish(). */

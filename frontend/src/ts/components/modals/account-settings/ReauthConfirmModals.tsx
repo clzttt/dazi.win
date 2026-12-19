@@ -4,6 +4,7 @@ import Ape from "../../../ape";
 import { pickReauthMethod, reauthenticate } from "../../../auth/actions";
 import { isAuthenticated } from "../../../auth/state";
 import { resetConfig } from "../../../config/lifecycle";
+import { tr } from "../../../i18n";
 import { resetPersonalBests } from "../../../queries/user";
 import { setFreshSignInNeededFor } from "../../../states/account-settings";
 import { showNoticeNotification } from "../../../states/notifications";
@@ -14,20 +15,26 @@ import { getPasswordSchema } from "../../common/form/utils";
 
 export function showDeleteAccountModal(): void {
   showReauthConfirmModal({
-    title: "删除账号",
-    buttonText: "删除",
-    confirmText: "我明白我的全部数据都会被删除，且无法恢复。",
+    title: tr("删除账号", "Delete account"),
+    buttonText: tr("删除", "delete"),
+    confirmText: tr(
+      "我明白我的全部数据都会被删除，且无法恢复。",
+      "I understand that all my data will be deleted and that this cannot be undone.",
+    ),
     action: async ({ withPassword }) => {
-      showNoticeNotification("正在删除全部数据…");
+      showNoticeNotification(tr("正在删除全部数据…", "Deleting all data..."));
       const response = await Ape.users.delete();
 
       // a third party user's session is over a day old: the account
       // settings offer to sign in again, then they delete again
       if (response.status === 401 && !withPassword) {
-        setFreshSignInNeededFor("删除账号");
+        setFreshSignInNeededFor(tr("删除账号", "deleting your account"));
         return {
           status: "notice",
-          message: "登录已超过 24 小时，请先重新登录验证，再删除账号",
+          message: tr(
+            "登录已超过 24 小时，请先重新登录验证，再删除账号",
+            "You signed in over 24 hours ago. Please sign in again before deleting your account",
+          ),
           alwaysHide: true,
         };
       }
@@ -35,7 +42,7 @@ export function showDeleteAccountModal(): void {
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "删除账号失败",
+          message: tr("删除账号失败", "Failed to delete account"),
           notificationOptions: { response },
         };
       }
@@ -43,7 +50,7 @@ export function showDeleteAccountModal(): void {
 
       return {
         status: "success",
-        message: "账号已删除，再见",
+        message: tr("账号已删除，再见", "Account deleted, goodbye"),
       };
     },
   });
@@ -133,15 +140,18 @@ export function showResetPersonalBestsModal(): void {
 
 export function showRevokeAllTokensModal() {
   showReauthConfirmModal({
-    title: "退出所有设备",
-    confirmText: "我明白所有设备（包括当前设备）都会退出登录。",
-    buttonText: "全部退出",
+    title: tr("退出所有设备", "Revoke all tokens"),
+    confirmText: tr(
+      "我明白所有设备（包括当前设备）都会退出登录。",
+      "I understand this will sign me out of all devices, including this one.",
+    ),
+    buttonText: tr("全部退出", "revoke all"),
     action: async () => {
       const response = await Ape.users.revokeAllTokens();
       if (response.status !== 200) {
         return {
           status: "error",
-          message: "退出所有设备失败",
+          message: tr("退出所有设备失败", "Failed to revoke tokens"),
           notificationOptions: { response },
         };
       }
@@ -150,7 +160,7 @@ export function showRevokeAllTokensModal() {
 
       return {
         status: "success",
-        message: "已退出所有设备",
+        message: tr("已退出所有设备", "Tokens revoked"),
       };
     },
   });
@@ -179,7 +189,7 @@ function showReauthConfirmModal(options: {
     }),
     inputs: {
       password: {
-        placeholder: "当前密码",
+        placeholder: tr("当前密码", "current password"),
         type: "password",
         hidden: !withPassword,
       },

@@ -7,7 +7,7 @@ import type { NormalizedLocalResult } from "../../../collections/results";
 
 import { setConfig } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
-import { t } from "../../../i18n";
+import { t, tr } from "../../../i18n";
 import { speedUnitLabel } from "../../../states/speed-unit";
 import { getTheme } from "../../../theme/state";
 import { blendTwoHexColors } from "../../../utils/colors";
@@ -229,7 +229,7 @@ export function HistoryChart(props: {
                 display: true,
                 title: {
                   display: true,
-                  text: "准确率",
+                  text: tr("准确率", "accuracy"),
                 },
                 grid: {
                   display: false,
@@ -268,20 +268,32 @@ export function HistoryChart(props: {
 
                   beforeLabel: function (tooltipItem): string {
                     const result = props.results[tooltipItem.dataIndex];
-                    if (result === undefined) return "未知";
+                    if (result === undefined) return tr("未知", "unknown");
 
                     if (tooltipItem.datasetIndex !== 0) {
-                      return `错误率：${formatAcc(100 - result.acc)}\n准确率：${formatAcc(result.acc)}`;
+                      return tr(
+                        `错误率：${formatAcc(100 - result.acc)}\n准确率：${formatAcc(result.acc)}`,
+                        `error rate: ${formatAcc(100 - result.acc)}\nacc: ${formatAcc(result.acc)}`,
+                      );
                     }
 
-                    let label =
-                      `速度：${formatSpeed(result.wpm)} ${speedUnitLabel(getConfig.typingSpeedUnit)}` +
-                      "\n" +
-                      `原始速度：${formatSpeed(result.rawWpm)}` +
-                      "\n" +
-                      `准确率：${formatAcc(result.acc)}` +
-                      "\n\n" +
-                      `模式：${t(result.mode)} `;
+                    const speed = tr(
+                      `速度：${formatSpeed(result.wpm)} ${speedUnitLabel(getConfig.typingSpeedUnit)}`,
+                      `${speedUnitLabel(getConfig.typingSpeedUnit)}: ${formatSpeed(result.wpm)}`,
+                    );
+                    const raw = tr(
+                      `原始速度：${formatSpeed(result.rawWpm)}`,
+                      `raw: ${formatSpeed(result.rawWpm)}`,
+                    );
+                    const acc = tr(
+                      `准确率：${formatAcc(result.acc)}`,
+                      `acc: ${formatAcc(result.acc)}`,
+                    );
+                    const mode = tr(
+                      `模式：${t(result.mode)} `,
+                      `mode: ${t(result.mode)} `,
+                    );
+                    let label = `${speed}\n${raw}\n${acc}\n\n${mode}`;
 
                     if (result.mode === "time") {
                       label += result.mode2;
@@ -290,19 +302,27 @@ export function HistoryChart(props: {
                     }
 
                     let diff = result.difficulty ?? "normal";
-                    label += `\n难度：${t(diff)}`;
+                    label += tr(
+                      `\n难度：${t(diff)}`,
+                      `\ndifficulty: ${t(diff)}`,
+                    );
 
-                    label +=
-                      "\n" +
-                      `标点：${result.punctuation ? "开" : "关"}` +
-                      "\n" +
-                      `语言：${getLanguageDisplayString(result.language)}` +
-                      `${result.isPb ? "\n\n新的个人最佳" : ""}` +
-                      "\n\n" +
-                      `日期：${dateFormat(
-                        new Date(result.timestamp),
-                        "yyyy-MM-dd HH:mm",
-                      )}`;
+                    const punctuation = tr(
+                      `标点：${result.punctuation ? "开" : "关"}`,
+                      `punctuation: ${result.punctuation ? "on" : "off"}`,
+                    );
+                    const language = tr(
+                      `语言：${getLanguageDisplayString(result.language)}`,
+                      `language: ${getLanguageDisplayString(result.language)}`,
+                    );
+                    const pb = result.isPb
+                      ? tr("\n\n新的个人最佳", "\n\nnew personal best")
+                      : "";
+                    const date = dateFormat(
+                      new Date(result.timestamp),
+                      "yyyy-MM-dd HH:mm",
+                    );
+                    label += `\n${punctuation}\n${language}${pb}\n\n${tr("日期：", "date: ")}${date}`;
 
                     return label;
                   },
@@ -325,25 +345,25 @@ export function HistoryChart(props: {
         <div class="grid grid-cols-4 gap-2 text-em-xs max-[475px]:grid-cols-2">
           <Button
             fa={{ icon: "fa-tachometer-alt", fixedWidth: true }}
-            text="速度"
+            text={tr("速度", "speed")}
             onClick={toggleAccountChart(0)}
             active={getConfig.accountChart[0] === "on"}
           />
           <Button
             fa={{ icon: "fa-bullseye", fixedWidth: true }}
-            text="准确率"
+            text={tr("准确率", "accuracy")}
             onClick={toggleAccountChart(1)}
             active={getConfig.accountChart[1] === "on"}
           />
           <Button
             fa={{ icon: "fa-chart-line", fixedWidth: true }}
-            text="10 次均值"
+            text={tr("10 次均值", "avg of 10")}
             onClick={toggleAccountChart(2)}
             active={getConfig.accountChart[2] === "on"}
           />
           <Button
             fa={{ icon: "fa-chart-line", fixedWidth: true }}
-            text="100 次均值"
+            text={tr("100 次均值", "avg of 100")}
             onClick={toggleAccountChart(3)}
             active={getConfig.accountChart[3] === "on"}
           />
@@ -370,7 +390,11 @@ function Trend(props: { results: NormalizedLocalResult<Mode>[] }): JSXElement {
     if (!Number.isFinite(wpmChangePerHour)) return undefined;
     const plus = wpmChangePerHour > 0 ? "+" : "";
 
-    return `每练习 1 小时，速度变化：${plus}${formatTypingSpeed(wpmChangePerHour, { showDecimalPlaces: true })} ${speedUnitLabel(getConfig.typingSpeedUnit)}`;
+    const change = `${plus}${formatTypingSpeed(wpmChangePerHour, { showDecimalPlaces: true })} ${speedUnitLabel(getConfig.typingSpeedUnit)}`;
+    return tr(
+      `每练习 1 小时，速度变化：${change}`,
+      `speed change per hour spent typing: ${change}`,
+    );
   });
 
   return (

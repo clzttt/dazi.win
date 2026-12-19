@@ -3,6 +3,7 @@ import { EventLog } from "@monkeytype/schemas/event-log";
 import { createMemo, JSXElement } from "solid-js";
 
 import { getConfig } from "../../../../config/store";
+import { tr } from "../../../../i18n";
 import { CrownType, resultState } from "../../../../states/result";
 import { CompletedResult } from "../../../../states/test";
 import { cn } from "../../../../utils/cn";
@@ -32,7 +33,10 @@ export function ResultMainStats(props: Props): JSXElement {
 
   const accBalloon = (): string | undefined => {
     const counts = accCounts();
-    const countsText = `正确 ${counts.correct}\n错误 ${counts.incorrect}`;
+    const countsText = tr(
+      `正确 ${counts.correct}\n错误 ${counts.incorrect}`,
+      `${counts.correct} correct\n${counts.incorrect} incorrect`,
+    );
     if (decimals()) return countsText;
     const acc =
       props.result.acc === 100
@@ -51,7 +55,7 @@ export function ResultMainStats(props: Props): JSXElement {
     >
       <div class="text-[2rem]" data-ui-element="resultStat">
         <div class="mb-1 flex items-center leading-tight text-sub">
-          <div>{unit() === "cpm" ? "字/分" : unit()}</div>
+          <div>{unit() === "cpm" ? tr("字/分", "cpm") : unit()}</div>
           <Crown />
         </div>
         <Balloon
@@ -63,7 +67,7 @@ export function ResultMainStats(props: Props): JSXElement {
         </Balloon>
       </div>
       <div class="text-[2rem]" data-ui-element="resultStat">
-        <div class="mb-1 leading-tight text-sub">准确率</div>
+        <div class="mb-1 leading-tight text-sub">{tr("准确率", "acc")}</div>
         <Balloon
           data-ui-element="resultStatValue"
           class="text-[2em] leading-none text-main tabular-nums"

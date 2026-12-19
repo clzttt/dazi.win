@@ -1,6 +1,7 @@
 import { For, JSXElement } from "solid-js";
 
 import { get as getServerConfiguration } from "../../../ape/server-configuration";
+import { tr } from "../../../i18n";
 
 /** Only what Pro really changes (the worker enforces each). */
 function rows(): [string, string, string][] {
@@ -11,15 +12,32 @@ function rows(): [string, string, string][] {
   const count = (n: number): string => n.toLocaleString("zh-CN");
   return [
     [
-      "云端成绩历史",
-      `最近 ${count(limits.regularUser)} 条`,
-      `最近 ${count(limits.premiumUser)} 条`,
+      tr("云端成绩历史", "Cloud result history"),
+      tr(
+        `最近 ${count(limits.regularUser)} 条`,
+        `Last ${count(limits.regularUser)} results`,
+      ),
+      tr(
+        `最近 ${count(limits.premiumUser)} 条`,
+        `Last ${count(limits.premiumUser)} results`,
+      ),
     ],
     // worker/api/tags.ts MAX_TAGS, presets.ts MAX_PRESETS
-    ["标签", "10 个", "50 个"],
-    ["预设", "10 个", "50 个"],
-    ["Pro 徽章", "—", "公开主页和排行榜上显示"],
-    ["站内广告", "可能展示", "不展示"],
+    [tr("标签", "Tags"), tr("10 个", "10"), tr("50 个", "50")],
+    [tr("预设", "Presets"), tr("10 个", "10"), tr("50 个", "50")],
+    [
+      tr("Pro 徽章", "Pro badge"),
+      "—",
+      tr(
+        "公开主页和排行榜上显示",
+        "Shown on your public profile and leaderboards",
+      ),
+    ],
+    [
+      tr("站内广告", "Ads"),
+      tr("可能展示", "May be shown"),
+      tr("不展示", "None"),
+    ],
   ];
 }
 
@@ -29,8 +47,8 @@ export function PlanComparison(): JSXElement {
     <table class="w-full border-separate border-spacing-y-1 text-left">
       <thead class="text-xs text-sub">
         <tr>
-          <th class="py-1 font-normal">权益</th>
-          <th class="py-1 font-normal">免费版</th>
+          <th class="py-1 font-normal">{tr("权益", "feature")}</th>
+          <th class="py-1 font-normal">{tr("免费版", "free")}</th>
           <th class="py-1 font-normal text-main">Pro</th>
         </tr>
       </thead>

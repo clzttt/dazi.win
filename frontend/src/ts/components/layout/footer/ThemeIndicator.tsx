@@ -6,6 +6,7 @@ import { isAuthenticated } from "../../../auth/state";
 import { setConfig } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
 import { getThemeDisplayName } from "../../../constants/themes";
+import { tr } from "../../../i18n";
 import { getCustomThemes } from "../../../queries/custom-themes";
 import { showCommandline } from "../../../states/commandline";
 import { showNoticeNotification } from "../../../states/notifications";
@@ -60,7 +61,10 @@ export function ThemeIndicator(): JSXElement {
       type="button"
       class="textButton"
       // starts with the visible text, so voice control can target it
-      aria-label={`${indicator().text}：按住 Shift 点击切换自定义主题`}
+      aria-label={tr(
+        `${indicator().text}：按住 Shift 点击切换自定义主题`,
+        `${indicator().text}: shift-click to toggle custom theme`,
+      )}
       data-balloon-pos="left"
       onClick={handleClick}
     >

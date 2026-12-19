@@ -8,6 +8,7 @@ import {
   onCleanup,
 } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { LeaderboardType } from "../../../states/leaderboard-selection";
 import { cn } from "../../../utils/cn";
 import { secondsToString } from "../../../utils/date-and-time";
@@ -28,23 +29,27 @@ export function NextUpdate(props: {
     const now = new Date(tick());
     if (props.type === "daily") {
       const diff = differenceInSeconds(endOfDay(new UTCDateMini()), now);
-      return `距下次重置：${secondsToString(diff, true)}`;
+      return tr(
+        `距下次重置：${secondsToString(diff, true)}`,
+        `Next reset in: ${secondsToString(diff, true)}`,
+      );
     } else if (props.type === "allTime") {
       // ranked as asked (worker/api/leaderboards.ts), not every 15 minutes
-      return "按个人最好成绩实时排名";
+      return tr("按个人最好成绩实时排名", "Ranked live by personal bests");
     } else if (props.type === "weekly") {
       const nextWeekTimestamp = endOfWeek(new UTCDateMini(), {
         weekStartsOn: 1,
       });
       const totalSeconds = differenceInSeconds(nextWeekTimestamp, now);
-      return `距下次重置：${secondsToString(
+      const remaining = secondsToString(
         totalSeconds,
         true,
         true,
         ":",
         true,
         true,
-      )}`;
+      );
+      return tr(`距下次重置：${remaining}`, `Next reset in: ${remaining}`);
     }
     return "";
   });

@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 
 import { getSecondsTypedSinceOnce } from "../collections/results";
 import * as DateTime from "../utils/date-and-time";
+import { tr } from "../i18n";
 
 const [seconds, setSeconds] = createSignal(0);
 // whether seconds started from today's saved results, not this session
@@ -32,7 +33,9 @@ export function addSeconds(s: number): void {
 /** Time typed today (or this session, signed out), eg. "05:12 today". Reactive. */
 export function getTimeTodayString(): string {
   const secString = DateTime.secondsToString(Math.round(seconds()), true, true);
-  return (addedAllToday() ? "今日 " : "本次 ") + secString;
+  return addedAllToday()
+    ? tr(`今日 ${secString}`, `${secString} today`)
+    : tr(`本次 ${secString}`, `${secString} this session`);
 }
 
 /** Starts the count from today's saved results (the results are loaded). */

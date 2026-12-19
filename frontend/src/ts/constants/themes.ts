@@ -1,5 +1,6 @@
 import { ThemeName } from "@monkeytype/schemas/configs";
 import { z } from "zod";
+import { tr } from "../i18n";
 
 const hexColorSchema = z
   .string()
@@ -2333,7 +2334,7 @@ export const ThemesList: ThemeWithName[] = Object.keys(themes)
   }));
 
 const themeDisplayNames: Partial<Record<ThemeName, string>> = {
-  "8008": "暗夜玫红",
+  "8008": tr("暗夜玫红", "8008"),
 };
 
 /** Display name for a theme ID (replaces underscores and applies site aliases). */

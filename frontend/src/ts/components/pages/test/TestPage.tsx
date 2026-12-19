@@ -12,6 +12,7 @@ import { debounce } from "throttle-debounce";
 
 import { clearAllSounds, playFartReverb } from "../../../audio";
 import { getConfig } from "../../../config/store";
+import { tr } from "../../../i18n";
 import { blurInputElement } from "../../../input/input-element";
 import { destroyResultAds, renderResultAds } from "../../../integrations/ads";
 import { isOnline, showOfflineBanner } from "../../../states/connection";
@@ -457,7 +458,7 @@ export function TestPage(): JSXElement {
             isFocusMode() && "opacity-0", //always hide if we are focused
           )}
           balloon={{
-            text: "重新开始",
+            text: tr("重新开始", "restart test"),
             position: "down",
           }}
           fa={{

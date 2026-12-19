@@ -10,6 +10,7 @@ import {
 import { usePendingConnectionsQuery } from "../../../collections/connections";
 import { createEffectOn } from "../../../hooks/effects";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
+import { tr } from "../../../i18n";
 import { usesLocalResults } from "../../../local-results/mode";
 import { getServerConfigurationQueryOptions } from "../../../queries/server-configuration";
 import { getUserData } from "../../../queries/user";
@@ -94,7 +95,7 @@ export function Nav(): JSXElement {
         dataset={{
           "data-nav-item": "test",
         }}
-        balloon={{ text: "打字测试", position: "down" }}
+        balloon={{ text: tr("打字测试", "start test"), position: "down" }}
         onClick={() => {
           if (getRoutePage() === "test") void restartTest();
         }}
@@ -111,7 +112,7 @@ export function Nav(): JSXElement {
             "data-nav-item": "leaderboards",
           }}
           class={buttonClass()}
-          balloon={{ text: "排行榜", position: "down" }}
+          balloon={{ text: tr("排行榜", "leaderboards"), position: "down" }}
           to="/leaderboards"
         />
       </Show>
@@ -127,7 +128,7 @@ export function Nav(): JSXElement {
           dataset={{
             "data-nav-item": "history",
           }}
-          balloon={{ text: "本地成绩", position: "down" }}
+          balloon={{ text: tr("本地成绩", "local results"), position: "down" }}
           to="/history"
         />
       </Show>
@@ -141,7 +142,7 @@ export function Nav(): JSXElement {
         dataset={{
           "data-nav-item": "about",
         }}
-        balloon={{ text: "关于", position: "down" }}
+        balloon={{ text: tr("关于", "about"), position: "down" }}
         to="/about"
       />
       <Button
@@ -152,7 +153,7 @@ export function Nav(): JSXElement {
         }}
         class={buttonClass()}
         to="/settings"
-        balloon={{ text: "设置", position: "down" }}
+        balloon={{ text: tr("设置", "settings"), position: "down" }}
         dataset={{
           "data-nav-item": "settings",
         }}

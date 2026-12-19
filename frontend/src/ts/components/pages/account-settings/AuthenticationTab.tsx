@@ -10,6 +10,7 @@ import {
   isUsingAuthMethod,
   supportsPassword,
 } from "../../../auth/state";
+import { tr } from "../../../i18n";
 import { Button } from "../../common/Button";
 import { showRevokeAllTokensModal } from "../../modals/account-settings/ReauthConfirmModals";
 import { showRemoveAuthMethodModal } from "../../modals/account-settings/RemoveAuthMethodModal";
@@ -35,17 +36,26 @@ export function AuthenticationTab() {
 function PasswordAuthentication() {
   return (
     <Section
-      title="邮箱密码登录"
+      title={tr("邮箱密码登录", "email and password")}
       fa={{ icon: "fa-lock" }}
       description=<Show
         when={isUsingAuthMethod("password")}
         fallback={
           hasEmail()
-            ? "当前账号没有设置邮箱密码登录，请使用已绑定的第三方账号登录。"
-            : "你目前仅通过第三方账号（如微信）登录，账号未绑定邮箱，无需验证邮箱或修改密码。"
+            ? tr(
+                "当前账号没有设置邮箱密码登录，请使用已绑定的第三方账号登录。",
+                "This account doesn't use email and password. Sign in with a linked third party account.",
+              )
+            : tr(
+                "你目前仅通过第三方账号（如微信）登录，账号未绑定邮箱，无需验证邮箱或修改密码。",
+                "You only sign in with a third party account (eg. WeChat). No email is linked, so there's no email to verify or password to change.",
+              )
         }
       >
-        修改登录邮箱或密码。修改后需要重新登录。
+        {tr(
+          "修改登录邮箱或密码。修改后需要重新登录。",
+          "Change your sign in email or password. You'll need to sign in again afterwards.",
+        )}
       </Show>
     >
       <Show when={isUsingAuthMethod("password")}>
@@ -53,18 +63,18 @@ function PasswordAuthentication() {
           <AuthEmail authMethod="password" />
           <Button
             class="w-full"
-            text="修改邮箱"
+            text={tr("修改邮箱", "update email")}
             onClick={() => showUpdateEmailModal()}
           />
           <Button
             class="w-full"
-            text="修改密码"
+            text={tr("修改密码", "update password")}
             onClick={() => showUpdatePasswordModal()}
           />
           <Show when={hasOtherAuthMethods("password")}>
             <Button
               class="w-full"
-              text="移除密码登录"
+              text={tr("移除密码登录", "remove password sign in")}
               onClick={() =>
                 showRemoveAuthMethodModal({ authMethod: "password" })
               }
@@ -83,11 +93,22 @@ function ThirdPartyAuthentication(props: { thirdParty: AuthMethodInfo }) {
       fa={props.thirdParty.fa}
       description=<Show
         when={isUsingAuthMethod(props.thirdParty.id)}
-        fallback=<>绑定后可以用 {props.thirdParty.display} 登录这个账号。</>
+        fallback=<>
+          {tr(
+            `绑定后可以用 ${props.thirdParty.display} 登录这个账号。`,
+            `Link ${props.thirdParty.display} to sign in to this account with it.`,
+          )}
+        </>
       >
-        已绑定 {props.thirdParty.display}。
+        {tr(
+          `已绑定 ${props.thirdParty.display}。`,
+          `${props.thirdParty.display} is linked.`,
+        )}
         <Show when={!hasOtherAuthMethods(props.thirdParty.id)}>
-          这是你唯一的登录方式，至少需要保留一种。
+          {tr(
+            "这是你唯一的登录方式，至少需要保留一种。",
+            " It's your only sign in method, you need to keep at least one.",
+          )}
         </Show>
       </Show>
     >
@@ -97,13 +118,19 @@ function ThirdPartyAuthentication(props: { thirdParty: AuthMethodInfo }) {
           when={isUsingAuthMethod(props.thirdParty.id)}
           fallback=<Button
             class="w-full"
-            text={`绑定${props.thirdParty.display}`}
+            text={tr(
+              `绑定${props.thirdParty.display}`,
+              `link ${props.thirdParty.display}`,
+            )}
             onClick={() => void addAuthMethod({ method: props.thirdParty.id })}
           />
         >
           <Button
             class="w-full"
-            text={`解绑${props.thirdParty.display}`}
+            text={tr(
+              `解绑${props.thirdParty.display}`,
+              `unlink ${props.thirdParty.display}`,
+            )}
             disabled={!hasOtherAuthMethods(props.thirdParty.id)}
             onClick={() =>
               showRemoveAuthMethodModal({ authMethod: props.thirdParty.id })
@@ -128,7 +155,9 @@ function AuthEmail(props: { authMethod: string }) {
           fa={{ icon: isRevealed() ? "fa-eye-slash" : "fa-eye" }}
           text={isRevealed() ? value() : obfuscateEmail(value())}
           balloon={{
-            text: isRevealed() ? "点击隐藏" : "点击显示",
+            text: isRevealed()
+              ? tr("点击隐藏", "click to hide")
+              : tr("点击显示", "click to show"),
           }}
           onClick={() => setIsRevealed(!isRevealed())}
         />
@@ -159,15 +188,23 @@ function maskAfterFirstCharacter(value: string): string {
 function RevokeAllTokens() {
   return (
     <Section
-      title="退出所有设备"
+      title={tr("退出所有设备", "revoke all tokens")}
       fa={{ icon: "fa-user-slash" }}
       description=<>
-        让所有设备上的登录全部失效。如果你怀疑账号被他人登录，请使用此功能。
+        {tr(
+          "让所有设备上的登录全部失效。如果你怀疑账号被他人登录，请使用此功能。",
+          "Signs you out on every device. Do this if you think someone else has access to your account.",
+        )}
         <br />
-        <span class="text-error">包括当前设备在内，都需要重新登录。</span>
+        <span class="text-error">
+          {tr(
+            "包括当前设备在内，都需要重新登录。",
+            "You'll need to sign in again on every device, including this one.",
+          )}
+        </span>
       </>
       button={{
-        text: "退出所有设备",
+        text: tr("退出所有设备", "revoke all tokens"),
         class:
           "[--themable-button-bg:var(--error-color)] [--themable-button-text:var(--bg-color)]",
         onClick: () => showRevokeAllTokensModal(),

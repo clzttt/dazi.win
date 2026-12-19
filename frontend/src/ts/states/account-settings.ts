@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createEffectOn } from "../hooks/effects";
 import { FaSolidIcon } from "../types/font-awesome";
 import { isAuthenticated } from "../auth/state";
+import { tr } from "../i18n";
 
 export const [getLastGeneratedApeKey, setLastGeneratedApeKey] = createSignal<
   string | undefined
@@ -28,9 +29,15 @@ export const accountSettingsTabs: Record<
   ShownTab,
   { icon: FaSolidIcon; text: string }
 > = {
-  account: { text: "账号", icon: "fa-user" },
-  authentication: { text: "登录方式", icon: "fa-key" },
-  dangerZone: { text: "危险操作", icon: "fa-exclamation-triangle" },
+  account: { text: tr("账号", "account"), icon: "fa-user" },
+  authentication: {
+    text: tr("登录方式", "authentication"),
+    icon: "fa-key",
+  },
+  dangerZone: {
+    text: tr("危险操作", "danger zone"),
+    icon: "fa-exclamation-triangle",
+  },
 };
 
 /**

@@ -8,7 +8,7 @@ import {
   ResultsQueryState,
 } from "../../../collections/results";
 import { getConfig } from "../../../config/store";
-import { t } from "../../../i18n";
+import { t, tr } from "../../../i18n";
 import { getTags, type Tag } from "../../../queries/tags";
 import { FaSolidIcon } from "../../../types/font-awesome";
 import {
@@ -83,7 +83,7 @@ function FilterSummary(props: {
   }): JSXElement => {
     const values = createMemo(() =>
       isAllSet(props.filters[options.group])
-        ? "全部"
+        ? tr("全部", "all")
         : Object.entries(props.filters[options.group])
             .filter(([_, v]) => v)
             .map(

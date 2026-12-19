@@ -19,9 +19,14 @@ import {
   type AuthUser,
   isPasswordMethod,
 } from "./types";
+import { tr } from "../../i18n";
 
 const METHODS: Record<string, AuthMethodInfo> = {
-  password: { id: "password", display: "邮箱密码", fa: { icon: "fa-lock" } },
+  password: {
+    id: "password",
+    display: tr("邮箱密码", "email and password"),
+    fa: { icon: "fa-lock" },
+  },
   google: {
     id: "google",
     display: "Google",
@@ -34,7 +39,7 @@ const METHODS: Record<string, AuthMethodInfo> = {
   },
   wechat: {
     id: "wechat",
-    display: "微信",
+    display: tr("微信", "WeChat"),
     fa: { variant: "brand", icon: "fa-weixin" },
   },
 };
@@ -86,27 +91,71 @@ function toAuthError(answer: Answer): AuthError {
   const body = errorBody(answer);
   const code = body?.code ?? "";
   const known: Record<string, [AuthErrorCode, string]> = {
-    INVALID_EMAIL_OR_PASSWORD: ["invalidCredential", "邮箱或密码错误"],
-    INVALID_PASSWORD: ["wrongPassword", "密码错误"],
-    USER_ALREADY_EXISTS: ["emailInUse", "该邮箱已被注册"],
-    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: ["emailInUse", "该邮箱已被注册"],
-    INVALID_EMAIL: ["unknown", "邮箱格式不正确"],
-    PASSWORD_TOO_SHORT: ["unknown", "密码至少 8 位"],
-    PASSWORD_TOO_LONG: ["unknown", "密码最多 64 位"],
-    MISSING_RESPONSE: ["unknown", "请先完成人机验证"],
-    VERIFICATION_FAILED: ["unknown", "人机验证未通过，请重试"],
-    FAILED_TO_UNLINK_LAST_ACCOUNT: ["unknown", "至少要保留一种登录方式"],
-    ACCOUNT_NOT_FOUND: ["unknown", "没有找到这种登录方式"],
-    SESSION_EXPIRED: ["unknown", "登录已过期，请重新登录"],
+    INVALID_EMAIL_OR_PASSWORD: [
+      "invalidCredential",
+      tr("邮箱或密码错误", "Incorrect email or password"),
+    ],
+    INVALID_PASSWORD: ["wrongPassword", tr("密码错误", "Incorrect password")],
+    USER_ALREADY_EXISTS: [
+      "emailInUse",
+      tr("该邮箱已被注册", "Email already in use"),
+    ],
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: [
+      "emailInUse",
+      tr("该邮箱已被注册", "Email already in use"),
+    ],
+    INVALID_EMAIL: ["unknown", tr("邮箱格式不正确", "Invalid email")],
+    PASSWORD_TOO_SHORT: [
+      "unknown",
+      tr("密码至少 8 位", "Password must be at least 8 characters"),
+    ],
+    PASSWORD_TOO_LONG: [
+      "unknown",
+      tr("密码最多 64 位", "Password must be at most 64 characters"),
+    ],
+    MISSING_RESPONSE: [
+      "unknown",
+      tr("请先完成人机验证", "Please complete the captcha"),
+    ],
+    VERIFICATION_FAILED: [
+      "unknown",
+      tr("人机验证未通过，请重试", "Captcha failed, please try again"),
+    ],
+    FAILED_TO_UNLINK_LAST_ACCOUNT: [
+      "unknown",
+      tr(
+        "至少要保留一种登录方式",
+        "You need to keep at least one sign in method",
+      ),
+    ],
+    ACCOUNT_NOT_FOUND: [
+      "unknown",
+      tr("没有找到这种登录方式", "Sign in method not found"),
+    ],
+    SESSION_EXPIRED: [
+      "unknown",
+      tr("登录已过期，请重新登录", "Session expired, please sign in again"),
+    ],
     SESSION_NOT_FRESH: [
       "sessionNotFresh",
-      "登录已超过 24 小时，请重新登录验证后再试",
+      tr(
+        "登录已超过 24 小时，请重新登录验证后再试",
+        "You signed in over 24 hours ago, please sign in again and retry",
+      ),
     ],
   };
   const match = known[code];
   if (match !== undefined) return new AuthError(match[0], match[1]);
-  if (status === 429) return new AuthError("unknown", "操作太频繁，请稍后再试");
-  return new AuthError("unknown", body?.message ?? `请求失败（${status}）`);
+  if (status === 429) {
+    return new AuthError(
+      "unknown",
+      tr("操作太频繁，请稍后再试", "Too many requests, please try again later"),
+    );
+  }
+  return new AuthError(
+    "unknown",
+    body?.message ?? tr(`请求失败（${status}）`, `Request failed (${status})`),
+  );
 }
 
 async function getSession(): Promise<Session> {
@@ -231,7 +280,12 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
       });
       if (!response.ok) throw toAuthError(response);
       const session = await reload();
-      if (user === null) throw new AuthError("unknown", "登录失败，请重试");
+      if (user === null) {
+        throw new AuthError(
+          "unknown",
+          tr("登录失败，请重试", "Sign in failed, please try again"),
+        );
+      }
       return { user, isNewUser: session?.profile === null };
     },
 
@@ -245,7 +299,12 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
       });
       if (!response.ok) throw toAuthError(response);
       await reload();
-      if (user === null) throw new AuthError("unknown", "注册失败，请重试");
+      if (user === null) {
+        throw new AuthError(
+          "unknown",
+          tr("注册失败，请重试", "Sign up failed, please try again"),
+        );
+      }
       return user;
     },
 
@@ -273,7 +332,10 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
       }
       const email = user?.email;
       if (email === undefined || email === null) {
-        throw new AuthError("invalidCredential", "该账号没有设置密码");
+        throw new AuthError(
+          "invalidCredential",
+          tr("该账号没有设置密码", "This account has no password"),
+        );
       }
       const response = await call("/sign-in/email", {
         body: { email, password: options.password },
@@ -281,7 +343,7 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
       if (!response.ok) {
         const error = toAuthError(response);
         throw error.code === "invalidCredential"
-          ? new AuthError("wrongPassword", "密码错误")
+          ? new AuthError("wrongPassword", tr("密码错误", "Incorrect password"))
           : error;
       }
       await reload();
@@ -291,7 +353,10 @@ export async function createDaziAuthProvider(): Promise<AuthProvider> {
       if (isPasswordMethod(options)) {
         throw new AuthError(
           "unknown",
-          "暂不支持在这里设置密码：请退出后用「忘记密码」为账号邮箱设置密码",
+          tr(
+            "暂不支持在这里设置密码：请退出后用「忘记密码」为账号邮箱设置密码",
+            'Setting a password here isn\'t supported yet: sign out and use "forgot password" to set one for your account email',
+          ),
         );
       }
       return redirectTo(

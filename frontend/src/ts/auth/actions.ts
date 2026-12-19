@@ -36,6 +36,7 @@ import {
   isAuthAvailable,
   isAuthenticated,
 } from "./state";
+import { tr } from "../i18n";
 
 /**
  * What an auth action did. Every action shows its own notifications (success
@@ -184,7 +185,9 @@ export async function removeAuthMethod(
     await unlinkMethod(authMethod);
   } catch (e) {
     if (e instanceof AuthError && e.code === "sessionNotFresh") {
-      setFreshSignInNeededFor(`解绑${methodName}`);
+      setFreshSignInNeededFor(
+        tr(`解绑${methodName}`, `unlinking ${methodName}`),
+      );
       showNoticeNotification(e.message);
       return { status: "notice" };
     }
@@ -192,14 +195,16 @@ export async function removeAuthMethod(
       createErrorMessage(
         e,
         authMethod === "password"
-          ? "移除密码登录失败"
-          : `解绑${methodName}失败`,
+          ? tr("移除密码登录失败", "Failed to remove password sign in")
+          : tr(`解绑${methodName}失败`, `Failed to unlink ${methodName}`),
       ),
     );
     return { status: "error" };
   }
   showSuccessNotification(
-    authMethod === "password" ? "已移除密码登录" : `已解绑${methodName}`,
+    authMethod === "password"
+      ? tr("已移除密码登录", "Password sign in removed")
+      : tr(`已解绑${methodName}`, `${methodName} unlinked`),
   );
   return { status: "success" };
 }

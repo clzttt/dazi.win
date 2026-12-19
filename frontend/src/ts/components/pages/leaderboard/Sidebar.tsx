@@ -4,6 +4,7 @@ import { Mode } from "@monkeytype/schemas/shared";
 import { Accessor, For, JSXElement, Show } from "solid-js";
 
 import { isAuthenticated } from "../../../auth/state";
+import { tr } from "../../../i18n";
 import { Selection } from "../../../states/leaderboard-selection";
 import { FaSolidIcon } from "../../../types/font-awesome";
 import { Button } from "../../common/Button";
@@ -13,8 +14,8 @@ type GroupItem<T> = { id: T; text: string; icon: FaSolidIcon };
 /** The all-time boards' languages (worker/api/leaderboards.ts), as shown. */
 export const LEADERBOARD_LANGUAGE_NAMES: Partial<Record<Language, string>> = {
   english: "English",
-  chinese_simplified: "简体中文",
-  pinyin: "拼音",
+  chinese_simplified: tr("简体中文", "Chinese (simplified)"),
+  pinyin: tr("拼音", "Pinyin"),
 };
 
 export const leaderboardLanguageName = (language: Language): string =>
@@ -64,18 +65,24 @@ export function Sidebar(props: {
   };
 
   const typeItems = (): GroupItem<Selection["type"]>[] => [
-    { id: "allTime", text: "总榜", icon: "fa-globe-americas" },
+    { id: "allTime", text: tr("总榜", "all-time"), icon: "fa-globe-americas" },
     ...(props.weeklyEnabled
       ? [
           {
             id: "weekly" as const,
-            text: "每周经验榜",
+            text: tr("每周经验榜", "weekly xp"),
             icon: "fa-calendar-day" as const,
           },
         ]
       : []),
     ...(props.dailyEnabled
-      ? [{ id: "daily" as const, text: "每日榜", icon: "fa-sun" as const }]
+      ? [
+          {
+            id: "daily" as const,
+            text: tr("每日榜", "daily"),
+            icon: "fa-sun" as const,
+          },
+        ]
       : []),
   ];
 
@@ -94,8 +101,12 @@ export function Sidebar(props: {
           selected={props.selection().friendsOnly}
           onSelect={selectFriendsOnly}
           items={[
-            { id: false, text: "所有人", icon: "fa-users" },
-            { id: true, text: "仅好友", icon: "fa-user-friends" },
+            { id: false, text: tr("所有人", "everyone"), icon: "fa-users" },
+            {
+              id: true,
+              text: tr("仅好友", "friends only"),
+              icon: "fa-user-friends",
+            },
           ]}
         />
       </Show>
@@ -219,7 +230,10 @@ function getModeButtons(
       )
       .flatMap(([mode2]) => ({
         id: { mode, mode2 },
-        text: mode === "time" ? `${mode2} 秒` : `${mode2} 词`,
+        text:
+          mode === "time"
+            ? tr(`${mode2} 秒`, `time ${mode2}`)
+            : tr(`${mode2} 词`, `words ${mode2}`),
         icon: mode === "time" ? "fa-clock" : "fa-align-left",
       })),
   );

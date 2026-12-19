@@ -3,19 +3,26 @@ import { JSXElement, Show } from "solid-js";
 import type { BillingPlan } from "../../../billing/api";
 
 import { planName } from "../../../billing/membership";
+import { tr } from "../../../i18n";
 import { cn } from "../../../utils/cn";
 import { Button } from "../../common/Button";
 
 const UNIT: Record<BillingPlan["interval"], string> = {
-  month: "/ 月",
-  year: "/ 年",
-  once: "一次买断",
+  month: tr("/ 月", "/ month"),
+  year: tr("/ 年", "/ year"),
+  once: tr("一次买断", "one-time"),
 };
 
 const NOTE: Record<BillingPlan["interval"], string> = {
-  month: "按月自动续费，可随时取消",
-  year: "按年自动续费，比月付更划算，可随时取消",
-  once: "一次付款，永久有效，不会自动续费",
+  month: tr("按月自动续费，可随时取消", "Renews monthly, cancel anytime"),
+  year: tr(
+    "按年自动续费，比月付更划算，可随时取消",
+    "Renews yearly, better value than monthly, cancel anytime",
+  ),
+  once: tr(
+    "一次付款，永久有效，不会自动续费",
+    "Pay once, yours forever, never renews",
+  ),
 };
 
 /** A plan on sale: its price, and the button to buy it. */
@@ -37,7 +44,7 @@ export function PlanCard(props: {
     >
       <Show when={props.plan.recommended}>
         <div class="absolute -top-3 left-6 rounded bg-main px-2 py-0.5 text-xs text-bg">
-          推荐
+          {tr("推荐", "recommended")}
         </div>
       </Show>
       <div class="text-sub">{planName(props.plan.id)}</div>

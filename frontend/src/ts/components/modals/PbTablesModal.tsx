@@ -4,7 +4,7 @@ import { format as formatDate } from "date-fns/format";
 import { createMemo, createSignal, JSXElement } from "solid-js";
 
 import { getConfig } from "../../config/store";
-import { t } from "../../i18n";
+import { t, tr } from "../../i18n";
 import { getUserData } from "../../queries/user";
 import { pbTablesMode } from "../../states/pb-tables-modal";
 import { speedUnitLabel } from "../../states/speed-unit";
@@ -64,7 +64,7 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
 
   const columns = [
     defineColumn("mode2", {
-      header: m === "time" ? "秒" : t(m),
+      header: m === "time" ? tr("秒", "seconds") : t(m),
       cell: (info) => info.getValue(),
       meta: {
         align: "right",
@@ -81,7 +81,7 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
         <>
           {speedUnitLabel(getConfig.typingSpeedUnit)}
           <br />
-          <span class="text-sub">准确率</span>
+          <span class="text-sub">{tr("准确率", "accuracy")}</span>
         </>
       ),
       cell: (info) => (
@@ -96,9 +96,9 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
     defineColumn("raw", {
       header: () => (
         <>
-          原始速度
+          {tr("原始速度", "raw")}
           <br />
-          <span class="text-sub">稳定性</span>
+          <span class="text-sub">{tr("稳定性", "consistency")}</span>
         </>
       ),
       cell: (info) => (
@@ -113,12 +113,12 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
       meta: { align: "right" },
     }),
     defineColumn("difficulty", {
-      header: "难度",
+      header: tr("难度", "difficulty"),
       cell: (info) => t(info.getValue()),
       meta: { align: "right" },
     }),
     defineColumn("language", {
-      header: "语言",
+      header: tr("语言", "language"),
       cell: (info) => {
         const lang = info.getValue();
         return lang ? getLanguageDisplayString(lang) : "-";
@@ -126,22 +126,22 @@ function getColumns(options: { mode: Mode }): DataTableColumnDef<PBRow>[] {
       meta: { align: "right" },
     }),
     defineColumn("punctuation", {
-      header: "标点",
+      header: tr("标点", "punctuation"),
       cell: (info) => (info.getValue() ? <Fa icon="fa-check" /> : null),
       meta: { align: "center" },
     }),
     defineColumn("numbers", {
-      header: "数字",
+      header: tr("数字", "numbers"),
       cell: (info) => (info.getValue() ? <Fa icon="fa-check" /> : null),
       meta: { align: "center" },
     }),
     defineColumn("lazyMode", {
-      header: "懒惰模式",
+      header: tr("懒惰模式", "lazy mode"),
       cell: (info) => (info.getValue() ? <Fa icon="fa-check" /> : null),
       meta: { align: "center" },
     }),
     defineColumn("timestamp", {
-      header: "日期",
+      header: tr("日期", "date"),
       cell: (info) =>
         info.getValue() ? (
           <>

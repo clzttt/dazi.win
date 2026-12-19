@@ -1,10 +1,14 @@
 import { AnyFieldApi } from "@tanstack/solid-form";
 import { Accessor, onCleanup, onMount } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { getCaptchaSiteKey } from "../../../states/captcha";
 import { showErrorNotification } from "../../../states/notifications";
 
-const errorText = "人机验证加载失败：可能是网络请求被拦截。请刷新页面重试。";
+const errorText = tr(
+  "人机验证加载失败：可能是网络请求被拦截。请刷新页面重试。",
+  "Failed to load captcha: the request may have been blocked. Please refresh the page and try again.",
+);
 
 type Turnstile = {
   render: (

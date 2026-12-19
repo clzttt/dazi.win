@@ -6,7 +6,7 @@ import { isAuthenticated } from "../../../auth/state";
 import { resetConfig } from "../../../config/lifecycle";
 import { getConfig } from "../../../config/store";
 import { createLocalStorageSignal } from "../../../hooks/createLocalStorageSignal";
-import { t } from "../../../i18n";
+import { t, tr } from "../../../i18n";
 import { isCustomBackgroundLoaded } from "../../../states/custom-background";
 import { showModal } from "../../../states/modals";
 import { isSettingsSearchActive } from "../../../states/settings-search";
@@ -59,7 +59,10 @@ export function SettingsPage(): JSXElement {
             isSettingsSearchActive() && "hidden",
           )}
         >
-          提示：你也可以通过命令行快速修改所有设置
+          {tr(
+            "提示：你也可以通过命令行快速修改所有设置",
+            "tip: You can also change all these settings quickly using the command line",
+          )}
           <br />( <CommandlineHotkey /> )
         </div>
       </Show>
@@ -202,7 +205,7 @@ export function SettingsPage(): JSXElement {
                   showModal("TheRest");
                 }}
               >
-                打开
+                {tr("打开", "open")}
               </Button>
             }
           />
@@ -211,9 +214,17 @@ export function SettingsPage(): JSXElement {
             title="reset settings"
             description={
               <div>
-                将设置恢复为默认值（不影响标签和预设）。
+                {tr(
+                  "将设置恢复为默认值（不影响标签和预设）。",
+                  "Resets settings to the default (but doesn't touch your tags and presets).",
+                )}
                 <br />
-                <div class="text-error">此操作无法撤销！</div>
+                <div class="text-error">
+                  {tr(
+                    "此操作无法撤销！",
+                    "Warning: you can't undo this action!",
+                  )}
+                </div>
               </div>
             }
             fa={{
@@ -232,13 +243,13 @@ export function SettingsPage(): JSXElement {
                       await fileStorage.deleteFile("LocalBackgroundFile");
                       return {
                         status: "success",
-                        message: "设置已重置",
+                        message: tr("设置已重置", "Settings reset"),
                       };
                     },
                   });
                 }}
               >
-                重置设置
+                {tr("重置设置", "reset settings")}
               </Button>
             }
           />
@@ -266,7 +277,10 @@ function AccountSettingsNotice(): JSXElement {
       >
         <Fa icon="fa-user-cog" class="text-4xl text-sub" />
         <div>
-          账号设置已移到右上角：把鼠标移到账号按钮上，然后点击「账号设置」。
+          {tr(
+            "账号设置已移到右上角：把鼠标移到账号按钮上，然后点击「账号设置」。",
+            'Account settings have moved. You can now access them by hovering over the account button in the top right corner, then clicking "account settings".',
+          )}
         </div>
         <Button
           text="go to account settings"

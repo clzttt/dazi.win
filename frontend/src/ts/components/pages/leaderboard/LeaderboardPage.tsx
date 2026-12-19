@@ -9,6 +9,7 @@ import {
 
 import { isAuthenticated } from "../../../auth/state";
 import { getConfig } from "../../../config/store";
+import { tr } from "../../../i18n";
 import { queryClient } from "../../../queries";
 import {
   getLeaderboardQueryOptions,
@@ -114,7 +115,10 @@ export function LeaderboardPage(): JSXElement {
   const howToQualify = (): string | undefined => {
     const selection = getSelection();
     if (selection.type !== "allTime") return undefined;
-    return `你还没有上榜：完成一局 ${selection.mode2} 秒测试（该语言，不加标点和数字）即可上榜`;
+    return tr(
+      `你还没有上榜：完成一局 ${selection.mode2} 秒测试（该语言，不加标点和数字）即可上榜`,
+      `Not qualified yet: complete a ${selection.mode2} second test (in this language, without punctuation or numbers) to qualify`,
+    );
   };
 
   return (

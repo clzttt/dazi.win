@@ -7,6 +7,7 @@ import {
   hasOtherAuthMethods,
   isAuthenticated,
 } from "../../../auth/state";
+import { tr } from "../../../i18n";
 import { showNoticeNotification } from "../../../states/notifications";
 import { showSimpleModal } from "../../../states/simple-modal";
 import { getPasswordSchema } from "../../common/form/utils";
@@ -21,7 +22,12 @@ export function showRemoveAuthMethodModal(options: {
   const hasRemainingAuth = hasOtherAuthMethods(options.authMethod);
 
   if (!hasRemainingAuth) {
-    showNoticeNotification("至少需要保留一种登录方式");
+    showNoticeNotification(
+      tr(
+        "至少需要保留一种登录方式",
+        "You need to keep at least one sign in method",
+      ),
+    );
     return;
   }
 
@@ -34,9 +40,12 @@ export function showRemoveAuthMethodModal(options: {
   showSimpleModal({
     title:
       options.authMethod === "password"
-        ? "移除密码登录"
-        : `解绑${methodDisplay}`,
-    buttonText: options.authMethod === "password" ? "移除" : "解绑",
+        ? tr("移除密码登录", "Remove password sign in")
+        : tr(`解绑${methodDisplay}`, `Unlink ${methodDisplay}`),
+    buttonText:
+      options.authMethod === "password"
+        ? tr("移除", "remove")
+        : tr("解绑", "unlink"),
     buttonAlwaysEnabled: options.authMethod !== "password",
     schema: z.object({
       // hidden and empty for a third party user
@@ -47,15 +56,21 @@ export function showRemoveAuthMethodModal(options: {
     }),
     inputs: {
       password: {
-        placeholder: "当前密码",
+        placeholder: tr("当前密码", "current password"),
         type: "password",
         hidden: !withPassword,
       },
       checked: {
         type: "checkbox",
-        label: `我明白如果我的${getThirdParties()
-          .map((it) => it.display)
-          .join("/")}账号丢失或被停用，我将无法再登录这个账号。`,
+        label: ((parties: string) =>
+          tr(
+            `我明白如果我的${parties}账号丢失或被停用，我将无法再登录这个账号。`,
+            `I understand that if I lose access to my ${parties} account or it gets disabled, I won't be able to sign in to this account anymore.`,
+          ))(
+          getThirdParties()
+            .map((it) => it.display)
+            .join("/"),
+        ),
         hidden: options.authMethod !== "password",
       },
     },

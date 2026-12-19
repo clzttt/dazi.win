@@ -4,6 +4,7 @@ import { createMemo, JSXElement } from "solid-js";
 
 import { getSingleResultQueryOptions } from "../../../collections/results";
 import { getConfig } from "../../../config/store";
+import { tr } from "../../../i18n";
 import { isModalOpen } from "../../../states/modals";
 import { getTheme } from "../../../theme/state";
 import { get as getTypingSpeedUnit } from "../../../utils/typing-speed-units";
@@ -96,7 +97,7 @@ export function MiniResultChart(props: { resultId: string }): JSXElement {
                       display: true,
                       title: {
                         display: false,
-                        text: "秒",
+                        text: tr("秒", "seconds"),
                       },
                     },
                     wpm: {
@@ -121,7 +122,7 @@ export function MiniResultChart(props: { resultId: string }): JSXElement {
                       position: "right",
                       title: {
                         display: true,
-                        text: "错误",
+                        text: tr("错误", "errors"),
                       },
                       beginAtZero: beginAtZero(),
                       ticks: {

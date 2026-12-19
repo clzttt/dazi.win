@@ -1,9 +1,10 @@
 import { FaSolidIcon } from "../types/font-awesome";
+import { tr } from "../i18n";
 
 const flags: UserFlag[] = [
   {
     name: "Pro",
-    description: "打字赢 Pro 会员",
+    description: tr("打字赢 Pro 会员", "打字赢 Pro member"),
     icon: "fa-gem",
     test: (it) => it.isPremium === true,
   },

@@ -8,7 +8,7 @@ import {
   Show,
 } from "solid-js";
 
-import { tMaybe } from "../../i18n";
+import { tMaybe, tr } from "../../i18n";
 import { useRouteSearch } from "../../router/search-params";
 import {
   showErrorNotification,
@@ -141,7 +141,10 @@ function DeepLinkButton(props: { key: string }) {
       class="-m-2 p-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
       variant="text"
       fa={{ icon: "fa-link" }}
-      balloon={{ text: "复制此设置的链接", position: "left" }}
+      balloon={{
+        text: tr("复制此设置的链接", "copy link to this setting"),
+        position: "left",
+      }}
       onClick={() => {
         navigator.clipboard
           .writeText(linkToSetting(props.key))

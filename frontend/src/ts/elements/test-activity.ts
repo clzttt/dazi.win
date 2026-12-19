@@ -5,6 +5,7 @@ import {
   TestActivityCalendar,
   TestActivityMonth,
 } from "../states/test-activity";
+import { tr } from "../i18n";
 
 // Stepping stone: replaced by a Solid activity calendar component in U2
 
@@ -120,7 +121,8 @@ export function updateActivityCalendar(
   const title = element.querySelector(".title");
   {
     if (title !== null) {
-      title.innerHTML = `${getTotalTests(calendar)} 次测试`;
+      const total = getTotalTests(calendar);
+      title.innerHTML = tr(`${total} 次测试`, `${total} tests`);
     }
   }
 
@@ -169,10 +171,18 @@ const monthNames = [
 /** "apr" -> "4月" */
 function monthLabel(text: string): string {
   const index = monthNames.indexOf(text);
-  return index === -1 ? text : `${index + 1}月`;
+  return index === -1 ? text : tr(`${index + 1}月`, text);
 }
 
-const daysDisplay = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const daysDisplay = [
+  tr("周日", "sunday"),
+  tr("周一", "monday"),
+  tr("周二", "tuesday"),
+  tr("周三", "wednesday"),
+  tr("周四", "thursday"),
+  tr("周五", "friday"),
+  tr("周六", "saturday"),
+];
 function updateLabels(element: HTMLElement, firstDayOfWeek: number): void {
   const days: (string | undefined)[] = [];
   for (let i = 0; i < 7; i++) {

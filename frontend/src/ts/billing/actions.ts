@@ -2,6 +2,7 @@
  * Leaving for Creem: the checkout of a plan, or the billing portal. A
  * failure shows a notification and the page stays.
  */
+import { tr } from "../i18n";
 import { hideLoaderBar, showLoaderBar } from "../states/loader-bar";
 import { showErrorNotification } from "../states/notifications";
 import { createCheckout, createPortalLink, type PlanId } from "./api";
@@ -15,7 +16,7 @@ async function leaveFor(
     window.location.assign(await getUrl());
   } catch (e) {
     showErrorNotification(
-      `${failure}：${e instanceof Error ? e.message : String(e)}`,
+      `${failure}${tr("：", ": ")}${e instanceof Error ? e.message : String(e)}`,
     );
   } finally {
     hideLoaderBar();
@@ -23,9 +24,15 @@ async function leaveFor(
 }
 
 export async function goToCheckout(plan: PlanId): Promise<void> {
-  return leaveFor(async () => createCheckout(plan), "无法打开支付页面");
+  return leaveFor(
+    async () => createCheckout(plan),
+    tr("无法打开支付页面", "Couldn't open checkout"),
+  );
 }
 
 export async function goToBillingPortal(): Promise<void> {
-  return leaveFor(createPortalLink, "无法打开账单管理");
+  return leaveFor(
+    createPortalLink,
+    tr("无法打开账单管理", "Couldn't open billing"),
+  );
 }

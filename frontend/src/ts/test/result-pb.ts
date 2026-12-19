@@ -7,6 +7,7 @@ import { formatTypingSpeed } from "../utils/format";
 import { hideCrown, ResultTag, resultState, showCrown } from "../states/result";
 import { CompletedResult } from "../states/test";
 import { usesLocalResults } from "../local-results/mode";
+import { tr } from "../i18n";
 
 export type PbEligibility = {
   value: boolean;
@@ -119,7 +120,7 @@ export function getResultTags(
     const resultTag: ResultTag = {
       id: tag._id,
       isPb: false,
-      balloon: `最佳：${tpb}`,
+      balloon: tr(`最佳：${tpb}`, `PB: ${tpb}`),
     };
     if (!pbAllowed) return resultTag;
 

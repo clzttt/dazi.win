@@ -12,7 +12,7 @@ import {
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { useSavedIndicator } from "../../../../hooks/useSavedIndicator";
-import { tMaybe } from "../../../../i18n";
+import { tMaybe, tr } from "../../../../i18n";
 import { showNoticeNotification } from "../../../../states/notifications";
 import FileStorage from "../../../../utils/file-storage";
 import { getOptions } from "../../../../utils/zod";
@@ -65,7 +65,10 @@ export function CustomBackground(): JSXElement {
           {tMaybe(configMetadata.customBackground.description)}
           <br />
           <div class="mt-2 text-em-xs">
-            注意：本地图片只保存在当前浏览器的本地存储中，不会上传。清除浏览器数据或换用其他浏览器后，本地图片会丢失。
+            {tr(
+              "注意：本地图片只保存在当前浏览器的本地存储中，不会上传。清除浏览器数据或换用其他浏览器后，本地图片会丢失。",
+              "Note: Local images are stored in this browser's local storage and are never uploaded. Clearing your browser data or switching browsers will remove the local image.",
+            )}
           </div>
         </>
       }
@@ -119,7 +122,7 @@ export function CustomBackground(): JSXElement {
                   class="inline-flex w-full cursor-pointer items-center justify-center gap-[0.5em] rounded border-0 bg-sub-alt p-[0.5em] text-text transition-[color,background,opacity] duration-125 hover:bg-text hover:text-bg"
                 >
                   <Fa icon="fa-file-import" fixedWidth />
-                  使用本地图片
+                  {tr("使用本地图片", "use local image")}
                 </label>
                 <Separator text="or" />
               </>

@@ -19,7 +19,7 @@ import {
 } from "../../commandline/types";
 import { getConfig } from "../../config/store";
 import { createInputEventHandler } from "../../elements/input-validation";
-import { t, tCommand } from "../../i18n";
+import { t, tCommand, tr } from "../../i18n";
 import { logAnalyticsEvent } from "../../integrations/analytics";
 import {
   getCommandlineShowSettings,
@@ -199,7 +199,7 @@ export function CommandlineModal(): JSXElement {
     }
     return subgroupTitle() !== ""
       ? t(subgroupTitle())
-      : "搜索命令（中英文均可）...";
+      : tr("搜索命令（中英文均可）...", "Search...");
   };
 
   const removeCommandlineBackground = (): void => {

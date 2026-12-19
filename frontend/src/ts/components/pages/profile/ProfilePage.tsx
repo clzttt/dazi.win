@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/solid-query";
 import { useParams } from "@tanstack/solid-router";
 import { JSXElement, Show } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { getUserProfile } from "../../../queries/profile";
 import AsyncContent from "../../common/AsyncContent";
 import { Fa } from "../../common/Fa";
@@ -19,7 +20,12 @@ export function ProfilePage(): JSXElement {
       <Show when={profileQuery.isError}>
         <div class="flex items-baseline gap-2 text-error">
           <Fa icon="fa-times" />
-          <span>没有找到用户「{params().uidOrName}」</span>
+          <span>
+            {tr(
+              `没有找到用户「${params().uidOrName}」`,
+              `User "${params().uidOrName}" not found`,
+            )}
+          </span>
         </div>
       </Show>
     </div>

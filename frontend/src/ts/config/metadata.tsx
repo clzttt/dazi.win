@@ -9,7 +9,7 @@ import { JSXElement } from "solid-js";
 import { isAuthenticated } from "../auth/state";
 import { getDefaultConfig } from "../constants/default-config";
 import { Fonts } from "../constants/fonts";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import { usesLocalResults } from "../local-results/mode";
 import { getCustomThemes } from "../queries/custom-themes";
 import {
@@ -493,7 +493,7 @@ const configMetadataEntries = {
       true: {
         // upstream shows a blank "on" button (a blind joke); spelled out here
         // so it doesn't look broken
-        displayString: "开",
+        displayString: tr("开", "on"),
       },
     },
     displayString: "blind mode",
@@ -1430,11 +1430,11 @@ const configMetadataEntries = {
       if (!nosave) setAutoCpm(false);
     },
     optionsMetadata: {
-      wpm: { displayString: "词/分 (wpm)" },
-      cpm: { displayString: "字/分 (cpm)" },
-      wps: { displayString: "词/秒 (wps)" },
-      cps: { displayString: "字/秒 (cps)" },
-      wph: { displayString: "词/时 (wph)" },
+      wpm: { displayString: tr("词/分 (wpm)", "wpm") },
+      cpm: { displayString: tr("字/分 (cpm)", "cpm") },
+      wps: { displayString: tr("词/秒 (wps)", "wps") },
+      cps: { displayString: tr("字/秒 (cps)", "cps") },
+      wph: { displayString: tr("词/时 (wph)", "wph") },
     },
     commandline: {
       subgroup: {

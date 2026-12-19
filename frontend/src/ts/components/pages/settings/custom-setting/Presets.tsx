@@ -1,6 +1,7 @@
 import { For, JSXElement } from "solid-js";
 
 import { applyPreset } from "../../../../config/presets";
+import { tr } from "../../../../i18n";
 import { deletePreset, getPresets } from "../../../../queries/presets";
 import { showEditPresetModal } from "../../../../states/edit-preset-modal";
 import { showModal } from "../../../../states/modals";
@@ -23,7 +24,10 @@ export function Presets(): JSXElement {
             {(preset) => (
               <div class="grid grid-cols-[1fr_auto_auto] gap-2">
                 <Button
-                  balloon={{ text: "应用这个预设", position: "up" }}
+                  balloon={{
+                    text: tr("应用这个预设", "apply preset"),
+                    position: "up",
+                  }}
                   onClick={() => {
                     void applyPreset(preset._id);
                   }}
@@ -32,7 +36,7 @@ export function Presets(): JSXElement {
                   <span>{preset.name}</span>
                 </Button>
                 <Button
-                  balloon={{ text: "编辑", position: "left" }}
+                  balloon={{ text: tr("编辑", "edit"), position: "left" }}
                   fa={{
                     icon: "fa-pen",
                   }}
@@ -44,15 +48,18 @@ export function Presets(): JSXElement {
                   }}
                 />
                 <Button
-                  balloon={{ text: "删除", position: "left" }}
+                  balloon={{ text: tr("删除", "delete"), position: "left" }}
                   fa={{
                     icon: "fa-trash",
                   }}
                   onClick={() => {
                     showSimpleModal({
-                      title: "删除预设",
-                      text: `确定删除预设「${preset.name}」吗？此操作无法撤销。`,
-                      buttonText: "删除",
+                      title: tr("删除预设", "Delete preset"),
+                      text: tr(
+                        `确定删除预设「${preset.name}」吗？此操作无法撤销。`,
+                        `Are you sure you want to delete preset ${preset.name}? You can't undo this action.`,
+                      ),
+                      buttonText: tr("删除", "delete"),
                       execFn: async () => {
                         const { error } = await deletePreset({
                           presetId: preset._id,
@@ -60,14 +67,17 @@ export function Presets(): JSXElement {
                         if (error !== null) {
                           return {
                             status: "error",
-                            message: "删除预设失败",
+                            message: tr(
+                              "删除预设失败",
+                              "Failed to delete preset",
+                            ),
                             notificationOptions: { error },
                           };
                         }
 
                         return {
                           status: "success",
-                          message: "预设已删除",
+                          message: tr("预设已删除", "Preset deleted"),
                         };
                       },
                     });

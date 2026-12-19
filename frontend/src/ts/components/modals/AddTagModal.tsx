@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { tr } from "../../i18n";
 import { insertTag } from "../../queries/tags";
 import { showSimpleModal } from "../../states/simple-modal";
 import { ItemNameSchema } from "../../utils/item-name";
@@ -7,15 +8,15 @@ import { normalizeName } from "../../utils/strings";
 
 export function showAddTagModal(): void {
   showSimpleModal({
-    title: "添加标签",
-    buttonText: "添加",
+    title: tr("添加标签", "Add new tag"),
+    buttonText: tr("添加", "add"),
     schema: z.object({
       tagName: ItemNameSchema,
     }),
     inputs: {
       tagName: {
         type: "text",
-        placeholder: "标签名，如：练习",
+        placeholder: tr("标签名，如：练习", "tag name, e.g. practice"),
         preprocess: normalizeName,
       },
     },
@@ -24,14 +25,14 @@ export function showAddTagModal(): void {
       if (error !== null) {
         return {
           status: "error",
-          message: "添加标签失败",
+          message: tr("添加标签失败", "Failed to add tag"),
           notificationOptions: { error },
         };
       }
 
       return {
         status: "success",
-        message: "标签已添加",
+        message: tr("标签已添加", "Tag added"),
       };
     },
   });

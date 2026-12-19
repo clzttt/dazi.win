@@ -9,6 +9,7 @@ import { format } from "date-fns/format";
 import { Accessor } from "solid-js";
 import { z } from "zod";
 
+import { tr } from "../i18n";
 import { getServerConfigurationQueryOptions } from "../queries/server-configuration";
 import { isOfflineMode } from "../utils/env";
 
@@ -61,9 +62,9 @@ export function useBillingEnabled(): Accessor<boolean> {
 }
 
 const PLAN_NAMES: Record<string, string> = {
-  monthly: "月付",
-  yearly: "年付",
-  lifetime: "终身",
+  monthly: tr("月付", "Monthly"),
+  yearly: tr("年付", "Yearly"),
+  lifetime: tr("终身", "Lifetime"),
 };
 
 export const planName = (plan: string): string => PLAN_NAMES[plan] ?? plan;
@@ -81,15 +82,21 @@ export function canBuyPlan(membership: Membership | undefined): boolean {
 
 /** The membership in a line, eg. "Pro 年付，有效期至 2027-12-16，到期自动续费". */
 export function describeMembership(membership: Membership | undefined): string {
-  if (membership?.isPro !== true) return "免费版";
+  if (membership?.isPro !== true) return tr("免费版", "Free");
   if (membership.currentPeriodEnd === undefined) {
-    return "Pro 终身会员，永久有效";
+    return tr("Pro 终身会员，永久有效", "Pro Lifetime, never expires");
   }
   const end = format(membership.currentPeriodEnd, "yyyy-MM-dd");
   const plan = planName(membership.plan);
   return membership.cancelAtPeriodEnd === true
-    ? `Pro ${plan}，已取消自动续费，${end} 到期`
-    : `Pro ${plan}，有效期至 ${end}，到期自动续费`;
+    ? tr(
+        `Pro ${plan}，已取消自动续费，${end} 到期`,
+        `Pro ${plan}, auto-renewal canceled, expires ${end}`,
+      )
+    : tr(
+        `Pro ${plan}，有效期至 ${end}，到期自动续费`,
+        `Pro ${plan}, valid until ${end}, renews automatically`,
+      );
 }
 
 const day = (ms: number): string => format(ms, "yyyy-MM-dd");
@@ -97,19 +104,19 @@ const day = (ms: number): string => format(ms, "yyyy-MM-dd");
 /** A purchase's state in a word, eg. "已取消续费". */
 export function purchaseStatus(purchase: Purchase, now = Date.now()): string {
   const end = purchase.currentPeriodEnd;
-  if (purchase.status === "refunded") return "已退款";
+  if (purchase.status === "refunded") return tr("已退款", "Refunded");
   if (purchase.status === "expired" || (end !== undefined && end < now)) {
-    return "已到期";
+    return tr("已到期", "Expired");
   }
   if (purchase.status === "canceled" || purchase.cancelAtPeriodEnd) {
-    return "已取消续费";
+    return tr("已取消续费", "Renewal canceled");
   }
   if (purchase.status === "active" || purchase.status === "trialing") {
-    return "生效中";
+    return tr("生效中", "Active");
   }
-  if (purchase.status === "paused") return "已暂停";
+  if (purchase.status === "paused") return tr("已暂停", "Paused");
   // unpaid, past_due
-  return "扣款失败";
+  return tr("扣款失败", "Payment failed");
 }
 
 /** A purchase in a line, eg. "年付 · 生效中 · 有效期至 2027-12-16 · 更新于
@@ -118,15 +125,18 @@ export function describePurchase(purchase: Purchase, now = Date.now()): string {
   const status = purchaseStatus(purchase, now);
   const end = purchase.currentPeriodEnd;
   let period: string | undefined;
-  if (status === "已退款") period = undefined;
-  else if (end === undefined) period = "永久有效";
-  else if (end < now) period = `${day(end)} 到期`;
-  else period = `有效期至 ${day(end)}`;
+  if (purchase.status === "refunded") period = undefined;
+  else if (end === undefined) period = tr("永久有效", "Never expires");
+  else if (end < now) period = tr(`${day(end)} 到期`, `Expired ${day(end)}`);
+  else period = tr(`有效期至 ${day(end)}`, `Valid until ${day(end)}`);
   return [
     planName(purchase.plan),
     status,
     period,
-    `更新于 ${day(purchase.updatedAt)}`,
+    tr(
+      `更新于 ${day(purchase.updatedAt)}`,
+      `Updated ${day(purchase.updatedAt)}`,
+    ),
   ]
     .filter((part) => part !== undefined)
     .join(" · ");

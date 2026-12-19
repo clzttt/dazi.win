@@ -3,6 +3,7 @@ import { createMemo, JSXElement } from "solid-js";
 
 import type { NormalizedLocalResult } from "../../../collections/results";
 
+import { tr } from "../../../i18n";
 import { getTheme } from "../../../theme/state";
 import { TypingSpeedUnitSettings } from "../../../utils/typing-speed-units";
 import { ChartJs } from "../../common/ChartJs";
@@ -26,7 +27,7 @@ export function HistogramChart(props: {
         data={{
           datasets: [
             {
-              label: "测试次数",
+              label: tr("测试次数", "tests"),
               data: buckets(),
               backgroundColor: getTheme().main,
               borderColor: getTheme().main,
@@ -47,7 +48,7 @@ export function HistogramChart(props: {
               display: true,
               title: {
                 display: false,
-                text: "速度区间",
+                text: tr("速度区间", "speed range"),
               },
             },
             y: {
@@ -61,7 +62,7 @@ export function HistogramChart(props: {
               display: true,
               title: {
                 display: true,
-                text: "测试次数",
+                text: tr("测试次数", "tests"),
               },
             },
           },

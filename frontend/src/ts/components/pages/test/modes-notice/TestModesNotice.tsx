@@ -1,7 +1,7 @@
 import { createMemo } from "solid-js";
 
 import { getConfig } from "../../../../config/store";
-import { t } from "../../../../i18n";
+import { t, tr } from "../../../../i18n";
 import { getActiveTags } from "../../../../queries/tags";
 import { showCommandline } from "../../../../states/commandline";
 import { getCustomTextIndicator } from "../../../../states/core";
@@ -139,7 +139,9 @@ function LoadedChallenge() {
 function ZenMode() {
   return (
     <Notice when={getConfig.mode === "zen"}>
-      按 <Kbd hotkey="Shift+Enter" /> 结束禅模式
+      {tr("按 ", "")}
+      <Kbd hotkey="Shift+Enter" />
+      {tr(" 结束禅模式", " to finish zen")}
     </Notice>
   );
 }
@@ -219,7 +221,7 @@ function PaceCaretNotice() {
       suffix: ` ${getConfig.typingSpeedUnit}`,
     });
 
-    return `${t(type)}配速 ${speed}`;
+    return tr(`${t(type)}配速 ${speed}`, `${type} pace ${speed}`);
   });
 
   return (
@@ -355,7 +357,10 @@ function Layout() {
       when={getConfig.layout !== "default"}
       icon="fa-keyboard"
       openCommandline="layout"
-      text={`模拟 ${replaceUnderscoresWithSpaces(getConfig.layout)}`}
+      text={tr(
+        `模拟 ${replaceUnderscoresWithSpaces(getConfig.layout)}`,
+        `emulating ${replaceUnderscoresWithSpaces(getConfig.layout)}`,
+      )}
     />
   );
 }

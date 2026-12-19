@@ -14,7 +14,7 @@ import { isAuthenticated } from "../../../../auth/state";
 import { getConfig } from "../../../../config/store";
 import { Quote } from "../../../../constants/quotes";
 import { createTrigger } from "../../../../hooks/createTrigger";
-import { t } from "../../../../i18n";
+import { t, tr } from "../../../../i18n";
 import { getTags } from "../../../../queries/tags";
 import {
   isQuoteFavorite,
@@ -58,9 +58,12 @@ export function ResultSecondaryStats(props: Props): JSXElement {
     decimals()
       ? formatPercentage(props.result.keyConsistency, {
           showDecimalPlaces: true,
-          suffix: " 按键",
+          suffix: tr(" 按键", " key"),
         })
-      : `${props.result.consistency}% (按键 ${props.result.keyConsistency}%)`;
+      : tr(
+          `${props.result.consistency}% (按键 ${props.result.keyConsistency}%)`,
+          `${props.result.consistency}% (${props.result.keyConsistency}% key)`,
+        );
 
   const afkPercent = (): number =>
     roundTo2((props.result.afkDuration / props.result.testDuration) * 100 || 0);
@@ -73,7 +76,10 @@ export function ResultSecondaryStats(props: Props): JSXElement {
   };
 
   const timeBalloon = (): string => {
-    const afk = `挂机 ${props.result.afkDuration}s ${afkPercent()}%`;
+    const afk = tr(
+      `挂机 ${props.result.afkDuration}s ${afkPercent()}%`,
+      `${props.result.afkDuration}s afk ${afkPercent()}%`,
+    );
     if (decimals()) return afk;
     return `${roundTo2(props.result.testDuration)}s (${afk})`;
   };
@@ -93,7 +99,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       )}
     >
       <div data-ui-element="resultStat">
-        <div class="mb-1 text-sub">测试类型</div>
+        <div class="mb-1 text-sub">{tr("测试类型", "test type")}</div>
         <div class="leading-snug text-main" data-ui-element="resultStatValue">
           <Lines lines={testType()} />
         </div>
@@ -103,7 +109,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       </div>
       <Show when={other().length > 0}>
         <div data-ui-element="resultStat">
-          <div class="mb-1 text-sub">其他</div>
+          <div class="mb-1 text-sub">{tr("其他", "other")}</div>
           <div class="leading-snug text-main" data-ui-element="resultStatValue">
             <Lines lines={other()} />
           </div>
@@ -111,7 +117,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       </Show>
 
       <div data-ui-element="resultStat">
-        <div class="mb-1 text-sub">原始速度</div>
+        <div class="mb-1 text-sub">{tr("原始速度", "raw")}</div>
         <Balloon
           data-ui-element="resultStatValue"
           class={cn(
@@ -124,14 +130,17 @@ export function ResultSecondaryStats(props: Props): JSXElement {
         </Balloon>
       </div>
       <div data-ui-element="resultStat">
-        <div class="mb-1 text-sub">字符</div>
+        <div class="mb-1 text-sub">{tr("字符", "characters")}</div>
         <Balloon
           data-ui-element="resultStatValue"
           class={cn(
             "text-[2em] leading-[1.05em] text-main tabular-nums",
             mobileBalloonClass,
           )}
-          text={"正确\n错误\n多打\n漏打"}
+          text={tr(
+            "正确\n错误\n多打\n漏打",
+            "correct\nincorrect\nextra\nmissed",
+          )}
           break
         >
           {props.result.charStats.join("/")}
@@ -139,7 +148,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
       </div>
 
       <div data-ui-element="resultStat">
-        <div class="mb-1 text-sub">稳定性</div>
+        <div class="mb-1 text-sub">{tr("稳定性", "consistency")}</div>
         <Balloon
           data-ui-element="resultStatValue"
           class={cn(
@@ -152,7 +161,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
         </Balloon>
       </div>
       <div data-ui-element="resultStat">
-        <div class="mb-1 text-sub">用时</div>
+        <div class="mb-1 text-sub">{tr("用时", "time")}</div>
         <Balloon
           data-ui-element="resultStatValue"
           class={cn(
@@ -163,7 +172,9 @@ export function ResultSecondaryStats(props: Props): JSXElement {
         >
           <div>{timeText()}</div>
           <div class={timeNoteClass} data-ui-element="resultStatSubValue">
-            {afkPercent() > 0 ? `挂机 ${afkPercent()}%` : ""}
+            {afkPercent() > 0
+              ? tr(`挂机 ${afkPercent()}%`, `${afkPercent()}% afk`)
+              : ""}
           </div>
           <div class={timeNoteClass} data-ui-element="resultStatSubValue">
             {getTimeTodayString()}
@@ -176,7 +187,7 @@ export function ResultSecondaryStats(props: Props): JSXElement {
         duration={250}
         class="max-w-52 whitespace-nowrap"
       >
-        <div class="text-sub">每日排行</div>
+        <div class="text-sub">{tr("每日排行", "daily leaderboard")}</div>
         <Link
           to="/leaderboards"
           search={{
@@ -251,20 +262,23 @@ function Tags(): JSXElement {
     <Show when={tagNames().size > 0}>
       <div class="mt-2">
         <div class={cn("text-sub", "flex items-center")}>
-          <span>标签</span>
+          <span>{tr("标签", "tags")}</span>
           <Button
             variant="text"
             fa={{ icon: "fa-pen", fixedWidth: true }}
             onClick={openEditModal}
             balloon={{
-              text: "编辑标签",
+              text: tr("编辑标签", "Edit tags"),
               position: "right",
             }}
             class={cn("-my-2 p-1", resultState.resultId === "" && "invisible")}
           />
         </div>
         <div class="text-main" data-ui-element="resultStatValue">
-          <Show when={tags().length > 0} fallback={<div>无标签</div>}>
+          <Show
+            when={tags().length > 0}
+            fallback={<div>{tr("无标签", "no tags")}</div>}
+          >
             <For each={tags()}>
               {(tag) => (
                 <Balloon text={tag.balloon} class="flex">
@@ -286,7 +300,7 @@ function QuoteSource(props: { quote: Quote }): JSXElement {
   return (
     <div class="max-w-120" data-ui-element="resultStat">
       <div class={cn("text-sub", "flex items-center")}>
-        <span class="mr-2">出处</span>
+        <span class="mr-2">{tr("出处", "source")}</span>
         <Show when={isAuthenticated()}>
           <QuoteButtons quote={props.quote} />
         </Show>
@@ -387,7 +401,7 @@ function getTestType(
 ): string[] {
   let first: string = t(result.mode);
   if (result.mode === "time") {
-    first += ` ${result.mode2} 秒`;
+    first += tr(` ${result.mode2} 秒`, ` ${result.mode2}`);
   } else if (result.mode === "words") {
     first += ` ${result.mode2}`;
   } else if (result.mode === "quote") {
@@ -431,10 +445,15 @@ function getOther(
   if (details === null) return [];
   const lines: string[] = [];
   if (details.difficultyFailed) {
-    lines.push(`${t("failed")}（${t(details.failReason)}）`);
+    lines.push(
+      tr(
+        `${t("failed")}（${t(details.failReason)}）`,
+        `failed (${details.failReason})`,
+      ),
+    );
   }
   if (details.afkDetected) {
-    lines.push("检测到挂机");
+    lines.push(tr("检测到挂机", "afk detected"));
   }
   if (details.invalid) {
     const isWords10 = result.mode === "words" && result.mode2 === "10";
@@ -443,19 +462,27 @@ function getOther(
       (wpm > 350 && result.mode !== "words" && result.mode2 !== "10") ||
       (wpm > 420 && isWords10);
     const reasons: string[] = [];
-    if (isOutOfRange(result.wpm)) reasons.push("速度超出范围");
-    if (isOutOfRange(result.rawWpm)) reasons.push("原始速度超出范围");
-    if (result.acc < 75 || result.acc > 100) reasons.push("准确率过低");
-    lines.push(reasons.length > 0 ? `无效（${reasons.join("、")}）` : "无效");
+    if (isOutOfRange(result.wpm)) reasons.push(tr("速度超出范围", "wpm"));
+    if (isOutOfRange(result.rawWpm)) {
+      reasons.push(tr("原始速度超出范围", "raw"));
+    }
+    if (result.acc < 75 || result.acc > 100) {
+      reasons.push(tr("准确率过低", "accuracy"));
+    }
+    lines.push(
+      reasons.length > 0
+        ? tr(`无效（${reasons.join("、")}）`, `invalid (${reasons.join(", ")})`)
+        : tr("无效", "invalid"),
+    );
   }
   if (details.isRepeated) {
-    lines.push("重复测试");
+    lines.push(tr("重复测试", "repeated"));
   }
   if (result.bailedOut) {
-    lines.push("已放弃");
+    lines.push(tr("已放弃", "bailed out"));
   }
   if (details.tooShort) {
-    lines.push("时间过短");
+    lines.push(tr("时间过短", "too short"));
   }
   return lines;
 }

@@ -1,6 +1,7 @@
 import type { TypingSpeedUnit } from "@monkeytype/schemas/configs";
 import { z } from "zod";
 import { LocalStorageWithSchema } from "../utils/local-storage-with-schema";
+import { tr } from "../i18n";
 
 /**
  * Chinese is typed in characters: wpm (chars / 5 per minute) reads five times
@@ -15,7 +16,7 @@ const autoCpmLS = new LocalStorageWithSchema({
 
 /** The unit as shown: cpm in Chinese (字/分), the others as they are. */
 export function speedUnitLabel(unit: string): string {
-  return unit === "cpm" ? "字/分" : unit;
+  return unit === "cpm" ? tr("字/分", "cpm") : unit;
 }
 
 export function prefersCpm(language: string): boolean {

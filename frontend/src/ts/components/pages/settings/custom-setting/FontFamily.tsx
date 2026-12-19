@@ -9,7 +9,7 @@ import {
 } from "../../../../config/metadata";
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
-import { tMaybe } from "../../../../i18n";
+import { tMaybe, tr } from "../../../../i18n";
 import { showNoticeNotification } from "../../../../states/notifications";
 import { showSimpleModal } from "../../../../states/simple-modal";
 import FileStorage from "../../../../utils/file-storage";
@@ -49,7 +49,10 @@ export function FontFamily(): JSXElement {
           {tMaybe(configMetadata.fontFamily.description)}
           <br />
           <div class="mt-2 text-em-xs">
-            注意：本地字体只保存在当前浏览器，不会上传，也不会在其他设备上生效。
+            {tr(
+              "注意：本地字体只保存在当前浏览器，不会上传，也不会在其他设备上生效。",
+              "Note: Local fonts are stored in this browser only. They are never uploaded and won't apply on other devices.",
+            )}
           </div>
         </>
       }
@@ -113,7 +116,7 @@ export function FontFamily(): JSXElement {
                   class="inline-flex w-full cursor-pointer items-center justify-center gap-[0.5em] rounded border-0 bg-sub-alt p-[0.5em] text-text transition-[color,background,opacity] duration-125 hover:bg-text hover:text-bg"
                 >
                   <Fa icon="fa-file-import" />
-                  使用本地字体
+                  {tr("使用本地字体", "use local font")}
                 </label>
                 <Separator text="or" />
               </>

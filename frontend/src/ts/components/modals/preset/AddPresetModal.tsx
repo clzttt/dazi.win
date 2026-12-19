@@ -7,6 +7,7 @@ import { createForm } from "@tanstack/solid-form";
 import { createSignal, JSXElement } from "solid-js";
 
 import { createEffectOn } from "../../../hooks/effects";
+import { tr } from "../../../i18n";
 import { addPreset } from "../../../queries/presets";
 import { hideLoaderBar, showLoaderBar } from "../../../states/loader-bar";
 import { hideModal, isModalOpen } from "../../../states/modals";
@@ -60,7 +61,10 @@ export function AddPresetModal(): JSXElement {
       );
       if (!parsedName.success) {
         showNoticeNotification(
-          "预设名不合法：只能用中英文和数字，可用 _ 或 - 连接",
+          tr(
+            "预设名不合法：只能用中英文和数字，可用 _ 或 - 连接",
+            "Invalid preset name: only letters and digits, joined by _ or -",
+          ),
         );
         return;
       }
@@ -72,7 +76,12 @@ export function AddPresetModal(): JSXElement {
         presetType() === "partial" &&
         Object.values(checkboxes).every((v) => !v)
       ) {
-        showNoticeNotification("部分设置的预设至少要选一个设置分组");
+        showNoticeNotification(
+          tr(
+            "部分设置的预设至少要选一个设置分组",
+            "A partial preset needs at least one setting group",
+          ),
+        );
         return;
       }
 
@@ -89,9 +98,13 @@ export function AddPresetModal(): JSXElement {
           presetType() === "partial" ? activeSettingGroups : undefined,
       });
       if (error === null) {
-        showSuccessNotification("预设已添加", { durationMs: 2000 });
+        showSuccessNotification(tr("预设已添加", "Preset added"), {
+          durationMs: 2000,
+        });
       } else {
-        showErrorNotification("添加预设失败", { error });
+        showErrorNotification(tr("添加预设失败", "Failed to add preset"), {
+          error,
+        });
       }
 
       hideLoaderBar();
@@ -111,7 +124,7 @@ export function AddPresetModal(): JSXElement {
   //  const formErrorMap = form.useStore((state) => state.errorMap);
 
   return (
-    <AnimatedModal id="AddPresetModal" title="添加预设">
+    <AnimatedModal id="AddPresetModal" title={tr("添加预设", "Add new preset")}>
       <form
         class="grid gap-4"
         onSubmit={(e) => {
@@ -126,7 +139,11 @@ export function AddPresetModal(): JSXElement {
             onChange: fromSchema(ItemNameSchema, { convert: normalizeName }),
           }}
           children={(field) => (
-            <InputField field={field} placeholder="预设名" autocomplete="off" />
+            <InputField
+              field={field}
+              placeholder={tr("预设名", "preset name")}
+              autocomplete="off"
+            />
           )}
         />
         <FullOrPartial
@@ -143,7 +160,7 @@ export function AddPresetModal(): JSXElement {
           <div>{formErrorMap().onChange}</div>
         </Show>
         */}
-        <SubmitButton form={form} variant="button" text="添加" />
+        <SubmitButton form={form} variant="button" text={tr("添加", "add")} />
       </form>
     </AnimatedModal>
   );

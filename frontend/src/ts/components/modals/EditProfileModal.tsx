@@ -1,6 +1,7 @@
 import { createForm } from "@tanstack/solid-form";
 import { z } from "zod";
 
+import { tr } from "../../i18n";
 import { invalidateMyProfile } from "../../queries/profile";
 import { updateProfile, getUserData } from "../../queries/user";
 import { hideModal } from "../../states/modals";
@@ -35,19 +36,25 @@ export function EditProfile() {
         selectedBadgeId: -1,
       });
       if (error !== null) {
-        showErrorNotification("保存简介失败", { error });
+        showErrorNotification(tr("保存简介失败", "Failed to save bio"), {
+          error,
+        });
         return;
       }
 
       form.reset(value);
       hideModal("EditProfile");
       void invalidateMyProfile();
-      showSuccessNotification("简介已保存");
+      showSuccessNotification(tr("简介已保存", "Bio saved"));
     },
   }));
 
   return (
-    <AnimatedModal id="EditProfile" title="编辑简介" modalClass="max-w-[600px]">
+    <AnimatedModal
+      id="EditProfile"
+      title={tr("编辑简介", "edit bio")}
+      modalClass="max-w-[600px]"
+    >
       <form
         class="grid gap-4"
         onSubmit={(e) => {
@@ -56,14 +63,20 @@ export function EditProfile() {
         }}
       >
         <div>
-          <label class="mb-[0.25em] block text-sub">简介</label>
+          <label class="mb-[0.25em] block text-sub">{tr("简介", "bio")}</label>
           <form.Field
             name="bio"
             validators={{
               onChange: fromSchema(
                 z
                   .string()
-                  .max(MAX_BIO_LENGTH, `简介最多 ${MAX_BIO_LENGTH} 个字`),
+                  .max(
+                    MAX_BIO_LENGTH,
+                    tr(
+                      `简介最多 ${MAX_BIO_LENGTH} 个字`,
+                      `Bio can be at most ${MAX_BIO_LENGTH} characters`,
+                    ),
+                  ),
               ),
             }}
           >
@@ -72,14 +85,17 @@ export function EditProfile() {
                 <TextareaField field={field} maxLength={MAX_BIO_LENGTH} />
                 <div class="mt-1 text-base text-sub">
                   {field().state.value.length}/{MAX_BIO_LENGTH}
-                  ，会显示在你的公开主页上
+                  {tr(
+                    "，会显示在你的公开主页上",
+                    ", shown on your public profile",
+                  )}
                 </div>
               </>
             )}
           </form.Field>
         </div>
 
-        <SubmitButton form={form}>保存</SubmitButton>
+        <SubmitButton form={form}>{tr("保存", "save")}</SubmitButton>
       </form>
     </AnimatedModal>
   );

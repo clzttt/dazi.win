@@ -3,6 +3,7 @@ import { For, JSXElement, onMount, Show } from "solid-js";
 
 import { AuthActionResult, signIn } from "../../../auth/actions";
 import { getThirdParties } from "../../../auth/state";
+import { tr } from "../../../i18n";
 import {
   disableLoginPageInputs,
   enableLoginPageInputs,
@@ -22,22 +23,31 @@ import { H3 } from "../../common/Headers";
 import { Separator } from "../../common/Separator";
 
 const SIGN_IN_TEXT: Record<string, string> = {
-  google: "使用 Google 登录",
-  apple: "使用 Apple 登录",
-  wechat: "微信扫码登录",
+  google: tr("使用 Google 登录", "sign in with Google"),
+  apple: tr("使用 Apple 登录", "sign in with Apple"),
+  wechat: tr("微信扫码登录", "scan to sign in with WeChat"),
 };
 
 /** Why a third party sign in sent the user back here (Better Auth's
  * `?error=` codes). */
 const REDIRECT_ERRORS: Record<string, string> = {
-  access_denied: "你取消了授权",
-  state_mismatch: "登录已过期，请重试",
-  please_restart_the_process: "登录已过期，请重试",
-  email_not_found: "该账号没有提供邮箱，无法登录",
-  account_not_linked: "该邮箱已注册，请先用原来的方式登录后再绑定",
-  unable_to_link_account: "无法绑定该账号",
-  signup_disabled: "暂不开放注册",
-  banned: "该账号已被停用",
+  access_denied: tr("你取消了授权", "You cancelled the authorization"),
+  state_mismatch: tr("登录已过期，请重试", "Sign in expired, please try again"),
+  please_restart_the_process: tr(
+    "登录已过期，请重试",
+    "Sign in expired, please try again",
+  ),
+  email_not_found: tr(
+    "该账号没有提供邮箱，无法登录",
+    "This account has no email, so you can't sign in with it",
+  ),
+  account_not_linked: tr(
+    "该邮箱已注册，请先用原来的方式登录后再绑定",
+    "This email is already registered. Sign in the way you did before, then link this account",
+  ),
+  unable_to_link_account: tr("无法绑定该账号", "Unable to link this account"),
+  signup_disabled: tr("暂不开放注册", "Sign ups are disabled"),
+  banned: tr("该账号已被停用", "This account is banned"),
 };
 
 /** A third party sign in that failed comes back with `?error=`: says why,
@@ -47,7 +57,8 @@ function showRedirectError(): void {
   const error = url.searchParams.get("error");
   if (error === null) return;
   showErrorNotification(
-    `第三方登录失败：${REDIRECT_ERRORS[error.toLowerCase()] ?? error}`,
+    tr("第三方登录失败：", "Third party sign in failed: ") +
+      (REDIRECT_ERRORS[error.toLowerCase()] ?? error),
   );
   url.searchParams.delete("error");
   url.searchParams.delete("error_description");
@@ -107,7 +118,11 @@ export function Login(): JSXElement {
             <Button
               fa={thirdParty.fa}
               text={
-                SIGN_IN_TEXT[thirdParty.id] ?? `使用 ${thirdParty.display} 登录`
+                SIGN_IN_TEXT[thirdParty.id] ??
+                tr(
+                  `使用 ${thirdParty.display} 登录`,
+                  `sign in with ${thirdParty.display}`,
+                )
               }
               onClick={() =>
                 void trySignIn(async () =>

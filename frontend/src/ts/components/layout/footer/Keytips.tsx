@@ -1,6 +1,7 @@
 import { JSXElement, Show } from "solid-js";
 
 import { getConfig } from "../../../config/store";
+import { tr } from "../../../i18n";
 import { isFocusMode } from "../../../states/test";
 import { cn } from "../../../utils/cn";
 import { CommandlineHotkey } from "../../core/hotkeys/CommandlineHotkey";
@@ -20,12 +21,12 @@ export function Keytips(): JSXElement {
       >
         <div class="flex items-center gap-2">
           <QuickRestartHotkey />
-          <span>- 重新开始</span>
+          <span>- {tr("重新开始", "restart test")}</span>
         </div>
 
         <div class="flex items-center gap-2">
           <CommandlineHotkey />
-          <span>- 命令行</span>
+          <span>- {tr("命令行", "command line")}</span>
         </div>
       </div>
     </Show>

@@ -12,6 +12,7 @@ import {
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { useSavedIndicator } from "../../../../hooks/useSavedIndicator";
+import { tr } from "../../../../i18n";
 import { usesLocalResults } from "../../../../local-results/mode";
 import { getOptions } from "../../../../utils/zod";
 import { Button } from "../../../common/Button";
@@ -47,7 +48,10 @@ export function PaceCaret(): JSXElement {
       extraSearchKeywords={getOptionSearchKeywords("paceCaret")}
       description={
         usesLocalResults()
-          ? "显示一个匀速移动的配速光标。“平均”取最近 10 次本地成绩的平均速度；“个人最佳”取当前模式下的本地最高纪录。"
+          ? tr(
+              "显示一个匀速移动的配速光标。“平均”取最近 10 次本地成绩的平均速度；“个人最佳”取当前模式下的本地最高纪录。",
+              'Displays a caret that moves at a steady pace. "average" uses the average speed of your last 10 local results; "pb" uses your local best in the current mode.',
+            )
           : configMetadata.paceCaret.description
       }
       inputs={

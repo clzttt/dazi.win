@@ -12,6 +12,7 @@ import { Accessor, createMemo, JSXElement, Show } from "solid-js";
 import { getUserId } from "../../../auth/state";
 import { hasConnection } from "../../../collections/connections";
 import { getConfig } from "../../../config/store";
+import { tr } from "../../../i18n";
 import { bp, BreakpointKey } from "../../../states/breakpoints";
 import { speedUnitLabel } from "../../../states/speed-unit";
 import { cn } from "../../../utils/cn";
@@ -121,7 +122,9 @@ export function Table(
 function NoEntriesFound(): JSXElement {
   return (
     <div class="flex flex-row items-center justify-center rounded bg-sub-alt p-4 text-text">
-      <div>还没有人上榜，去打一局吧</div>
+      <div>
+        {tr("还没有人上榜，去打一局吧", "No entries yet. Go take a test!")}
+      </div>
     </div>
   );
 }
@@ -136,7 +139,7 @@ const friendsRankColumn = () =>
       meta: {
         align: "center",
         headerMeta: {
-          "aria-label": "好友排名",
+          "aria-label": tr("好友排名", "Friends rank"),
           "data-balloon-pos": "down",
         },
       },
@@ -153,7 +156,7 @@ const rankColumn = (friendsOnly: boolean) =>
       meta: {
         align: "center",
         headerMeta: {
-          "aria-label": "排名",
+          "aria-label": tr("排名", "Rank"),
           "data-balloon-pos": "down",
         },
       },
@@ -168,7 +171,7 @@ const userColumn = ({
   createColumnHelper<DataTableFeatures, SpeedEntry | XpEntry>().accessor(
     "uid",
     {
-      header: "用户",
+      header: tr("用户", "name"),
       cell: (info) =>
         userOverride?.() ?? (
           <User
@@ -283,7 +286,7 @@ function getSpeedColumns({
         },
         {
           path: "acc",
-          header: "准确率",
+          header: tr("准确率", "accuracy"),
           format: (v) => formatPercentage(v, { showDecimalPlaces: true }),
         },
       ],
@@ -294,13 +297,13 @@ function getSpeedColumns({
       columns: [
         {
           path: "raw",
-          header: "原始速度",
+          header: tr("原始速度", "raw"),
           format: (v) =>
             formatTypingSpeed(v, { showDecimalPlaces: true, unit }),
         },
         {
           path: "consistency",
-          header: "稳定性",
+          header: tr("稳定性", "consistency"),
           format: (v) => formatPercentage(v, { showDecimalPlaces: true }),
         },
       ],
@@ -309,13 +312,13 @@ function getSpeedColumns({
       mergedMeta: { breakpoint: "xs" },
     }),
     defineColumn("timestamp", {
-      header: "日期",
+      header: tr("日期", "date"),
       cell: (info) =>
         info.getValue() !== undefined ? (
           addHeader ? (
             wrapWithHeader({
               value: dateFormat(info.getValue(), "yyyy-MM-dd HH:mm"),
-              header: "日期",
+              header: tr("日期", "date"),
               enabled: true,
             })
           ) : (

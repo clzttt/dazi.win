@@ -19,6 +19,7 @@ import { getUserId, isAuthenticated } from "../../../auth/state";
 import { addConnection, hasConnection } from "../../../collections/connections";
 import { getLastResult } from "../../../collections/results";
 import { UserData } from "../../../constants/user-data";
+import { tr } from "../../../i18n";
 import { bp } from "../../../states/breakpoints";
 import { showModal } from "../../../states/modals";
 import { showNoticeNotification } from "../../../states/notifications";
@@ -145,7 +146,10 @@ function ActionButtons(props: {
         <Show when={props.isAccountPage !== true}>
           <Show when={showReportButton()}>
             <Button
-              balloon={{ text: "举报用户", position: "left" }}
+              balloon={{
+                text: tr("举报用户", "report user"),
+                position: "left",
+              }}
               class={cn(
                 "h-full rounded-none rounded-tr text-sub hover:text-bg",
                 {
@@ -155,7 +159,9 @@ function ActionButtons(props: {
               fa={{ icon: "fa-flag", fixedWidth: true }}
               onClick={() => {
                 if (!isAuthenticated()) {
-                  showNoticeNotification("登录后才能举报");
+                  showNoticeNotification(
+                    tr("登录后才能举报", "You must be signed in to report"),
+                  );
                   return;
                 }
                 setUserToReport(props.profile);
@@ -165,7 +171,10 @@ function ActionButtons(props: {
           </Show>
           <Show when={showFriendsButton()}>
             <Button
-              balloon={{ text: "加为好友", position: "left" }}
+              balloon={{
+                text: tr("加为好友", "add friend"),
+                position: "left",
+              }}
               class="h-full rounded-none rounded-br text-sub hover:text-bg"
               fa={{ icon: "fa-user-plus", fixedWidth: true }}
               onClick={() => handleAddFriend()}
@@ -175,19 +184,27 @@ function ActionButtons(props: {
       }
     >
       <Button
-        balloon={{ text: "编辑简介", position: "left" }}
+        balloon={{ text: tr("编辑简介", "edit bio"), position: "left" }}
         class="h-full rounded-none rounded-tr text-sub hover:text-bg"
         fa={{ icon: "fa-pen", fixedWidth: true }}
         onClick={() => {
           if (props.profile.banned === true) {
-            showNoticeNotification("账号已被封禁，无法编辑资料");
+            showNoticeNotification(
+              tr(
+                "账号已被封禁，无法编辑资料",
+                "Banned users cannot edit their profile",
+              ),
+            );
             return;
           }
           showModal("EditProfile");
         }}
       />
       <Button
-        balloon={{ text: "复制公开主页链接", position: "left" }}
+        balloon={{
+          text: tr("复制公开主页链接", "copy public link"),
+          position: "left",
+        }}
         class="h-full rounded-none rounded-br text-sub hover:text-bg"
         fa={{ icon: "fa-link", fixedWidth: true }}
         onClick={() => {
@@ -195,10 +212,17 @@ function ActionButtons(props: {
 
           navigator.clipboard.writeText(url).then(
             function () {
-              showNoticeNotification("链接已复制");
+              showNoticeNotification(
+                tr("链接已复制", "Link copied to clipboard"),
+              );
             },
             function () {
-              alert(`复制失败，请手动复制链接：${url}`);
+              alert(
+                tr(
+                  `复制失败，请手动复制链接：${url}`,
+                  `Failed to copy, please copy the link manually: ${url}`,
+                ),
+              );
             },
           );
         }}
@@ -215,10 +239,14 @@ function AvatarAndName(props: {
   const accountAgeHint = () => {
     const creationDate = new Date(props.profile.addedAt);
     const diffDays = differenceInDays(new Date(), creationDate);
-    return `${diffDays} 天前`;
+    return tr(
+      `${diffDays} 天前`,
+      `${diffDays} day${diffDays === 1 ? "" : "s"} ago`,
+    );
   };
 
-  const formatStreak = (length: number) => `${length} 天`;
+  const formatStreak = (length: number) =>
+    tr(`${length} 天`, `${length} day${length === 1 ? "" : "s"}`);
 
   const extraStreakText = () => {
     if (!props.isAccountPage) return "";
@@ -327,17 +355,22 @@ function AvatarAndName(props: {
         </div>
         <div class="grid">
           <Balloon inline text={accountAgeHint()} position={balloonPosition()}>
-            注册于 {formatDate(props.profile.addedAt ?? 0, "yyyy-MM-dd")}
+            {tr("注册于 ", "Joined ")}
+            {formatDate(
+              props.profile.addedAt ?? 0,
+              tr("yyyy-MM-dd", "dd MMM yyyy"),
+            )}
           </Balloon>
           <Show when={(props.profile.streak ?? 0) > 1}>
             <Balloon
               inline
-              text={`最长连续：${formatStreak(props.profile.maxStreak)}${extraStreakText()}`}
+              text={`${tr("最长连续：", "Longest streak: ")}${formatStreak(props.profile.maxStreak)}${extraStreakText()}`}
               position={balloonPosition()}
               break
               length="large"
             >
-              当前连续 {formatStreak(props.profile.streak)}
+              {tr("当前连续 ", "Current streak: ")}
+              {formatStreak(props.profile.streak)}
             </Balloon>
           </Show>
         </div>
@@ -402,7 +435,7 @@ function BioAndKeyboard(props: {
           }
         >
           <div>
-            <div class="text-sub">简介</div>
+            <div class="text-sub">{tr("简介", "bio")}</div>
             <div>{props.details?.bio}</div>
           </div>
         </Show>
@@ -413,7 +446,7 @@ function BioAndKeyboard(props: {
           }
         >
           <div>
-            <div class="text-sub">键盘</div>
+            <div class="text-sub">{tr("键盘", "keyboard")}</div>
             <div>{props.details?.keyboard}</div>
           </div>
         </Show>
@@ -454,7 +487,9 @@ function TypingStats(props: {
         )}
       >
         <div class="flex flex-col">
-          <div class="text-em-sm text-sub">开始测试</div>
+          <div class="text-em-sm text-sub">
+            {tr("开始测试", "tests started")}
+          </div>
           <div class="text-em-2xl leading-8">
             {props.typingStats.startedTests}
           </div>
@@ -463,17 +498,22 @@ function TypingStats(props: {
           class="flex w-max flex-col"
           text={
             stats().completedPercentage !== ""
-              ? `完成率 ${stats().completedPercentage}%（平均每次完成重开 ${stats().restartRatio} 次）`
+              ? tr(
+                  `完成率 ${stats().completedPercentage}%（平均每次完成重开 ${stats().restartRatio} 次）`,
+                  `${stats().completedPercentage}% (${stats().restartRatio} restarts per completed test)`,
+                )
               : undefined
           }
         >
-          <div class="text-em-sm text-sub">完成测试</div>
+          <div class="text-em-sm text-sub">
+            {tr("完成测试", "tests completed")}
+          </div>
           <div class="text-em-2xl leading-8">
             {props.typingStats.completedTests}
           </div>
         </Balloon>
         <div class="flex flex-col">
-          <div class="text-em-sm text-sub">打字时长</div>
+          <div class="text-em-sm text-sub">{tr("打字时长", "time typing")}</div>
           <div class="text-em-2xl leading-8">
             {secondsToString(
               Math.round(props.typingStats.timeTyping ?? 0),

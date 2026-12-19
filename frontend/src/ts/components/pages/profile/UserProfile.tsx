@@ -10,6 +10,7 @@ import { createMemo, For, JSXElement, Show } from "solid-js";
 
 import { getUserId } from "../../../auth/state";
 import { getConfig } from "../../../config/store";
+import { tr } from "../../../i18n";
 import { showPbTablesModal } from "../../../states/pb-tables-modal";
 import { speedUnitLabel } from "../../../states/speed-unit";
 import {
@@ -75,7 +76,10 @@ export function UserProfile(props: {
       </Show>
       <Show when={props.profile.lbOptOut}>
         <span class="text-center text-xs text-sub">
-          注意：该账号已退出排行榜，其成绩未经过反作弊校验，可能不可信。
+          {tr(
+            "注意：该账号已退出排行榜，其成绩未经过反作弊校验，可能不可信。",
+            "Note: this account has opted out of the leaderboards, so its results aren't verified by the anticheat and may not be trustworthy.",
+          )}
         </span>
       </Show>
 
@@ -98,11 +102,14 @@ function LeaderboardPosition(props: {
     <Show when={props.top15 !== undefined || props.top60 !== undefined}>
       <div class="grid w-full grid-cols-1 items-center gap-4 rounded bg-sub-alt p-4 text-sub md:grid-cols-2 lg:grid-cols-3">
         <span class="text-center md:col-span-2 lg:col-span-1">
-          {leaderboardLanguageName(props.language)} 排行榜
+          {tr(
+            `${leaderboardLanguageName(props.language)} 排行榜`,
+            `${leaderboardLanguageName(props.language)} leaderboard`,
+          )}
         </span>
         <Show when={props.top15 !== undefined}>
           <div class="grid grid-cols-2 gap-x-4">
-            <div class="justify-self-end">15 秒</div>
+            <div class="justify-self-end">{tr("15 秒", "15 seconds")}</div>
             <div class="row-span-2 text-3xl text-text">
               {formatRank(props.top15?.rank)}
             </div>
@@ -113,7 +120,7 @@ function LeaderboardPosition(props: {
         </Show>
         <Show when={props.top60 !== undefined}>
           <div class="grid grid-cols-2 gap-x-4">
-            <div class="justify-self-end">60 秒</div>
+            <div class="justify-self-end">{tr("60 秒", "60 seconds")}</div>
             <div class="row-span-2 text-3xl text-text">
               {formatRank(props.top60?.rank)}
             </div>
@@ -163,7 +170,10 @@ function PbCard<M extends "time" | "words">(props: {
                 }
               >
                 <div class="text-xs text-sub">
-                  {item.mode2} {props.mode === "time" ? "秒" : "词"}
+                  {item.mode2}{" "}
+                  {props.mode === "time"
+                    ? tr("秒", "seconds")
+                    : tr("词", "words")}
                 </div>
                 <div class="text-4xl">
                   {formatTypingSpeed(item.pb?.wpm, {
@@ -180,15 +190,33 @@ function PbCard<M extends "time" | "words">(props: {
               <Show when={item.pb !== undefined}>
                 <div class="col-start-1 row-start-1 grid bg-sub-alt text-center text-xs opacity-0 transition-opacity group-hover:opacity-100">
                   <div class="text-sub">
-                    {item.mode2} {props.mode === "time" ? "秒" : "词"}
+                    {item.mode2}{" "}
+                    {props.mode === "time"
+                      ? tr("秒", "seconds")
+                      : tr("词", "words")}
                   </div>
                   <div>
                     {formatTypingSpeed(item.pb?.wpm)}{" "}
                     {speedUnitLabel(getConfig.typingSpeedUnit)}
                   </div>
-                  <div>原始 {formatTypingSpeed(item.pb?.raw)}</div>
-                  <div>准确率 {formatAccuracy(item.pb?.acc)}</div>
-                  <div>稳定性 {formatPercentage(item.pb?.consistency)}</div>
+                  <div>
+                    {tr(
+                      `原始 ${formatTypingSpeed(item.pb?.raw)}`,
+                      `${formatTypingSpeed(item.pb?.raw)} raw`,
+                    )}
+                  </div>
+                  <div>
+                    {tr(
+                      `准确率 ${formatAccuracy(item.pb?.acc)}`,
+                      `${formatAccuracy(item.pb?.acc)} acc`,
+                    )}
+                  </div>
+                  <div>
+                    {tr(
+                      `稳定性 ${formatPercentage(item.pb?.consistency)}`,
+                      `${formatPercentage(item.pb?.consistency)} con`,
+                    )}
+                  </div>
                   <div class="text-sub">
                     {formatDate(item.pb?.timestamp ?? 0, "yyyy-MM-dd")}
                   </div>
@@ -201,7 +229,10 @@ function PbCard<M extends "time" | "words">(props: {
       <Show when={props.isAccountPage}>
         <div class="flex h-full flex-col">
           <Button
-            balloon={{ text: "查看全部个人最佳", position: "left" }}
+            balloon={{
+              text: tr("查看全部个人最佳", "show all personal bests"),
+              position: "left",
+            }}
             class="h-full rounded-none rounded-r text-sub hover:text-bg"
             fa={{ icon: "fa-ellipsis-v" }}
             onClick={() => showPbTablesModal(props.mode)}

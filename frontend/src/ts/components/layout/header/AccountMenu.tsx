@@ -3,6 +3,7 @@ import { JSXElement, Show } from "solid-js";
 import { get as getServerConfiguration } from "../../../ape/server-configuration";
 import { signOut } from "../../../auth/actions";
 import { useBillingEnabled } from "../../../billing/membership";
+import { tr } from "../../../i18n";
 import { getUserData } from "../../../queries/user";
 import { cn } from "../../../utils/cn";
 import { Button } from "../../common/Button";
@@ -33,7 +34,7 @@ export function AccountMenu(props: Props): JSXElement {
         data-ui-element="accountMenu"
       >
         <Button
-          text="我的成绩"
+          text={tr("我的成绩", "User stats")}
           class={buttonClass}
           fa={{
             icon: "fa-chart-line",
@@ -43,7 +44,7 @@ export function AccountMenu(props: Props): JSXElement {
         />
         <Show when={getServerConfiguration()?.connections.enabled}>
           <Button
-            text="好友"
+            text={tr("好友", "Friends")}
             class={`${buttonClass} relative`}
             fa={{
               icon: "fa-user-friends",
@@ -60,7 +61,7 @@ export function AccountMenu(props: Props): JSXElement {
         </Show>
         <Show when={getServerConfiguration()?.users.profiles.enabled}>
           <Button
-            text="公开主页"
+            text={tr("公开主页", "Public profile")}
             class={buttonClass}
             fa={{
               icon: "fa-globe-americas",
@@ -72,7 +73,7 @@ export function AccountMenu(props: Props): JSXElement {
         </Show>
         <Show when={billingEnabled()}>
           <Button
-            text="会员"
+            text={tr("会员", "Pro")}
             class={buttonClass}
             fa={{
               icon: "fa-gem",
@@ -82,7 +83,7 @@ export function AccountMenu(props: Props): JSXElement {
           />
         </Show>
         <Button
-          text="账号设置"
+          text={tr("账号设置", "Account settings")}
           class={buttonClass}
           fa={{
             icon: "fa-cog",
@@ -91,7 +92,7 @@ export function AccountMenu(props: Props): JSXElement {
           to="/account-settings"
         />
         <Button
-          text="退出登录"
+          text={tr("退出登录", "Sign out")}
           class={buttonClass}
           fa={{
             icon: "fa-sign-out-alt",

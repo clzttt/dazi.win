@@ -17,6 +17,7 @@ import {
 } from "../../../collections/result-filter-presets";
 import { getConfig } from "../../../config/store";
 import defaultResultFilters from "../../../constants/default-result-filters";
+import { tr } from "../../../i18n";
 import { getTags, isTagActive, type Tag } from "../../../queries/tags";
 import { showSimpleModal } from "../../../states/simple-modal";
 import { FaSolidIcon } from "../../../types/font-awesome";
@@ -236,7 +237,7 @@ export function Filters(props: {
         )}
       </AsyncContent>
       <div>
-        <H3 fa={{ icon: "fa-filter" }} text="筛选" />
+        <H3 fa={{ icon: "fa-filter" }} text={tr("筛选", "filters")} />
         <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:flex lg:justify-evenly [&>button]:w-full">
           <Button
             text="all"
@@ -245,19 +246,19 @@ export function Filters(props: {
             }
           />
           <Button
-            text="当前设置"
+            text={tr("当前设置", "current settings")}
             onClick={() =>
               props.onChangeFilters(fromCurrentSettings(getTags()))
             }
           />
           <Button
-            text="高级"
+            text={tr("高级", "advanced")}
             active={isShowAdvanced()}
             onClick={() => setShowAdvanced((old) => !old)}
           />
           <Show when={getServerConfiguration()?.results.filterPresets.enabled}>
             <Button
-              text="保存为预设"
+              text={tr("保存为预设", "save as preset")}
               onClick={() =>
                 showSimpleModal({
                   title: "New Filter Preset",
@@ -307,10 +308,14 @@ export function Filters(props: {
         />
 
         <AnimeShow when={isShowAdvanced()} slide>
-          <H3 fa={{ icon: "fa-tools" }} text="高级筛选" class="mt-8" />
+          <H3
+            fa={{ icon: "fa-tools" }}
+            text={tr("高级筛选", "advanced filters")}
+            class="mt-8"
+          />
 
           <Button
-            text="清空筛选"
+            text={tr("清空筛选", "clear filters")}
             onClick={() => props.onChangeFilters(noFilters())}
             class="mb-4 w-full"
           />
@@ -320,7 +325,9 @@ export function Filters(props: {
               text="personal best"
               icon="fa-crown"
               group="pb"
-              format={(val) => (val === "yes" ? "是" : "否")}
+              format={(val) =>
+                val === "yes" ? tr("是", "yes") : tr("否", "no")
+              }
             />
             <ButtonGroup text="mode" icon="fa-bars" group="mode" />
             <ButtonGroup
@@ -340,7 +347,7 @@ export function Filters(props: {
                 group="tags"
                 format={(tag) =>
                   tag === "none"
-                    ? "无标签"
+                    ? tr("无标签", "no tag")
                     : (getTags().find((it) => it._id === tag)?.name ?? tag)
                 }
               />
@@ -354,7 +361,7 @@ export function Filters(props: {
               })}
               format={(val) =>
                 val === "none"
-                  ? "无趣味模式"
+                  ? tr("无趣味模式", "no funbox")
                   : replaceUnderscoresWithSpaces(val)
               }
             />
@@ -373,11 +380,11 @@ export function Filters(props: {
 }
 
 export const dateFilterLabels: Record<keyof ResultFilters["date"], string> = {
-  all: "全部时间",
-  last_day: "最近一天",
-  last_week: "最近一周",
-  last_month: "最近一个月",
-  last_3months: "最近三个月",
+  all: tr("全部时间", "all time"),
+  last_day: tr("最近一天", "last day"),
+  last_week: tr("最近一周", "last week"),
+  last_month: tr("最近一个月", "last month"),
+  last_3months: tr("最近三个月", "last 3 months"),
 };
 
 function noFilters(): ResultFilters {

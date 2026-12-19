@@ -26,6 +26,7 @@ import { getUserData } from "../queries/user";
 import { hideLoaderBar, showLoaderBar } from "./loader-bar";
 import { DeepReadonly } from "../utils/types";
 import { showErrorNotification } from "./notifications";
+import { tr } from "../i18n";
 
 /** Tests on one UTC day; `date` is the start of that day in UTC. */
 export type TestActivityDay = {
@@ -290,9 +291,16 @@ export function getCells(calendar: TestActivityCalendar): TestActivityCell[] {
 
   for (const { date, tests } of calendar.days) {
     const day = format(date, "yyyy-MM-dd");
+    const dayEn = format(date, "EEEE dd MMM yyyy");
     result.push({
       level: getLevel(tests),
-      label: tests > 0 ? `${day}：${tests} 次测试` : `${day}：无记录`,
+      label:
+        tests > 0
+          ? tr(
+              `${day}：${tests} 次测试`,
+              `${tests} ${tests === 1 ? "test" : "tests"} on ${dayEn}`,
+            )
+          : tr(`${day}：无记录`, `no activity on ${dayEn}`),
     });
   }
 

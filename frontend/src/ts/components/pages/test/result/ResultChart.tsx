@@ -33,7 +33,7 @@ import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { Theme } from "../../../../constants/themes";
 import { createLocalStorageSignal } from "../../../../hooks/createLocalStorageSignal";
-import { t } from "../../../../i18n";
+import { t, tr } from "../../../../i18n";
 import { usesLocalResults } from "../../../../local-results/mode";
 import { getTag } from "../../../../queries/tags";
 import { getLocalPB } from "../../../../queries/user";
@@ -203,7 +203,10 @@ function buildPbLines(
       pbLine(
         "tpb",
         value,
-        `${tag.name} 最佳：${roundTo2(value).toFixed(2)}`,
+        tr(
+          `${tag.name} 最佳：${roundTo2(value).toFixed(2)}`,
+          `${tag.name} PB: ${roundTo2(value).toFixed(2)}`,
+        ),
         theme,
         fontFamily,
         start ? "start" : "end",

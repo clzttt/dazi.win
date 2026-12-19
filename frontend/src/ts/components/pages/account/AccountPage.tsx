@@ -10,6 +10,7 @@ import {
   useResultsLiveQuery,
 } from "../../../collections/results";
 import { createTrigger } from "../../../hooks/createTrigger";
+import { tr } from "../../../i18n";
 import { hideLoaderBar, showLoaderBar } from "../../../states/loader-bar";
 import { filters, setFilters } from "../../../states/result-filters";
 import { downloadResultsCSV } from "../../../utils/misc";
@@ -68,7 +69,12 @@ export function AccountPage(): JSXElement {
         when={resultsQuery()?.length > 0}
         fallback={
           <div class="grid h-150 place-items-center">
-            <div>没有符合条件的成绩，试试调整筛选条件。</div>
+            <div>
+              {tr(
+                "没有符合条件的成绩，试试调整筛选条件。",
+                "No results found. Try adjusting the filters.",
+              )}
+            </div>
           </div>
         }
       >
@@ -89,7 +95,7 @@ export function AccountPage(): JSXElement {
 
           <div class="grid grid-cols-3">
             <Button
-              text="导出 CSV"
+              text={tr("导出 CSV", "export csv")}
               fa={{ icon: "fa-file-csv" }}
               class="col-start-3 w-full"
               disabled={isExporting()}
@@ -122,7 +128,7 @@ export function AccountPage(): JSXElement {
                   scrollToSelectedRow={scrollToSelectedResult}
                 />
                 <Button
-                  text="加载更多"
+                  text={tr("加载更多", "load more")}
                   disabled={
                     resultsQuery.isLoading ||
                     resultsQueryData().length <= limit()

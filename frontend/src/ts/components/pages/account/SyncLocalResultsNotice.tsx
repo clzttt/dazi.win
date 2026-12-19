@@ -2,6 +2,7 @@ import { createMemo, createSignal, JSXElement, Show } from "solid-js";
 
 import { getUserId } from "../../../auth/state";
 import { refetchResults } from "../../../collections/results";
+import { tr } from "../../../i18n";
 import { localResults, localResultsLoaded } from "../../../local-results/store";
 import {
   countUnsynced,
@@ -54,12 +55,19 @@ export function SyncLocalResultsNotice(): JSXElement {
       await Promise.all([refreshUserData(), refetchResults()]);
       showSuccessNotification(
         outcome.imported > 0
-          ? `已将 ${outcome.imported} 条本地成绩同步到你的账号`
-          : "这些成绩已经在你的账号里了",
+          ? tr(
+              `已将 ${outcome.imported} 条本地成绩同步到你的账号`,
+              `Synced ${outcome.imported} local result${outcome.imported === 1 ? "" : "s"} to your account`,
+            )
+          : tr(
+              "这些成绩已经在你的账号里了",
+              "These results are already in your account",
+            ),
       );
     } catch (e) {
       showErrorNotification(
-        `同步失败：${e instanceof Error ? e.message : String(e)}`,
+        tr("同步失败：", "Sync failed: ") +
+          (e instanceof Error ? e.message : String(e)),
       );
     } finally {
       setSyncing(false);
@@ -73,23 +81,29 @@ export function SyncLocalResultsNotice(): JSXElement {
         <div class="grid grid-cols-[auto_1fr] items-center gap-4">
           <Fa icon="fa-cloud-upload-alt" class="text-4xl text-sub" />
           <div>
-            检测到本地有 {unsynced()} 条打字记录，是否同步到当前账号？
+            {tr(
+              `检测到本地有 ${unsynced()} 条打字记录，是否同步到当前账号？`,
+              `Found ${unsynced()} local result${unsynced() === 1 ? "" : "s"} on this device. Sync ${unsynced() === 1 ? "it" : "them"} to your account?`,
+            )}
             <div class="text-em-sm text-sub">
-              同步后可在任何设备查看，个人最佳会一并更新。
+              {tr(
+                "同步后可在任何设备查看，个人最佳会一并更新。",
+                "Once synced, you can see them on any device, and your personal bests update too.",
+              )}
             </div>
           </div>
         </div>
         <div class="flex gap-2">
           <Button
             class="px-4"
-            text="一键同步"
+            text={tr("一键同步", "sync")}
             disabled={isSyncing()}
             onClick={() => void sync()}
           />
           <Button
             class="px-4"
             variant="text"
-            text="暂不"
+            text={tr("暂不", "not now")}
             disabled={isSyncing()}
             onClick={dismiss}
           />

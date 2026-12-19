@@ -17,6 +17,7 @@ import { FunboxName } from "@monkeytype/schemas/configs";
 import { typedKeys } from "@monkeytype/util/objects";
 import { isTestActive } from "../test/engine/state";
 import { untrack } from "solid-js";
+import { tr } from "../i18n";
 
 // Writes read the store to validate: untracked, so a write from inside an
 // effect or memo doesn't subscribe it to the keys the checks read
@@ -152,7 +153,12 @@ function setConfigUntracked<T extends keyof ConfigSchemas.Config>(
       if (unit === "wpm") {
         setConfig("typingSpeedUnit", "cpm");
         setAutoCpm(true);
-        showNoticeNotification("中文按字计速：速度单位已切换为 字/分（cpm）");
+        showNoticeNotification(
+          tr(
+            "中文按字计速：速度单位已切换为 字/分（cpm）",
+            "Chinese is measured in characters: speed unit switched to cpm",
+          ),
+        );
       }
     } else if (getAutoCpm()) {
       setAutoCpm(false);

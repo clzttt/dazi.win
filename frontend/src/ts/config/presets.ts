@@ -7,6 +7,7 @@ import { setActiveTags } from "../queries/tags";
 import { saveFullConfigToLocalStorage } from "../config/persistence";
 import { type PartialConfig } from "@monkeytype/schemas/configs";
 import { getPreset, type Preset } from "../queries/presets";
+import { tr } from "../i18n";
 
 export async function applyPreset(_id: string): Promise<void> {
   const userData = getUserData();
@@ -35,7 +36,9 @@ export async function applyPreset(_id: string): Promise<void> {
     setActiveTags(presetToApply.config.tags ?? []);
   }
   void TestLogic.restartTest();
-  showSuccessNotification("预设已应用", { durationMs: 2000 });
+  showSuccessNotification(tr("预设已应用", "Preset applied"), {
+    durationMs: 2000,
+  });
   saveFullConfigToLocalStorage();
 }
 

@@ -6,6 +6,7 @@ import { isAuthenticated } from "../../../../auth/state";
 import { getConfig } from "../../../../config/store";
 import { forkFeatures } from "../../../../constants/fork";
 import { useRefWithUtils } from "../../../../hooks/useRefWithUtils";
+import { tr } from "../../../../i18n";
 import { getUserData } from "../../../../queries/user";
 import { getAdBlock, getCookieBlocker } from "../../../../states/ads";
 import { getIsScreenshotting } from "../../../../states/core";
@@ -125,9 +126,12 @@ function LoginPrompt(): JSXElement {
     >
       <div class="mb-4 text-center text-sub">
         <Link to="/login" tabIndex={-1}>
-          登录
+          {tr("登录", "Sign in")}
         </Link>
-        后，成绩会保存到你的账号，换设备也能查看
+        {tr(
+          "后，成绩会保存到你的账号，换设备也能查看",
+          " to save your results to your account and see them on any device",
+        )}
       </div>
     </Show>
   );

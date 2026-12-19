@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { LocalStorageWithSchema } from "../utils/local-storage-with-schema";
 import { localResults } from "./store";
+import { tr } from "../i18n";
 
 /**
  * Moving the results kept in this browser to the signed in account
@@ -78,7 +79,10 @@ export async function syncLocalResults(): Promise<SyncOutcome> {
       throw new Error(
         message.success
           ? message.data.message
-          : `服务器错误（${response.status}）`,
+          : tr(
+              `服务器错误（${response.status}）`,
+              `Server error (${response.status})`,
+            ),
       );
     }
     total.imported += answer.data.data.imported;

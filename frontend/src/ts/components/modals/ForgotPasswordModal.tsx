@@ -3,6 +3,7 @@ import { createForm } from "@tanstack/solid-form";
 import { Show } from "solid-js";
 
 import Ape from "../../ape";
+import { tr } from "../../i18n";
 import { hideLoaderBar, showLoaderBar } from "../../states/loader-bar";
 import { hideModal } from "../../states/modals";
 import {
@@ -37,7 +38,11 @@ export function ForgotPasswordModal() {
   }));
 
   return (
-    <AnimatedModal id="ForgotPassword" title="忘记密码" mode="dialog">
+    <AnimatedModal
+      id="ForgotPassword"
+      title={tr("忘记密码", "forgot password")}
+      mode="dialog"
+    >
       <form
         class="flex flex-col justify-center gap-4"
         onSubmit={(e) => {

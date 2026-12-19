@@ -7,7 +7,7 @@ import { Accessor, createMemo, createSignal, JSXElement, Show } from "solid-js";
 import type { NormalizedLocalResult } from "../../../collections/results";
 
 import { getConfig } from "../../../config/store";
-import { t } from "../../../i18n";
+import { t, tr } from "../../../i18n";
 import { getTags, type Tag } from "../../../queries/tags";
 import { showEditResultTagsModal } from "../../../states/edit-result-tags";
 import { showModal } from "../../../states/modals";
@@ -124,7 +124,7 @@ function getColumns<M extends Mode>({
         formatTypingSpeed(info.getValue(), { showDecimalPlaces: true }),
     }),
     defineColumn("rawWpm", {
-      header: "原始速度",
+      header: tr("原始速度", "raw"),
       cell: (info) =>
         formatTypingSpeed(info.getValue(), { showDecimalPlaces: true }),
       meta: {
@@ -132,7 +132,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("acc", {
-      header: "准确率",
+      header: tr("准确率", "accuracy"),
       cell: (info) =>
         formatPercentage(info.getValue(), { showDecimalPlaces: true }),
       meta: {
@@ -140,7 +140,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("consistency", {
-      header: "稳定性",
+      header: tr("稳定性", "consistency"),
       cell: (info) =>
         formatPercentage(info.getValue(), { showDecimalPlaces: true }),
       meta: {
@@ -148,7 +148,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("charStats", {
-      header: "字符",
+      header: tr("字符", "chars"),
       cell: (info) =>
         `${info.row.original.charStats[0]}/${info.row.original.charStats[1]}/${info.row.original.charStats[2]}/${info.row.original.charStats[3]}`,
       meta: {
@@ -156,7 +156,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("mode", {
-      header: "模式",
+      header: tr("模式", "mode"),
       enableSorting: false,
       cell: (info) =>
         `${t(info.getValue())} ${info.row.original.mode2 === "custom" ? "" : info.row.original.mode2}`,
@@ -165,7 +165,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("_id", {
-      header: "详情",
+      header: tr("详情", "info"),
       enableSorting: false,
       cell: (info) => {
         const hasChart =
@@ -187,22 +187,31 @@ function getColumns<M extends Mode>({
               <Fa {...difficultyIcon(info.row.original.difficulty)} />
             </span>
             <Show when={info.row.original.punctuation}>
-              <span aria-label="标点" data-balloon-pos="up">
+              <span
+                aria-label={tr("标点", "punctuation")}
+                data-balloon-pos="up"
+              >
                 <Fa icon="fa-at" fixedWidth={true} />
               </span>
             </Show>
             <Show when={info.row.original.numbers}>
-              <span aria-label="数字" data-balloon-pos="up">
+              <span aria-label={tr("数字", "numbers")} data-balloon-pos="up">
                 <Fa icon="fa-hashtag" fixedWidth={true} />
               </span>
             </Show>
             <Show when={info.row.original.blindMode}>
-              <span aria-label="盲打模式" data-balloon-pos="up">
+              <span
+                aria-label={tr("盲打模式", "blind mode")}
+                data-balloon-pos="up"
+              >
                 <Fa icon="fa-eye-slash" fixedWidth={true} />
               </span>
             </Show>
             <Show when={info.row.original.lazyMode}>
-              <span aria-label="懒惰模式" data-balloon-pos="up">
+              <span
+                aria-label={tr("懒惰模式", "lazy mode")}
+                data-balloon-pos="up"
+              >
                 <Fa icon="fa-couch" fixedWidth={true} />
               </span>
             </Show>
@@ -218,7 +227,14 @@ function getColumns<M extends Mode>({
             </Show>
             <span
               data-balloon-pos="up"
-              aria-label={hasChart ? "查看图表" : "较长的测试没有保存图表"}
+              aria-label={
+                hasChart
+                  ? tr("查看图表", "view graph")
+                  : tr(
+                      "较长的测试没有保存图表",
+                      "Graph history is not available for long tests",
+                    )
+              }
             >
               <Button
                 disabled={!hasChart}
@@ -238,7 +254,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("tags", {
-      header: "标签",
+      header: tr("标签", "tags"),
       enableSorting: false,
       cell: (info) => {
         const hasTags = () => info.getValue().length > 0;
@@ -258,15 +274,19 @@ function getColumns<M extends Mode>({
                     .getValue()
                     .map(
                       (it) =>
-                        tags.find((tag) => tag._id === it)?.name ?? "未知标签",
+                        tags.find((tag) => tag._id === it)?.name ??
+                        tr("未知标签", "unknown tag"),
                     )
                     .join(", ")
-                : "无标签",
+                : tr("无标签", "no tags"),
             }}
             onClick={() => {
               if (tags.length === 0) {
                 showNoticeNotification(
-                  "你还没有标签，可以在设置页的「标签」部分创建。",
+                  tr(
+                    "你还没有标签，可以在设置页的「标签」部分创建。",
+                    "You haven't created any tags. You can do it in the settings page.",
+                  ),
                 );
                 return;
               }
@@ -284,7 +304,7 @@ function getColumns<M extends Mode>({
       },
     }),
     defineColumn("timestamp", {
-      header: "日期",
+      header: tr("日期", "date"),
       cell: (info) => (
         <>
           <div class="text-em-sm">

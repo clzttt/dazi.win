@@ -4,6 +4,7 @@ import { createEffect, JSXElement, on, onCleanup, onMount } from "solid-js";
 
 import { getConfig } from "../../../config/store";
 import { ModifierKeys } from "../../../constants/modifier-keys";
+import { tr } from "../../../i18n";
 import {
   registerInputElement,
   setInputElementValue,
@@ -80,7 +81,7 @@ export function WordsInput(): JSXElement {
   return (
     <textarea
       id="wordsInput"
-      aria-label="打字测试输入框"
+      aria-label={tr("打字测试输入框", "typing test input")}
       ref={(el) => (inputRef = el)}
       class={cn(
         "full-width pointer-events-none absolute -z-1 mx-auto my-0 block h-[1em] w-0 cursor-default resize-none overflow-hidden rounded-none border-none p-0 caret-transparent opacity-0 contain-strict outline-none",

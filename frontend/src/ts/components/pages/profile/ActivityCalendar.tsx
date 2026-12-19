@@ -8,6 +8,7 @@ import {
   updateActivityCalendar,
 } from "../../../elements/test-activity";
 import { useRefWithUtils } from "../../../hooks/useRefWithUtils";
+import { tr } from "../../../i18n";
 import { getUserData } from "../../../queries/user";
 import {
   getCurrentYear,
@@ -84,7 +85,7 @@ export function ActivityCalendar(props: {
     const currentYear = getCurrentYear();
     const years: SlimSelectProps["options"] = [
       {
-        text: "最近 12 个月",
+        text: tr("最近 12 个月", "last 12 months"),
         value: "current",
       },
     ];
@@ -130,21 +131,26 @@ export function ActivityCalendar(props: {
           </Show>
           <div class="title"></div>
           <div class="legend">
-            <span>少</span>
+            <span>{tr("少", "less")}</span>
             <div data-level="0"></div>
             <div data-level="1"></div>
             <div data-level="2"></div>
             <div data-level="3"></div>
             <div data-level="4"></div>
-            <span>多</span>
+            <span>{tr("多", "more")}</span>
           </div>
         </div>
         <div class="activity"></div>
         <div class="months"></div>
         <div class="daysFull"></div>
         <div class="days"></div>
-        <div class="nodata hidden">暂无数据</div>
-        <div class="note">注：活动数据按 UTC 时间统计。</div>
+        <div class="nodata hidden">{tr("暂无数据", "No data found.")}</div>
+        <div class="note">
+          {tr(
+            "注：活动数据按 UTC 时间统计。",
+            "Note: all activity data is using UTC time.",
+          )}
+        </div>
       </div>
     </div>
   );

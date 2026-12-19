@@ -1,5 +1,6 @@
 import { JSXElement, createSignal, onMount, onCleanup } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { getRoutePage } from "../../../states/router";
 import { cn } from "../../../utils/cn";
 import { scrollToTop } from "../../../utils/misc";
@@ -28,7 +29,7 @@ export function ScrollToTop(): JSXElement {
     <div class="content-grid ScrollToTop pointer-events-none fixed top-0 left-0 z-999999 h-full w-full">
       <button
         type="button"
-        aria-label="回到顶部"
+        aria-label={tr("回到顶部", "Scroll to top")}
         class={cn(
           // on touch screens above the command line button (Overlays.tsx)
           "breakout pointer-events-auto mb-8 grid h-16 w-16 place-self-end rounded-full bg-sub-alt text-[2rem] text-sub ring-8 ring-bg hover:bg-text hover:text-bg pointer-coarse:mb-24",

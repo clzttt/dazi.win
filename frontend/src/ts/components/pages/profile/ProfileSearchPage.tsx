@@ -2,6 +2,7 @@ import { UserNameWithoutFilterSchema } from "@monkeytype/schemas/users";
 import { createForm } from "@tanstack/solid-form";
 import { createSignal, JSXElement, onMount } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { queryClient } from "../../../queries";
 import { getUserProfile } from "../../../queries/profile";
 import { navigate } from "../../../router/navigate";
@@ -32,7 +33,7 @@ export function ProfileSearchPage(): JSXElement {
       }
     },
     onSubmitInvalid: () => {
-      showNoticeNotification("请输入用户名");
+      showNoticeNotification(tr("请输入用户名", "Please enter a username"));
     },
   }));
 
@@ -51,7 +52,7 @@ export function ProfileSearchPage(): JSXElement {
         }}
       >
         <div class="text-center">
-          <H2 class="text-2xl" text="查找用户" />
+          <H2 class="text-2xl" text={tr("查找用户", "user lookup")} />
         </div>
 
         <div class="flex w-full gap-2 text-xl">
@@ -66,16 +67,18 @@ export function ProfileSearchPage(): JSXElement {
                     const result = await queryClient.query(
                       getUserProfile(field.value),
                     );
-                    return result !== null ? undefined : "没有这个用户";
+                    return result !== null
+                      ? undefined
+                      : tr("没有这个用户", "Unknown user");
                   } catch {
-                    return "没有这个用户";
+                    return tr("没有这个用户", "Unknown user");
                   }
                 },
               }}
               children={(field) => (
                 <InputField
                   field={field}
-                  placeholder="用户名"
+                  placeholder={tr("用户名", "username")}
                   autocomplete="new-username"
                   disabled={!isEditable()}
                   ref={(el) => (inputRef = el)}

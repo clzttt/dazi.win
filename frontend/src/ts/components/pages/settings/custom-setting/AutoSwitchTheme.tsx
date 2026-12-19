@@ -5,6 +5,7 @@ import { configMetadata } from "../../../../config/metadata";
 import { setConfig } from "../../../../config/setters";
 import { getConfig } from "../../../../config/store";
 import { ThemesList } from "../../../../constants/themes";
+import { tr } from "../../../../i18n";
 import { cn } from "../../../../utils/cn";
 import { Button } from "../../../common/Button";
 import SlimSelect from "../../../common/SlimSelect";
@@ -55,7 +56,7 @@ export function AutoSwitchTheme(): JSXElement {
             <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
               <div>light</div>
               <SlimSelect
-                label="浅色主题"
+                label={tr("浅色主题", "light theme")}
                 options={themeOptions}
                 selected={getConfig.themeLight}
                 onChange={(value) =>
@@ -66,7 +67,7 @@ export function AutoSwitchTheme(): JSXElement {
             <div class="grid grid-cols-[7rem_1fr] items-center gap-2">
               <div>dark</div>
               <SlimSelect
-                label="深色主题"
+                label={tr("深色主题", "dark theme")}
                 options={themeOptions}
                 selected={getConfig.themeDark}
                 onChange={(value) => setConfig("themeDark", value as ThemeName)}

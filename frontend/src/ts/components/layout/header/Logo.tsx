@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/solid-router";
 import { JSXElement } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { getRoutePage } from "../../../states/router";
 import { isFocusMode } from "../../../states/test";
 import { restartTest } from "../../../test/test-logic";
@@ -33,7 +34,7 @@ export function Logo(): JSXElement {
       ></div>
       {/* the link's name where the text below is hidden; no aria-label, which
       would hide the visible text from voice control */}
-      <span class="sr-only sm:hidden">打字赢 首页</span>
+      <span class="sr-only sm:hidden">{tr("打字赢 首页", "打字赢 home")}</span>
       <div class="hidden items-center sm:flex">
         {/* not the h1: each page has its own (vite-plugins/seo.ts) */}
         <div

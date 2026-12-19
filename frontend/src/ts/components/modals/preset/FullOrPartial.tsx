@@ -5,20 +5,21 @@ import {
 import { PresetType } from "@monkeytype/schemas/presets";
 import { For, JSXElement, Show } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { Button } from "../../common/Button";
 
 /** The settings groups (settings page sections), as shown. */
 const GROUP_NAMES: Record<ConfigGroupName, string> = {
-  test: "测试",
-  behavior: "行为",
-  input: "输入",
-  sound: "声音",
-  caret: "光标",
-  appearance: "外观",
-  theme: "主题",
-  hideElements: "隐藏元素",
-  hidden: "其他",
-  ads: "广告",
+  test: tr("测试", "test"),
+  behavior: tr("行为", "behavior"),
+  input: tr("输入", "input"),
+  sound: tr("声音", "sound"),
+  caret: tr("光标", "caret"),
+  appearance: tr("外观", "appearance"),
+  theme: tr("主题", "theme"),
+  hideElements: tr("隐藏元素", "hide elements"),
+  hidden: tr("其他", "other"),
+  ads: tr("广告", "ads"),
 };
 
 export function FullOrPartial(props: {
@@ -28,21 +29,23 @@ export function FullOrPartial(props: {
 }): JSXElement {
   return (
     <div class="grid gap-2 text-xs">
-      <div class="text-sub">预设类型</div>
+      <div class="text-sub">{tr("预设类型", "preset type")}</div>
       <div class="grid grid-cols-2 gap-2">
         <Button
-          text="全部设置"
+          text={tr("全部设置", "full")}
           active={props.type === "full"}
           onClick={() => props.onTypeChange("full")}
         />
         <Button
-          text="部分设置"
+          text={tr("部分设置", "partial")}
           active={props.type === "partial"}
           onClick={() => props.onTypeChange("partial")}
         />
       </div>
       <Show when={props.type === "partial"}>
-        <div class="text-sub">包含的设置分组</div>
+        <div class="text-sub">
+          {tr("包含的设置分组", "included setting groups")}
+        </div>
         <div class="grid grid-cols-2 gap-y-2">
           <For each={ConfigGroupNameSchema.options}>
             {(group) => props.renderCheckbox(group, GROUP_NAMES[group])}

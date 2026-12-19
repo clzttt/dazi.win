@@ -1,6 +1,7 @@
 import { JSXElement, Show } from "solid-js";
 import { envConfig } from "virtual:env-config";
 
+import { tr } from "../../../i18n";
 import { showCommandline } from "../../../states/commandline";
 import { getIsScreenshotting } from "../../../states/core";
 import { showModal } from "../../../states/modals";
@@ -23,7 +24,7 @@ export function Overlays(): JSXElement {
       <button
         type="button"
         id="commandLineMobileButton"
-        aria-label="打开命令行"
+        aria-label={tr("打开命令行", "Open command line")}
         class={cn(
           // touch screens only (media-queries.scss); bottom right, clear of
           // the footer's links on the left

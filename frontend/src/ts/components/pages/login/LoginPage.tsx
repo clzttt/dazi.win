@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { JSXElement, Show, Suspense } from "solid-js";
 
+import { tr } from "../../../i18n";
 import { getServerConfigurationQueryOptions } from "../../../queries/server-configuration";
 import { getLoginPageInputsEnabled } from "../../../states/login";
 import { LoadingCircle } from "../../common/LoadingCircle";
@@ -36,7 +37,12 @@ export function LoginPage(): JSXElement {
           }
         >
           <div class="grid h-full place-items-center">
-            <p>登录和注册暂不可用：服务器维护中或暂时无法连接。</p>
+            <p>
+              {tr(
+                "登录和注册暂不可用：服务器维护中或暂时无法连接。",
+                "Sign in and sign up are unavailable: the server is under maintenance or can't be reached.",
+              )}
+            </p>
           </div>
         </Show>
       </Suspense>

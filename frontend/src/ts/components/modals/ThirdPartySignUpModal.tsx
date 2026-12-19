@@ -8,6 +8,7 @@ import {
 } from "../../auth/actions";
 import { getPendingSignUpUser } from "../../auth/state";
 import { createEffectOn } from "../../hooks/effects";
+import { tr } from "../../i18n";
 import { hideModal, ModalId, showModal } from "../../states/modals";
 import { showNoticeNotification } from "../../states/notifications";
 import { remoteValidationForm } from "../../utils/remote-validation";
@@ -40,13 +41,15 @@ export function ThirdPartySignUpModal() {
   return (
     <AnimatedModal
       id={modalId}
-      title="设置用户名"
+      title={tr("设置用户名", "choose a username")}
       mode="dialog"
       afterHide={() => void afterHide()}
     >
       <p>
-        欢迎来到打字赢！请先设置一个用户名：1–16
-        位字母、数字、下划线、点或连字符，设置后其他人会看到它。
+        {tr(
+          "欢迎来到打字赢！请先设置一个用户名：1–16 位字母、数字、下划线、点或连字符，设置后其他人会看到它。",
+          "Welcome to 打字赢! Please choose a username: 1–16 letters, numbers, underscores, dots or hyphens. Other people will see it.",
+        )}
       </p>
       <form
         class="flex flex-col justify-center gap-4"

@@ -2,6 +2,7 @@ import { get as getTypingSpeedUnit } from "../utils/typing-speed-units";
 import * as Numbers from "@monkeytype/util/numbers";
 import type { TypingSpeedUnit } from "@monkeytype/schemas/configs";
 import { getConfig } from "../config/store";
+import { isEnglishUi } from "../i18n";
 
 export type FormatOptions = {
   showDecimalPlaces?: boolean;
@@ -90,5 +91,15 @@ export function formatRank(
   if (position === undefined || position === null) {
     return options.fallback ?? "";
   }
+  if (isEnglishUi()) return position.toString() + ordinalSuffix(position);
   return `第 ${position} 名`;
+}
+
+function ordinalSuffix(position: number): string {
+  const ones = position % 10;
+  const hundreds = position % 100;
+  if (ones === 1 && hundreds !== 11) return "st";
+  if (ones === 2 && hundreds !== 12) return "nd";
+  if (ones === 3 && hundreds !== 13) return "rd";
+  return "th";
 }

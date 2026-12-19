@@ -2,7 +2,7 @@ import { roundTo2 } from "@monkeytype/util/numbers";
 import { createMemo, createSignal, For, JSXElement, Show } from "solid-js";
 
 import { getConfig } from "../../config/store";
-import { t } from "../../i18n";
+import { t, tr } from "../../i18n";
 import {
   clearLocalResults,
   exportLocalResults,
@@ -26,7 +26,9 @@ const SHOWN_RESULTS = 100;
 
 function modeText(result: LocalResult): string {
   const mode = t(result.mode);
-  if (result.mode === "time") return `${mode} ${result.mode2} 秒`;
+  if (result.mode === "time") {
+    return tr(`${mode} ${result.mode2} 秒`, `${mode} ${result.mode2}s`);
+  }
   if (result.mode === "words") return `${mode} ${result.mode2}`;
   return mode;
 }
@@ -57,7 +59,7 @@ function formatSpeedInUnit(
     ? roundTo2(value).toFixed(2)
     : Math.round(value).toString();
   if (!withSuffix) return formatted;
-  return `${formatted} ${unit === "cpm" ? "字/分" : "wpm"}`;
+  return `${formatted} ${unit === "cpm" ? tr("字/分", "cpm") : "wpm"}`;
 }
 
 function languageLabel(language: string): string {
@@ -127,11 +129,15 @@ export function HistoryPage(): JSXElement {
       const bestCpm = Math.max(...cpmItems.map((r) => r.wpm));
       const bestWpm = Math.max(...wpmItems.map((r) => r.wpm));
       bestPrimary = formatSpeedInUnit(bestCpm, "cpm");
-      bestSub = `英文 ${formatSpeedInUnit(bestWpm, "wpm")}`;
+      bestSub = tr(
+        `英文 ${formatSpeedInUnit(bestWpm, "wpm")}`,
+        `English ${formatSpeedInUnit(bestWpm, "wpm")}`,
+      );
 
       const cpmLast10 = cpmItems.slice(-10);
       const wpmLast10 = wpmItems.slice(-10);
-      avgPrimary = `准确率 ${formatAccuracy(avg(last10, (r) => r.acc))}`;
+      const avgAcc = formatAccuracy(avg(last10, (r) => r.acc));
+      avgPrimary = tr(`准确率 ${avgAcc}`, `${avgAcc} acc`);
       avgSub = `${formatSpeedInUnit(
         avg(cpmLast10, (r) => r.wpm),
         "cpm",
@@ -163,35 +169,57 @@ export function HistoryPage(): JSXElement {
   const onImport = async (file: File): Promise<void> => {
     try {
       const added = await importLocalResults(await file.text());
-      showNoticeNotification(`已导入 ${added} 条成绩`);
+      showNoticeNotification(
+        tr(
+          `已导入 ${added} 条成绩`,
+          `Imported ${added} ${added === 1 ? "result" : "results"}`,
+        ),
+      );
     } catch (e) {
-      showNoticeNotification(createErrorMessage(e, "导入失败：文件格式不对"));
+      showNoticeNotification(
+        createErrorMessage(
+          e,
+          tr("导入失败：文件格式不对", "Import failed: invalid file format"),
+        ),
+      );
     }
   };
 
   const onClear = (): void => {
     if (
       !window.confirm(
-        "确定清空本地保存的全部成绩吗？此操作无法撤销，建议先导出备份。",
+        tr(
+          "确定清空本地保存的全部成绩吗？此操作无法撤销，建议先导出备份。",
+          "Delete all results saved in this browser? You can't undo this, so consider exporting a backup first.",
+        ),
       )
     ) {
       return;
     }
     void clearLocalResults().then(() => {
-      showNoticeNotification("已清空本地成绩");
+      showNoticeNotification(tr("已清空本地成绩", "Local results cleared"));
     });
   };
 
   return (
     <div class="content-grid grid content-start gap-8">
       <section>
-        <H2 fa={{ icon: "fa-history" }} text="本地成绩" />
+        <H2
+          fa={{ icon: "fa-history" }}
+          text={tr("本地成绩", "local results")}
+        />
         <p class="leading-relaxed text-sub">
           <Show
             when={isOfflineMode()}
-            fallback="未登录时，成绩保存在当前浏览器（IndexedDB）中。登录后可以一键同步到账号；清除浏览器数据或换设备前，也可以先导出备份。"
+            fallback={tr(
+              "未登录时，成绩保存在当前浏览器（IndexedDB）中。登录后可以一键同步到账号；清除浏览器数据或换设备前，也可以先导出备份。",
+              "While you're signed out, results are saved in this browser (IndexedDB). Sign in to sync them to your account in one click. Before clearing your browser data or switching devices, you can also export a backup.",
+            )}
           >
-            成绩只保存在当前浏览器（IndexedDB）中，不会上传。清除浏览器数据或换设备前，请先导出备份。
+            {tr(
+              "成绩只保存在当前浏览器（IndexedDB）中，不会上传。清除浏览器数据或换设备前，请先导出备份。",
+              "Results are saved only in this browser (IndexedDB) and are never uploaded. Export a backup before clearing your browser data or switching devices.",
+            )}
           </Show>
         </p>
       </section>
@@ -205,7 +233,10 @@ export function HistoryPage(): JSXElement {
               active={activeLanguage() === "all"}
               onClick={() => setSelectedLanguage("all")}
             >
-              {`全部 (${localResults().length})`}
+              {tr(
+                `全部 (${localResults().length})`,
+                `all (${localResults().length})`,
+              )}
             </Button>
             <For each={availableLanguages()}>
               {(item) => (
@@ -227,20 +258,30 @@ export function HistoryPage(): JSXElement {
         when={stats()}
         fallback={
           <p class="leading-relaxed text-sub">
-            还没有成绩。完成一次测试后，成绩会自动保存在这里。
+            {tr(
+              "还没有成绩。完成一次测试后，成绩会自动保存在这里。",
+              "No results yet. Finish a test and it will be saved here automatically.",
+            )}
           </p>
         }
       >
         {(s) => (
           <section class="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Stat label="测试次数" value={String(s().count)} />
             <Stat
-              label="打字时长"
+              label={tr("测试次数", "tests completed")}
+              value={String(s().count)}
+            />
+            <Stat
+              label={tr("打字时长", "time typing")}
               value={secondsToString(Math.round(s().seconds), true, true)}
             />
-            <Stat label="最快速度" value={s().bestPrimary} sub={s().bestSub} />
             <Stat
-              label="最近 10 次平均"
+              label={tr("最快速度", "highest speed")}
+              value={s().bestPrimary}
+              sub={s().bestSub}
+            />
+            <Stat
+              label={tr("最近 10 次平均", "last 10 average")}
               value={s().avgPrimary}
               sub={s().avgSub}
             />
@@ -251,7 +292,7 @@ export function HistoryPage(): JSXElement {
       <section class="flex flex-wrap gap-2">
         <Button
           fa={{ icon: "fa-file-export" }}
-          text="导出备份"
+          text={tr("导出备份", "export backup")}
           onClick={onExport}
           disabled={localResults().length === 0}
         />
@@ -268,12 +309,12 @@ export function HistoryPage(): JSXElement {
         />
         <Button
           fa={{ icon: "fa-file-import" }}
-          text="导入备份"
+          text={tr("导入备份", "import backup")}
           onClick={() => fileInput?.click()}
         />
         <Button
           fa={{ icon: "fa-trash" }}
-          text="清空"
+          text={tr("清空", "clear")}
           onClick={onClear}
           disabled={localResults().length === 0}
         />
@@ -285,21 +326,27 @@ export function HistoryPage(): JSXElement {
             fa={{ icon: "fa-chart-line" }}
             text={
               filteredResults().length > SHOWN_RESULTS
-                ? `最近 ${SHOWN_RESULTS} 次`
-                : "全部记录"
+                ? tr(`最近 ${SHOWN_RESULTS} 次`, `last ${SHOWN_RESULTS} tests`)
+                : tr("全部记录", "all results")
             }
           />
           <div class="overflow-x-auto rounded-(--roundness)">
             <table class="w-full text-left text-em-sm">
               <thead class="text-sub">
                 <tr>
-                  <th class="px-3 py-2.5 font-normal">速度</th>
-                  <th class="px-3 py-2.5 font-normal">原始</th>
-                  <th class="px-3 py-2.5 font-normal">准确率</th>
-                  <th class="px-3 py-2.5 font-normal">稳定性</th>
-                  <th class="px-3 py-2.5 font-normal">模式</th>
-                  <th class="px-3 py-2.5 font-normal">语言</th>
-                  <th class="px-3 py-2.5 font-normal">时间</th>
+                  <th class="px-3 py-2.5 font-normal">{tr("速度", "speed")}</th>
+                  <th class="px-3 py-2.5 font-normal">{tr("原始", "raw")}</th>
+                  <th class="px-3 py-2.5 font-normal">
+                    {tr("准确率", "accuracy")}
+                  </th>
+                  <th class="px-3 py-2.5 font-normal">
+                    {tr("稳定性", "consistency")}
+                  </th>
+                  <th class="px-3 py-2.5 font-normal">{tr("模式", "mode")}</th>
+                  <th class="px-3 py-2.5 font-normal">
+                    {tr("语言", "language")}
+                  </th>
+                  <th class="px-3 py-2.5 font-normal">{tr("时间", "date")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -332,7 +379,9 @@ export function HistoryPage(): JSXElement {
                           {languageLabel(result.language)}
                         </td>
                         <td class="px-3 py-2.5 whitespace-nowrap text-sub tabular-nums">
-                          {new Date(result.timestamp).toLocaleString("zh-CN")}
+                          {new Date(result.timestamp).toLocaleString(
+                            tr("zh-CN", "en-US"),
+                          )}
                         </td>
                       </tr>
                     );

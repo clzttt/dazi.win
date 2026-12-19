@@ -11,6 +11,7 @@ import {
 import { format as dateFormat } from "date-fns/format";
 import { createMemo, JSXElement, Show } from "solid-js";
 
+import { isEnglishUi, tr } from "../../../i18n";
 import { Selection } from "../../../states/leaderboard-selection";
 import { Button } from "../../common/Button";
 import { H2 } from "../../common/Headers";
@@ -21,13 +22,26 @@ export function Title(props: {
   onPreviousSelect: () => void;
 }): JSXElement {
   const title = createMemo(() => {
-    const friend = props.selection.friendsOnly ? "好友" : "";
-    if (props.selection.type === "weekly") return `${friend}每周经验榜`;
-
     const language =
       props.selection.language === undefined
         ? ""
         : leaderboardLanguageName(props.selection.language);
+    if (isEnglishUi()) {
+      const friends = props.selection.friendsOnly ? " friends" : "";
+      if (props.selection.type === "weekly") {
+        return `Weekly XP${friends} Leaderboard`;
+      }
+      const mode = props.selection.mode === "time" ? "Time" : "Words";
+      const type = props.selection.type === "daily" ? "Daily" : "All-time";
+      return [type, language, mode, `${props.selection.mode2}${friends}`]
+        .filter((part) => part !== "")
+        .join(" ")
+        .concat(" Leaderboard");
+    }
+
+    const friend = props.selection.friendsOnly ? "好友" : "";
+    if (props.selection.type === "weekly") return `${friend}每周经验榜`;
+
     const mode =
       props.selection.mode === "time"
         ? `${props.selection.mode2} 秒`
@@ -54,7 +68,9 @@ export function Title(props: {
       return {
         dateString: `${dateFormat(timestamp, utcDateFormat)} UTC`,
         localString: toLocalString(timestamp, endTimestamp),
-        buttonText: props.selection.previous ? "看今天" : "看昨天",
+        buttonText: props.selection.previous
+          ? tr("看今天", "show today")
+          : tr("看昨天", "show yesterday"),
       };
     } else if (props.selection.type === "weekly") {
       let timestamp = startOfWeek(new UTCDateMini(), { weekStartsOn: 1 });
@@ -66,7 +82,9 @@ export function Title(props: {
       return {
         dateString: `${dateFormat(timestamp, utcDateFormat)} - ${dateFormat(endTimestamp, utcDateFormat)} UTC`,
         localString: toLocalString(timestamp, endTimestamp),
-        buttonText: props.selection.previous ? "看本周" : "看上周",
+        buttonText: props.selection.previous
+          ? tr("看本周", "show this week")
+          : tr("看上周", "show last week"),
       };
     }
     return null;

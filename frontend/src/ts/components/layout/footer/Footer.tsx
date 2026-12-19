@@ -2,6 +2,7 @@ import { JSXElement, Show } from "solid-js";
 
 import { useBillingEnabled } from "../../../billing/membership";
 import { forkFeatures, forkInfo } from "../../../constants/fork";
+import { tr } from "../../../i18n";
 import { getIsScreenshotting } from "../../../states/core";
 import { showModal } from "../../../states/modals";
 import { getVisiblePage } from "../../../states/router";
@@ -11,6 +12,7 @@ import { isDevEnvironment } from "../../../utils/env";
 import { Button } from "../../common/Button";
 import { isLoadingShown } from "../../core/PageSwitcher";
 import { Keytips } from "./Keytips";
+import { LanguageButton } from "./LanguageButton";
 import { ThemeIndicator } from "./ThemeIndicator";
 import { VersionButton } from "./VersionButton";
 
@@ -56,7 +58,7 @@ export function Footer(): JSXElement {
           <Show when={billingEnabled()}>
             <Button
               variant="text"
-              text="会员"
+              text={tr("会员", "pro")}
               fa={{
                 icon: "fa-gem",
                 fixedWidth: true,
@@ -66,7 +68,7 @@ export function Footer(): JSXElement {
           </Show>
           <Button
             variant="text"
-            text="打字教程"
+            text={tr("打字教程", "guides")}
             fa={{
               icon: "fa-book",
               fixedWidth: true,
@@ -102,6 +104,7 @@ export function Footer(): JSXElement {
           />
         </div>
         <div class="flex flex-col items-end text-right lg:flex-row">
+          <LanguageButton />
           <ThemeIndicator />
           {/* without the upstream release check it has no version to show */}
           <Show when={forkFeatures.upstreamVersionCheck || isDevEnvironment()}>

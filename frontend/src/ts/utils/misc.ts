@@ -7,6 +7,7 @@ import { roundTo2 } from "@monkeytype/util/numbers";
 import { animate, AnimationParams } from "animejs";
 import { ElementWithUtils } from "./dom";
 import { isDevEnvironment } from "./env";
+import { tr } from "../i18n";
 
 export function whorf(speed: number, wordlen: number): number {
   return Math.min(
@@ -429,7 +430,10 @@ export function updateTitle(title?: string): void {
   const local = isDevEnvironment() ? "localhost - " : "";
 
   if (title === undefined || title === "") {
-    document.title = `${local}打字赢｜在线打字速度测试-英文/中文/拼音打字练习`;
+    document.title = tr(
+      `${local}打字赢｜在线打字速度测试-英文/中文/拼音打字练习`,
+      `${local}打字赢 | Online typing speed test - English, Chinese and Pinyin`,
+    );
   } else {
     document.title = local + title;
   }
@@ -644,8 +648,9 @@ export function scrollToTop(): void {
 export function formatTopPercentage(lbRank?: RankAndCount): string {
   if (lbRank === undefined) return "";
   if (lbRank.rank === undefined) return "-";
-  if (lbRank.rank === 1) return "榜首";
-  return `前 ${roundTo2((lbRank.rank / lbRank.count) * 100)}%`;
+  if (lbRank.rank === 1) return tr("榜首", "GOAT");
+  const percent = roundTo2((lbRank.rank / lbRank.count) * 100);
+  return tr(`前 ${percent}%`, `Top ${percent}%`);
 }
 
 export function formatTypingStatsRatio(stats: {

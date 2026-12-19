@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 
+import { tr } from "../../../i18n";
 import {
   outOfFocusMaxHeight,
   showOutOfFocusWarning,
@@ -10,8 +11,8 @@ import { Fa } from "../../common/Fa";
 export function OutOfFocusWarning() {
   const message = () =>
     testFocusState() === "unfocusedWindow"
-      ? "点击任意位置以激活窗口"
-      : "点击这里或按任意键开始";
+      ? tr("点击任意位置以激活窗口", "Click anywhere to activate the window")
+      : tr("点击这里或按任意键开始", "Click here or press any key to focus");
 
   return (
     <Show when={showOutOfFocusWarning()}>

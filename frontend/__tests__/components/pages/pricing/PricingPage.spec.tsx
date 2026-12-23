@@ -140,10 +140,12 @@ describe("PricingPage", () => {
     });
     renderPage();
     const wallet = await waitFor(() =>
-      screen.getAllByRole("button", { name: "微信 / 支付宝" }),
+      screen.getAllByRole("button", { name: /^或用微信/ }),
     );
     expect(wallet).toHaveLength(2);
-    expect(screen.getByText(/付一次用 365 天/)).toBeInTheDocument();
+    expect(
+      screen.getByText("或用微信 / 支付宝付一年，不续费"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Waffo/)).toBeInTheDocument();
     fireEvent.click(wallet[0] as HTMLElement);
     await waitFor(() => {

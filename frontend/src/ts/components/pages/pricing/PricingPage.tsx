@@ -83,10 +83,15 @@ export function PricingPage(): JSXElement {
     return tr(`选择${planName(plan.id)}`, `Choose ${planName(plan.id)}`);
   };
 
-  const walletText = (plan: BillingPlan): string =>
-    isBusy(plan, "wallet")
-      ? REDIRECTING
-      : tr("微信 / 支付宝", "WeChat Pay / Alipay");
+  const walletText = (plan: BillingPlan): string => {
+    if (isBusy(plan, "wallet")) return REDIRECTING;
+    return plan.interval === "once"
+      ? tr("或用微信 / 支付宝付款", "or WeChat Pay / Alipay")
+      : tr(
+          "或用微信 / 支付宝付一年，不续费",
+          "or WeChat Pay / Alipay, no renewal",
+        );
+  };
 
   const hasWallet = (): boolean =>
     plansQuery.data?.plans.some((plan) => plan.wallet === true) === true;
@@ -144,6 +149,7 @@ export function PricingPage(): JSXElement {
                       buttonText={buttonText(plan)}
                       disabled={busyPlan() !== undefined}
                       onChoose={() => void choose(plan.id, "card")}
+                      hasWalletRow={hasWallet()}
                       walletText={walletText(plan)}
                       onChooseWallet={() => void choose(plan.id, "wallet")}
                     />

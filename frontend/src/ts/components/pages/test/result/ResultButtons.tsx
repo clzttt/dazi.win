@@ -2,11 +2,13 @@ import { createKeyHold } from "@tanstack/solid-hotkeys";
 import { JSXElement, Show } from "solid-js";
 
 import { getConfig } from "../../../../config/store";
+import { tr } from "../../../../i18n";
 import { navigate } from "../../../../router/navigate";
 import { getIsScreenshotting } from "../../../../states/core";
 import { showEventLogInViewer } from "../../../../states/event-log-viewer";
 import { showModal } from "../../../../states/modals";
 import { showNoticeNotification } from "../../../../states/notifications";
+import { showShareResultModal } from "../../../../states/share-result";
 import { getResultData } from "../../../../test/engine/state";
 import {
   captureAndCopyToClipboard,
@@ -70,7 +72,6 @@ export function ResultButtons(props: { glarses: boolean }): JSXElement {
         />
         <ResultButton
           id="saveScreenshotButton"
-          class="max-sm:col-span-2"
           text={"Copy screenshot to clipboard\n(shift click to download)"}
           fa={
             isShiftHeld()
@@ -83,6 +84,16 @@ export function ResultButtons(props: { glarses: boolean }): JSXElement {
             } else {
               void captureAndCopyToClipboard();
             }
+          }}
+        />
+        <ResultButton
+          id="shareResultButton"
+          text={tr("分享成绩卡片", "Share result card")}
+          fa={{ icon: "fa-share" }}
+          onClick={() => {
+            // this test's, saved or not (signed out users have it too)
+            const result = getResultData()?.completedEvent;
+            if (result !== undefined) showShareResultModal(result);
           }}
         />
       </Show>

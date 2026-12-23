@@ -21,6 +21,7 @@ export type ModalId =
   | "QuoteSubmit"
   | "QuoteApprove"
   | "TestDuration"
+  | "ShareResult"
   | "ShareTestSettings"
   | "CustomWordAmount"
   | "MobileTestConfig"

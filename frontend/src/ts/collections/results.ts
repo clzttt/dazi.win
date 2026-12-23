@@ -89,7 +89,7 @@ export type NormalizedLocalResult<M extends Mode> = Omit<
   dayTimestamp: number;
 };
 
-// set from the first results fetch and on each save
+// set from the results fetches and on each save
 const [getLastResult, setLastResult] = createSignal<
   NormalizedLocalResult<Mode> | undefined
 >(undefined);
@@ -315,11 +315,14 @@ const resultsCollection = createCollection({
         normalizeResult(result, knownTagIds),
       );
 
-      if (getLastResult() === undefined && results.length > 0) {
-        const lastResult = results.reduce((acc, cur) =>
-          acc === undefined || acc.timestamp < cur.timestamp ? cur : acc,
+      if (results.length > 0) {
+        const newest = results.reduce((acc, cur) =>
+          acc.timestamp < cur.timestamp ? cur : acc,
         );
-        setLastResult(lastResult);
+        // an import can bring in a later one than the last saved
+        if (newest.timestamp > (getLastResult()?.timestamp ?? 0)) {
+          setLastResult(newest);
+        }
       }
       return results;
     },

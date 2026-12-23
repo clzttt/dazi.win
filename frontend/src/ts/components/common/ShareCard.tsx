@@ -1,62 +1,53 @@
-import { PersonalBest, PersonalBests } from "@monkeytype/schemas/shared";
-import { format } from "date-fns/format";
-import { createEffect, createMemo, JSXElement, onMount, Show } from "solid-js";
+import type { Language } from "@monkeytype/schemas/languages";
 
-import { getConfig } from "../../../config/store";
-import { forkInfo } from "../../../constants/fork";
-import { tr } from "../../../i18n";
+import { Mode } from "@monkeytype/schemas/shared";
+import { format } from "date-fns/format";
+import { createEffect, JSXElement, onMount } from "solid-js";
+
+import { getConfig } from "../../config/store";
+import { forkInfo } from "../../constants/fork";
+import { t, tr } from "../../i18n";
 import {
   showErrorNotification,
   showNoticeNotification,
   showSuccessNotification,
-} from "../../../states/notifications";
-import { speedUnitFor, speedUnitLabel } from "../../../states/speed-unit";
-import { getTheme } from "../../../theme/state";
-import { formatAccuracy, formatTypingSpeed } from "../../../utils/format";
-import { download } from "../../../utils/misc";
-import { getLanguageDisplayString } from "../../../utils/strings";
-import { DeepReadonly } from "../../../utils/types";
-import { Button } from "../../common/Button";
+} from "../../states/notifications";
+import { speedUnitFor, speedUnitLabel } from "../../states/speed-unit";
+import { getTheme } from "../../theme/state";
+import { formatAccuracy, formatTypingSpeed } from "../../utils/format";
+import { download } from "../../utils/misc";
+import { getLanguageDisplayString } from "../../utils/strings";
+import { Button } from "./Button";
 
 /** The png's size: a link preview's, which chats and feeds show whole. */
 const WIDTH = 1200;
 const HEIGHT = 630;
 const MARGIN = 80;
 
-/** Durations tried in this order, as the badge's (worker/badge.ts). */
-const TIME_MODES = ["60", "30", "15", "120"] as const;
-
-type Best = { pb: DeepReadonly<PersonalBest>; mode2: string };
-
-/** The result on the card: the first duration with one, the fastest there. */
-function pickBest(time: DeepReadonly<PersonalBests["time"]>): Best | undefined {
-  for (const mode2 of TIME_MODES) {
-    const [pb] = [...(time[mode2] ?? [])].sort((a, b) => b.wpm - a.wpm);
-    if (pb !== undefined) return { pb, mode2 };
-  }
-  return undefined;
-}
+/** What the card shows of a result. */
+export type SharedResult = {
+  wpm: number;
+  acc: number;
+  language: Language;
+  mode: Mode;
+  mode2: string;
+  timestamp: number;
+};
 
 /**
- * The user's best result as a picture to share, and a button copying it as a
- * png. The canvas shown is what's copied. Shown on their own profile only,
- * once they have a timed result.
+ * A result as a picture to share, and a button copying it as a png. The
+ * canvas shown is what's copied.
  */
 export function ShareCard(props: {
   name: string;
-  time: DeepReadonly<PersonalBests["time"]>;
+  result: SharedResult;
+  /** the image is on the clipboard, or downloaded */
+  onCopied?: () => void;
 }): JSXElement {
-  const best = createMemo(() => pickBest(props.time));
-  return (
-    <Show when={best()}>{(it) => <Card name={props.name} best={it()} />}</Show>
-  );
-}
-
-function Card(props: { name: string; best: Best }): JSXElement {
   let canvasRef: HTMLCanvasElement | undefined;
 
   const draw = (): void => {
-    if (canvasRef !== undefined) drawCard(canvasRef, props.name, props.best);
+    if (canvasRef !== undefined) drawCard(canvasRef, props.name, props.result);
   };
   // again on a theme, unit or result change
   createEffect(draw);
@@ -84,11 +75,13 @@ function Card(props: { name: string; best: Best }): JSXElement {
       console.error("Error copying the share card", error);
       await save(png);
     }
+    props.onCopied?.();
   };
 
   const save = async (png: Promise<Blob>): Promise<void> => {
     try {
-      download({ data: await png, filename: `dazi-win-${props.name}.png` });
+      const filename = ["dazi-win", props.name].filter(Boolean).join("-");
+      download({ data: await png, filename: `${filename}.png` });
       showNoticeNotification(
         tr(
           "当前浏览器不能复制图片，已改为下载",
@@ -103,14 +96,14 @@ function Card(props: { name: string; best: Best }): JSXElement {
   };
 
   return (
-    <div class="grid justify-items-center gap-4 rounded bg-sub-alt p-4">
+    <div class="grid justify-items-center gap-4">
       <canvas
         ref={(el) => (canvasRef = el)}
         width={WIDTH}
         height={HEIGHT}
         role="img"
-        aria-label={tr("我的成绩卡片", "My result card")}
-        class="h-auto w-full max-w-xl rounded"
+        aria-label={tr("成绩卡片", "Result card")}
+        class="h-auto w-full max-w-xl rounded ring-2 ring-sub-alt"
       ></canvas>
       <Button
         fa={{ icon: "fa-copy", fixedWidth: true }}
@@ -130,12 +123,21 @@ async function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
+function modeText({ mode, mode2 }: SharedResult): string {
+  if (mode === "time") return tr(`${mode2} 秒`, `${mode2} seconds`);
+  if (mode === "words") return tr(`${mode2} 词`, `${mode2} words`);
+  return t(mode);
+}
+
 /** Draws the card in the current theme, in the page's font. */
-function drawCard(canvas: HTMLCanvasElement, name: string, best: Best): void {
+function drawCard(
+  canvas: HTMLCanvasElement,
+  name: string,
+  result: SharedResult,
+): void {
   const theme = getTheme();
-  const { pb, mode2 } = best;
-  const unit = speedUnitFor(pb.language, getConfig.typingSpeedUnit);
-  const speed = formatTypingSpeed(pb.wpm, { unit });
+  const unit = speedUnitFor(result.language, getConfig.typingSpeedUnit);
+  const speed = formatTypingSpeed(result.wpm, { unit });
 
   const ctx = canvas.getContext("2d");
   if (ctx === null) return;
@@ -168,17 +170,17 @@ function drawCard(canvas: HTMLCanvasElement, name: string, best: Best): void {
   text(speedUnitLabel(unit), MARGIN + speedWidth + 16, 380, 56, theme.sub);
 
   const details = [
-    tr(`${mode2} 秒`, `${mode2} seconds`),
-    getLanguageDisplayString(pb.language),
+    modeText(result),
+    getLanguageDisplayString(result.language),
     tr(
-      `准确率 ${formatAccuracy(pb.acc)}`,
-      `${formatAccuracy(pb.acc)} accuracy`,
+      `准确率 ${formatAccuracy(result.acc)}`,
+      `${formatAccuracy(result.acc)} accuracy`,
     ),
   ].join(" · ");
   text(details, MARGIN, 465, 40, theme.text, { maxWidth: WIDTH - MARGIN * 2 });
 
   text(forkInfo.domain, MARGIN, 562, 34, theme.main);
-  text(format(pb.timestamp, "yyyy-MM-dd"), right, 562, 34, theme.sub, {
+  text(format(result.timestamp, "yyyy-MM-dd"), right, 562, 34, theme.sub, {
     align: "right",
   });
 }
@@ -208,5 +210,3 @@ function drawLogo(
   ctx.stroke();
   ctx.restore();
 }
-
-export const __testing = { pickBest };

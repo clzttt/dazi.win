@@ -12,6 +12,7 @@ import { getTags, type Tag } from "../../../queries/tags";
 import { showEditResultTagsModal } from "../../../states/edit-result-tags";
 import { showModal } from "../../../states/modals";
 import { showNoticeNotification } from "../../../states/notifications";
+import { showShareResultModal } from "../../../states/share-result";
 import { speedUnitLabel } from "../../../states/speed-unit";
 import { cn } from "../../../utils/cn";
 import { formatPercentage, formatTypingSpeed } from "../../../utils/format";
@@ -314,6 +315,19 @@ function getColumns<M extends Mode>({
             {dateFormat(info.getValue(), "HH:mm")}
           </div>
         </>
+      ),
+    }),
+    defineColumn("_id", {
+      id: "share",
+      header: tr("分享", "share"),
+      enableSorting: false,
+      cell: (info) => (
+        <Button
+          variant="text"
+          fa={{ icon: "fa-share", fixedWidth: true }}
+          balloon={{ text: tr("分享图片", "share as image"), position: "left" }}
+          onClick={() => showShareResultModal(info.row.original)}
+        />
       ),
     }),
   ];

@@ -23,6 +23,7 @@ import { tr } from "../../../i18n";
 import { bp } from "../../../states/breakpoints";
 import { showModal } from "../../../states/modals";
 import { showNoticeNotification } from "../../../states/notifications";
+import { showShareResultModal } from "../../../states/share-result";
 import { setUserToReport } from "../../../states/user-report";
 import { cn } from "../../../utils/cn";
 import { secondsToString } from "../../../utils/date-and-time";
@@ -202,29 +203,23 @@ function ActionButtons(props: {
       />
       <Button
         balloon={{
-          text: tr("复制公开主页链接", "copy public link"),
+          text: tr("分享最近一次成绩", "share latest result"),
           position: "left",
         }}
         class="h-full rounded-none rounded-br text-sub hover:text-bg"
-        fa={{ icon: "fa-link", fixedWidth: true }}
+        fa={{ icon: "fa-share", fixedWidth: true }}
         onClick={() => {
-          const url = `${location.origin}/profile/${props.profile.name}`;
-
-          navigator.clipboard.writeText(url).then(
-            function () {
-              showNoticeNotification(
-                tr("链接已复制", "Link copied to clipboard"),
-              );
-            },
-            function () {
-              alert(
-                tr(
-                  `复制失败，请手动复制链接：${url}`,
-                  `Failed to copy, please copy the link manually: ${url}`,
-                ),
-              );
-            },
-          );
+          const lastResult = getLastResult();
+          if (lastResult === undefined) {
+            showNoticeNotification(
+              tr(
+                "还没有成绩，先去打一局吧",
+                "No results yet: finish a test first",
+              ),
+            );
+            return;
+          }
+          showShareResultModal(lastResult);
         }}
       />
     </Show>

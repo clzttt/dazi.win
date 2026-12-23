@@ -1,6 +1,6 @@
 // static json (layouts...) read from disk, the test state module loads some
 import "../../../../__harness__/mock-static";
-import { render } from "@solidjs/testing-library";
+import { render, screen } from "@solidjs/testing-library";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,12 +13,19 @@ vi.mock("../../../../../src/ts/states/router", () => ({
   getRoutePage: () => "test",
 }));
 
+import type { ResultData } from "../../../../../src/ts/test/engine/result-data";
+
 import { ResultButtons } from "../../../../../src/ts/components/pages/test/result/ResultButtons";
 import { setConfigStore } from "../../../../../src/ts/config/store";
-import { __testing as configTesting } from "../../../../../src/ts/config/testing";
 import "../../../../../src/ts/input/hotkeys";
+import { __testing as configTesting } from "../../../../../src/ts/config/testing";
+import { isModalOpen } from "../../../../../src/ts/states/modals";
+import { getResultToShare } from "../../../../../src/ts/states/share-result";
 import * as CustomText from "../../../../../src/ts/test/engine/custom-text";
-import { setWordsInfo } from "../../../../../src/ts/test/engine/state";
+import {
+  setResultData,
+  setWordsInfo,
+} from "../../../../../src/ts/test/engine/state";
 import { takeTestSettings } from "../../../../../src/ts/test/engine/test-settings";
 
 /** The current test's length: a long one can't be quick restarted. */
@@ -41,6 +48,18 @@ function setWordsHave(has: { tab?: boolean; newline?: boolean }): void {
 }
 
 describe("ResultButtons", () => {
+  it("shares the result on the page, saved or not", async () => {
+    const completedEvent = { wpm: 80, acc: 96, mode: "time", mode2: "60" };
+    setResultData({ completedEvent } as ResultData);
+    render(() => <ResultButtons glarses={false} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "分享成绩卡片" }));
+
+    expect(getResultToShare()).toMatchObject(completedEvent);
+    expect(isModalOpen("ShareResult")).toBe(true);
+    setResultData(null);
+  });
+
   describe("tab with quick restart off", () => {
     beforeEach(() => {
       setConfigStore("quickRestart", "off");

@@ -9,7 +9,6 @@ import {
 import { formatDate } from "date-fns/format";
 import { createMemo, For, JSXElement, Show } from "solid-js";
 
-import { getUserId } from "../../../auth/state";
 import { getConfig } from "../../../config/store";
 import { tr } from "../../../i18n";
 import { showPbTablesModal } from "../../../states/pb-tables-modal";
@@ -28,7 +27,6 @@ import {
   leaderboardLanguageName,
 } from "../leaderboard/Sidebar";
 import { ActivityCalendar } from "./ActivityCalendar";
-import { ShareCard } from "./ShareCard";
 import { UserDetails } from "./UserDetails";
 
 export function UserProfile(props: {
@@ -66,17 +64,6 @@ export function UserProfile(props: {
           isAccountPage={props.isAccountPage}
         />
       </div>
-      <Show
-        when={
-          !props.profile.banned &&
-          (props.isAccountPage === true || props.profile.uid === getUserId())
-        }
-      >
-        <ShareCard
-          name={props.profile.name}
-          time={props.profile.personalBests.time}
-        />
-      </Show>
       <Show when={props.profile.lbOptOut}>
         <span class="text-center text-xs text-sub">
           {tr(

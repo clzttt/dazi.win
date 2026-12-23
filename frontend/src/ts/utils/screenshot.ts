@@ -170,9 +170,7 @@ export async function copyImageToClipboard(blob: Blob): Promise<void> {
       }),
     );
     await navigator.clipboard.write([clipItem]);
-    showSuccessNotification("Copied screenshot to clipboard", {
-      durationMs: 2000,
-    });
+    showSuccessNotification("Copied screenshot to clipboard");
   } catch (e) {
     // Handle clipboard write error
     console.error("Error saving image to clipboard", e);

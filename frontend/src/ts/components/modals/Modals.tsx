@@ -20,6 +20,7 @@ import { QuoteRateModal } from "./QuoteRateModal";
 import { QuoteReportModal } from "./QuoteReportModal";
 import { QuoteSearchModal } from "./QuoteSearchModal";
 import { RegisterCaptchaModal } from "./RegisterCaptchaModal";
+import { ShareResultModal } from "./ShareResultModal";
 import { ShareTestSettings } from "./ShareTestSettings";
 import { SimpleModal } from "./SimpleModal";
 import { StreakHourOffsetModal } from "./StreakHourOffsetModal";
@@ -47,6 +48,7 @@ export function Modals(): JSXElement {
       <CustomWordAmountModal />
       <PbTablesModal />
       <PractiseWordsModal />
+      <ShareResultModal />
       <ShareTestSettings />
       <MobileTestConfigModal />
       <CookiesModal />

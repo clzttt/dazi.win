@@ -19,7 +19,7 @@ const XpSelection = z.object({
   mode2: z.never().optional(),
 });
 const SpeedSelection = z.object({
-  type: z.enum(["daily", "allTime"]),
+  type: z.enum(["last7Days", "allTime", "daily"]),
   friendsOnly: z.boolean(),
   previous: z.boolean(),
   mode: ModeSchema,
@@ -35,7 +35,10 @@ export type Selection = z.infer<typeof SelectionSchema>;
  * search serializer); an invalid value is dropped, falling back to its default.
  */
 export const LeaderboardSearchSchema = z.object({
-  type: z.enum(["allTime", "daily", "weekly"]).optional().catch(undefined),
+  type: z
+    .enum(["last7Days", "allTime", "daily", "weekly"])
+    .optional()
+    .catch(undefined),
   mode: ModeSchema.optional().catch(undefined),
   mode2: z.string().optional().catch(undefined),
   language: LanguageSchema.optional().catch(undefined),
@@ -49,10 +52,21 @@ export const LeaderboardSearchSchema = z.object({
 });
 export type LeaderboardSearch = z.infer<typeof LeaderboardSearchSchema>;
 
-// the last shown selection, used when opening the leaderboards without one.
+// the last shown selection, used when opening the leaderboards without one
+// (getOpeningSelection).
 // the leaderboards page sets it (useLeaderboardSearch)
 const [getLastSelection, setLastSelection] = lsSelection();
 export { setLastSelection };
+
+/**
+ * The selection to open the leaderboards with: the last shown one, but the
+ * last 7 days in place of all time. That's the board the site puts first; the
+ * all-time one is a click away, and a link to it still opens it.
+ */
+function getOpeningSelection(): Selection {
+  const last = getLastSelection();
+  return last.type === "allTime" ? { ...last, type: "last7Days" } : last;
+}
 
 /** The search params showing `selection` on the 0-based `page`. */
 export function toLeaderboardSearch(
@@ -72,17 +86,17 @@ export function toLeaderboardSearch(
   };
 }
 
-/** Search params with the last shown selection, if `search` has no selection. */
+/** Search params with the opening selection, if `search` has no selection. */
 export function getMissingLeaderboardSearch(
   search: LeaderboardSearch,
 ): LeaderboardSearch | undefined {
   if (search.type !== undefined) return undefined;
-  return toLeaderboardSearch(getLastSelection());
+  return toLeaderboardSearch(getOpeningSelection());
 }
 
 /** The selection `search` shows (friends only needs a signed in user). */
 export function toSelection(search: LeaderboardSearch): Selection {
-  if (search.type === undefined) return getLastSelection();
+  if (search.type === undefined) return getOpeningSelection();
   const friendsOnly =
     (search.friendsOnly ?? false) &&
     getUserData() !== undefined &&
@@ -106,7 +120,7 @@ function lsSelection(): ReturnType<typeof createLocalStorageSignal<Selection>> {
     key: "leaderboardSelector",
     schema: SelectionSchema,
     fallback: {
-      type: "allTime",
+      type: "last7Days",
       mode: "time",
       mode2: "15",
       language: "english",

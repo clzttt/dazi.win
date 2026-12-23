@@ -1,7 +1,7 @@
 /**
  * The site's switches (GET /api/configuration): the client hides what's
  * off. Accounts, saved results, tags, presets, public profiles and the
- * all-time leaderboards are on; daily and XP leaderboards and the rest stay
+ * 7 day and all-time leaderboards are on; daily and XP leaderboards and the rest stay
  * off until their endpoints exist. Premium (Pro) is on while billing is
  * configured (billing/plans.ts).
  */

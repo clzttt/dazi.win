@@ -7,6 +7,10 @@ const FriendsRankSchema = z
   .optional()
   .describe("only available on friendsOnly leaderboard");
 
+/** What the speed leaderboards rank: everyone's best of all time or lately. */
+export const LeaderboardPeriodSchema = z.enum(["allTime", "last7Days"]);
+export type LeaderboardPeriod = z.infer<typeof LeaderboardPeriodSchema>;
+
 export const LeaderboardEntrySchema = z.object({
   wpm: z.number().nonnegative(),
   acc: z.number().nonnegative().min(0).max(100),

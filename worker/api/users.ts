@@ -31,7 +31,7 @@ import {
   passwordResetCooldownId,
   releaseSend,
 } from "./cooldown";
-import { getAllTimeRanks } from "./leaderboards";
+import { getBoardRanks } from "./leaderboards";
 import { hashPassword } from "./password";
 import { getResultTagIds, listTags, toTag } from "./tags";
 import { verifyCaptcha } from "./turnstile";
@@ -148,15 +148,23 @@ export const usersRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const user = await requireUser(c);
     const db = createDb(c.env);
-    const [profile, membership, personalBests, typingStats, tags, allTimeLbs] =
-      await Promise.all([
-        findProfile(db, user.id),
-        getMembership(db, user.id),
-        getPersonalBests(db, user.id),
-        getTypingStats(db, user.id),
-        listTags(db, user.id),
-        getAllTimeRanks(db, user.id),
-      ]);
+    const [
+      profile,
+      membership,
+      personalBests,
+      typingStats,
+      tags,
+      allTimeLbs,
+      last7DaysLbs,
+    ] = await Promise.all([
+      findProfile(db, user.id),
+      getMembership(db, user.id),
+      getPersonalBests(db, user.id),
+      getTypingStats(db, user.id),
+      listTags(db, user.id),
+      getBoardRanks(db, user.id, "allTime"),
+      getBoardRanks(db, user.id, "last7Days"),
+    ]);
     if (profile === undefined) throw new ApiError(404, "用户不存在");
     return c.json({
       message: "User data retrieved",
@@ -169,6 +177,7 @@ export const usersRoutes = new Hono<AppEnv>()
         ...typingStats,
         typingStats,
         allTimeLbs,
+        last7DaysLbs,
         xp: profile.xp,
         streak: {
           length: profile.streak,

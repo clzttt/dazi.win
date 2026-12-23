@@ -185,6 +185,13 @@ export const results = sqliteTable(
   },
   (t) => [
     index("results_user_timestamp_idx").on(t.userId, t.timestamp),
+    // a 7 day leaderboard: one mode and language, the latest results
+    index("results_leaderboard_idx").on(
+      t.mode,
+      t.mode2,
+      t.language,
+      t.timestamp,
+    ),
     // one row per test: a retried save or a repeated import changes nothing
     uniqueIndex("results_dedupe_idx").on(
       t.userId,
@@ -197,7 +204,7 @@ export const results = sqliteTable(
   ],
 );
 
-/** A user's best result per mode (the leaderboards read these). */
+/** A user's best result per mode (the all-time leaderboards read these). */
 export const personalBests = sqliteTable(
   "personal_bests",
   {
@@ -234,7 +241,7 @@ export const personalBests = sqliteTable(
         t.lazyMode,
       ],
     }),
-    // a leaderboard: one mode and language, by speed
+    // an all-time leaderboard: one mode and language, by speed
     index("personal_bests_leaderboard_idx").on(
       t.mode,
       t.mode2,

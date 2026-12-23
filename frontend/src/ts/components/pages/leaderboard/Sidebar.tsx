@@ -11,7 +11,7 @@ import { Button } from "../../common/Button";
 
 type GroupItem<T> = { id: T; text: string; icon: FaSolidIcon };
 
-/** The all-time boards' languages (worker/api/leaderboards.ts), as shown. */
+/** The 7 day and all-time boards' languages (worker/api/leaderboards.ts), as shown. */
 export const LEADERBOARD_LANGUAGE_NAMES: Partial<Record<Language, string>> = {
   english: "English",
   chinese_simplified: tr("简体中文", "Chinese (simplified)"),
@@ -24,6 +24,7 @@ export const leaderboardLanguageName = (language: Language): string =>
 type LanguagesByModeByMode2 = Partial<Record<Mode, Record<string, Language[]>>>;
 
 type ValidLeaderboards = {
+  last7Days: LanguagesByModeByMode2;
   allTime: LanguagesByModeByMode2;
   weekly: LanguagesByModeByMode2;
   daily: LanguagesByModeByMode2;
@@ -65,7 +66,16 @@ export function Sidebar(props: {
   };
 
   const typeItems = (): GroupItem<Selection["type"]>[] => [
-    { id: "allTime", text: tr("总榜", "all-time"), icon: "fa-globe-americas" },
+    {
+      id: "last7Days",
+      text: tr("近 7 天榜", "last 7 days"),
+      icon: "fa-calendar-week",
+    },
+    {
+      id: "allTime",
+      text: tr("历史总榜", "all-time"),
+      icon: "fa-globe-americas",
+    },
     ...(props.weeklyEnabled
       ? [
           {
@@ -88,14 +98,11 @@ export function Sidebar(props: {
 
   return (
     <>
-      {/* only the all-time boards: no choice to make */}
-      <Show when={typeItems().length > 1}>
-        <Group
-          selected={props.selection().type}
-          onSelect={selectType}
-          items={typeItems()}
-        />
-      </Show>
+      <Group
+        selected={props.selection().type}
+        onSelect={selectType}
+        items={typeItems()}
+      />
       <Show when={isAuthenticated() && props.connectionsEnabled}>
         <Group
           selected={props.selection().friendsOnly}
@@ -130,7 +137,7 @@ export function Sidebar(props: {
           onSelect={selectLanguage}
           items={getLanguageButtons(
             getValidLeaderboards(props.validModeRules)[
-              props.selection().type as "allTime" | "daily"
+              props.selection().type as Exclude<Selection["type"], "weekly">
             ],
             props.selection().mode,
             props.selection().mode2,
@@ -211,7 +218,7 @@ function normalizeSelection(
   }
 
   if (!language || !supportedLanguages.includes(language)) {
-    // the first listed: English on the all-time boards
+    // the first listed: English but on the daily boards
     language = supportedLanguages[0] as Language;
   }
 
@@ -269,14 +276,17 @@ function getValidLeaderboards(
     }));
   });
 
-  return {
-    // worker/api/leaderboards.ts: English, Chinese and pinyin
-    allTime: {
-      time: {
-        "15": ["english", "chinese_simplified", "pinyin"],
-        "60": ["english", "chinese_simplified", "pinyin"],
-      },
+  // worker/api/leaderboards.ts: English, Chinese and pinyin
+  const speedBoards: LanguagesByModeByMode2 = {
+    time: {
+      "15": ["english", "chinese_simplified", "pinyin"],
+      "60": ["english", "chinese_simplified", "pinyin"],
     },
+  };
+
+  return {
+    last7Days: speedBoards,
+    allTime: speedBoards,
     weekly: {},
     daily: dailyRules.reduce<
       Partial<Record<Mode, Record<string /*mode2*/, Language[]>>>

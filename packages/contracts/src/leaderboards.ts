@@ -8,6 +8,7 @@ import {
 } from "./util/api";
 import {
   LeaderboardEntrySchema,
+  LeaderboardPeriodSchema,
   XpLeaderboardEntrySchema,
 } from "@monkeytype/schemas/leaderboards";
 import { Mode2Schema, ModeSchema } from "@monkeytype/schemas/shared";
@@ -36,6 +37,12 @@ const FriendsOnlyQuerySchema = z.object({
 });
 export type FriendsOnlyQuery = z.infer<typeof FriendsOnlyQuerySchema>;
 
+const PeriodQuerySchema = z.object({
+  period: LeaderboardPeriodSchema.optional().describe(
+    "rank the best results of all time or of the last 7 days, defaults to all time.",
+  ),
+});
+
 const LeaderboardResponseSchema = z.object({
   count: z.number().int().nonnegative(),
   pageSize: z.number().int().positive(),
@@ -45,7 +52,9 @@ const LeaderboardResponseSchema = z.object({
 
 export const GetLeaderboardQuerySchema = LanguageAndModeQuerySchema.merge(
   PaginationQuerySchema,
-).merge(FriendsOnlyQuerySchema);
+)
+  .merge(FriendsOnlyQuerySchema)
+  .merge(PeriodQuerySchema);
 export type GetLeaderboardQuery = z.infer<typeof GetLeaderboardQuerySchema>;
 
 export const GetLeaderboardResponseSchema = responseWithData(
@@ -61,7 +70,7 @@ export type GetLeaderboardResponse = z.infer<
 
 export const GetLeaderboardRankQuerySchema = LanguageAndModeQuerySchema.merge(
   FriendsOnlyQuerySchema,
-);
+).merge(PeriodQuerySchema);
 export type GetLeaderboardRankQuery = z.infer<
   typeof GetLeaderboardRankQuerySchema
 >;

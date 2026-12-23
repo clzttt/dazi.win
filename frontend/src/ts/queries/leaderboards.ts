@@ -61,8 +61,10 @@ export const getLeaderboardQueryOptions = (
           language: options.language,
         };
 
-        if (options.type === "allTime") {
-          request = Ape.leaderboards.get({ query: modeQuery });
+        if (options.type !== "daily") {
+          request = Ape.leaderboards.get({
+            query: { ...modeQuery, period: options.type },
+          });
         } else {
           request = Ape.leaderboards.getDaily({
             query: {
@@ -108,8 +110,10 @@ export const getRankQueryOptions = (options: Selection) =>
           language: options.language,
           friendsOnly: options.friendsOnly ? true : undefined,
         };
-        if (options.type === "allTime") {
-          request = Ape.leaderboards.getRank({ query: baseQuery });
+        if (options.type !== "daily") {
+          request = Ape.leaderboards.getRank({
+            query: { ...baseQuery, period: options.type },
+          });
         } else {
           request = Ape.leaderboards.getDailyRank({
             query: {

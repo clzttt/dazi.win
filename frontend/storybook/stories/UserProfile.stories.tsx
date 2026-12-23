@@ -175,6 +175,9 @@ export const WithLeaderboard = meta.story({
     <UserProfile
       profile={{
         ...baseProfile,
+        last7DaysLbs: {
+          time: { "15": { english: { rank: 3, count: 800 } } },
+        },
         allTimeLbs: {
           time: {
             "15": {

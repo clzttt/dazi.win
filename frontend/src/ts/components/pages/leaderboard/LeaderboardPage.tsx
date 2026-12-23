@@ -42,13 +42,13 @@ export function LeaderboardPage(): JSXElement {
     setPage,
   } = useLeaderboardSearch();
 
-  //invalidate cache for daily and weekly lb on close
+  //invalidate cache for the last days' lbs on close
   onCleanup(() => {
     void queryClient.invalidateQueries({
       predicate: (query) =>
         query.queryKey.length >= 3 &&
         query.queryKey[1] === "leaderboard" &&
-        ["weekly", "daily"].includes(query.queryKey[2] as string),
+        ["last7Days", "weekly", "daily"].includes(query.queryKey[2] as string),
     });
   });
 
@@ -114,10 +114,16 @@ export function LeaderboardPage(): JSXElement {
 
   const howToQualify = (): string | undefined => {
     const selection = getSelection();
-    if (selection.type !== "allTime") return undefined;
+    if (selection.type === "allTime") {
+      return tr(
+        `你还没有上榜：完成一局 ${selection.mode2} 秒测试（该语言，不加标点和数字）即可上榜`,
+        `Not qualified yet: complete a ${selection.mode2} second test (in this language, without punctuation or numbers) to qualify`,
+      );
+    }
+    if (selection.type !== "last7Days") return undefined;
     return tr(
-      `你还没有上榜：完成一局 ${selection.mode2} 秒测试（该语言，不加标点和数字）即可上榜`,
-      `Not qualified yet: complete a ${selection.mode2} second test (in this language, without punctuation or numbers) to qualify`,
+      `最近 7 天你还没有上榜：完成一局 ${selection.mode2} 秒测试（该语言，不加标点和数字）即可上榜`,
+      `Not qualified in the last 7 days: complete a ${selection.mode2} second test (in this language, without punctuation or numbers) to qualify`,
     );
   };
 

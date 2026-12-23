@@ -35,7 +35,12 @@ export function NextUpdate(props: {
       );
     } else if (props.type === "allTime") {
       // ranked as asked (worker/api/leaderboards.ts), not every 15 minutes
-      return tr("按个人最好成绩实时排名", "Ranked live by personal bests");
+      return tr("按历史最好成绩实时排名", "Ranked live by personal bests");
+    } else if (props.type === "last7Days") {
+      return tr(
+        "按最近 7 天的最好成绩实时排名",
+        "Ranked live by best results of the last 7 days",
+      );
     } else if (props.type === "weekly") {
       const nextWeekTimestamp = endOfWeek(new UTCDateMini(), {
         weekStartsOn: 1,

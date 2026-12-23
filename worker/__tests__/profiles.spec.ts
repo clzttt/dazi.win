@@ -20,6 +20,7 @@ const PUBLIC_FIELDS = new Set([
   "isPremium",
   "details",
   "allTimeLbs",
+  "last7DaysLbs",
 ]);
 
 describe("public profiles", () => {
@@ -117,6 +118,7 @@ describe("public profiles", () => {
     expect(data).not.toHaveProperty("details");
     expect(data).not.toHaveProperty("uid");
     expect(data).not.toHaveProperty("allTimeLbs");
+    expect(data).not.toHaveProperty("last7DaysLbs");
   });
 
   it("is on in the configuration", async () => {

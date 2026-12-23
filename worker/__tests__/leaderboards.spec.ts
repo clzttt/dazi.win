@@ -21,9 +21,19 @@ type Seed = {
   numbers?: boolean;
   difficulty?: string;
   lazyMode?: boolean;
+  pbEligible?: boolean;
+  flagged?: boolean;
 };
 
-describe("leaderboards", () => {
+const HOUR_MS = 60 * 60 * 1000;
+/** When the seeded results were set, unless a test says otherwise. */
+const RECENT = Date.now() - HOUR_MS;
+
+/** Both periods' boards follow the same rules, on their own tables. */
+describe.each([
+  { period: "last7Days", ranksField: "last7DaysLbs" },
+  { period: "allTime", ranksField: "allTimeLbs" },
+])("$period leaderboards", ({ period, ranksField }) => {
   let env: Env;
   beforeEach(() => {
     env = makeEnv();
@@ -35,8 +45,8 @@ describe("leaderboards", () => {
       .run();
   };
 
-  /** A user with one personal best, straight in the database. */
-  async function seed(name: string, pb: Seed): Promise<string> {
+  /** A user with one result on a board, straight in the database. */
+  async function seed(name: string, result: Seed): Promise<string> {
     const id = `u_${name}`;
     await run(
       "insert into auth_users (id, name, email, created_at, updated_at) values (?, ?, ?, 0, 0)",
@@ -48,8 +58,9 @@ describe("leaderboards", () => {
       "insert into users (id, username, banned, created_at) values (?, ?, ?, 0)",
       id,
       name,
-      pb.banned === true ? 1 : 0,
+      result.banned === true ? 1 : 0,
     );
+    // the typing time: a result that can't be on a board (not pb_eligible)
     await run(
       `insert into results (id, user_id, timestamp, mode, mode2, language,
         punctuation, numbers, difficulty, lazy_mode, wpm, raw_wpm, acc,
@@ -58,11 +69,11 @@ describe("leaderboards", () => {
         100, ?, ?)`,
       `r_${name}`,
       id,
-      pb.seconds ?? 60,
-      JSON.stringify({ afkDuration: pb.afkSeconds ?? 0 }),
+      result.seconds ?? 60,
+      JSON.stringify({ afkDuration: result.afkSeconds ?? 0 }),
     );
-    await addPb(id, pb);
-    if (pb.premium === true) {
+    await addResult(id, result);
+    if (result.premium === true) {
       await run(
         `insert into subscriptions (id, user_id, provider, provider_sub_id,
           plan, status, updated_at) values (?, ?, 'creem', ?, 'pro', 'active', 0)`,
@@ -74,23 +85,49 @@ describe("leaderboards", () => {
     return id;
   }
 
-  /** Another personal best of a seeded user (another setting). */
-  async function addPb(id: string, pb: Seed): Promise<void> {
+  /** Another result of a seeded user. It adds no typing time (`seconds` is
+   * all of it). A better one that may be a personal best becomes theirs, as
+   * when the server saves it. */
+  async function addResult(id: string, result: Seed): Promise<void> {
+    await run(
+      `insert into results (id, user_id, mode, mode2, language, punctuation,
+        numbers, difficulty, lazy_mode, wpm, acc, raw_wpm, consistency,
+        timestamp, test_duration, pb_eligible, flagged, data_json)
+        values (?, ?, 'time', ?, ?, ?, ?, ?, ?, ?, ?, ?, 80, ?, 0, ?, ?, '{}')`,
+      crypto.randomUUID(),
+      id,
+      result.mode2 ?? "15",
+      result.language ?? "english",
+      result.punctuation === true ? 1 : 0,
+      result.numbers === true ? 1 : 0,
+      result.difficulty ?? "normal",
+      result.lazyMode === true ? 1 : 0,
+      result.wpm,
+      result.acc ?? 96,
+      result.wpm + 2,
+      result.timestamp ?? RECENT,
+      result.pbEligible === false ? 0 : 1,
+      result.flagged === true ? 1 : 0,
+    );
+    if (result.pbEligible === false || result.flagged === true) return;
     await run(
       `insert into personal_bests (user_id, mode, mode2, language, punctuation,
         numbers, difficulty, lazy_mode, wpm, acc, raw, consistency, timestamp)
-        values (?, 'time', ?, ?, ?, ?, ?, ?, ?, ?, ?, 80, ?)`,
+        values (?, 'time', ?, ?, ?, ?, ?, ?, ?, ?, ?, 80, ?)
+        on conflict do update set wpm = excluded.wpm, acc = excluded.acc,
+          raw = excluded.raw, timestamp = excluded.timestamp
+        where excluded.wpm > personal_bests.wpm`,
       id,
-      pb.mode2 ?? "15",
-      pb.language ?? "english",
-      pb.punctuation === true ? 1 : 0,
-      pb.numbers === true ? 1 : 0,
-      pb.difficulty ?? "normal",
-      pb.lazyMode === true ? 1 : 0,
-      pb.wpm,
-      pb.acc ?? 96,
-      pb.wpm + 2,
-      pb.timestamp ?? 1_700_000_000_000,
+      result.mode2 ?? "15",
+      result.language ?? "english",
+      result.punctuation === true ? 1 : 0,
+      result.numbers === true ? 1 : 0,
+      result.difficulty ?? "normal",
+      result.lazyMode === true ? 1 : 0,
+      result.wpm,
+      result.acc ?? 96,
+      result.wpm + 2,
+      result.timestamp ?? RECENT,
     );
   }
 
@@ -98,16 +135,19 @@ describe("leaderboards", () => {
   async function profileRanks(name: string): Promise<unknown> {
     const response = await call(env, "GET", `/api/users/${name}/profile`);
     expect(response.status).toBe(200);
-    return ((await response.json<Json>())["data"] as Json)["allTimeLbs"];
+    return ((await response.json<Json>())["data"] as Json)[ranksField];
   }
 
   async function board(
     query: string,
     headers: Record<string, string> = {},
   ): Promise<{ count: number; pageSize: number; entries: Json[] }> {
-    const response = await call(env, "GET", `/api/leaderboards?${query}`, {
-      headers,
-    });
+    const response = await call(
+      env,
+      "GET",
+      `/api/leaderboards?${query}&period=${period}`,
+      { headers },
+    );
     expect(response.status).toBe(200);
     return (await response.json<Json>())["data"] as {
       count: number;
@@ -122,9 +162,9 @@ describe("leaderboards", () => {
 
   it("ranks by speed, then accuracy, then who got there first", async () => {
     await seed("ann", { wpm: 100, acc: 95 });
-    await seed("bea", { wpm: 100, acc: 97, timestamp: 1 });
+    await seed("bea", { wpm: 100, acc: 97, timestamp: RECENT + 1 });
     await seed("cid", { wpm: 90, acc: 99 });
-    await seed("dee", { wpm: 100, acc: 97, timestamp: 2 });
+    await seed("dee", { wpm: 100, acc: 97, timestamp: RECENT + 2 });
 
     const { count, pageSize, entries } = await board(ENGLISH_15);
     expect(count).toBe(4);
@@ -138,7 +178,7 @@ describe("leaderboards", () => {
       acc: 97,
       raw: 102,
       consistency: 80,
-      timestamp: 1,
+      timestamp: RECENT + 1,
       rank: 1,
     });
   });
@@ -161,13 +201,20 @@ describe("leaderboards", () => {
     expect((await board("language=pinyin&mode=time&mode2=15")).count).toBe(0);
   });
 
-  it("counts only personal bests with the plain settings", async () => {
+  it("counts only results with the plain settings", async () => {
     await seed("plain", { wpm: 80 });
     await seed("punct", { wpm: 99, punctuation: true });
     await seed("nums", { wpm: 99, numbers: true });
     await seed("expert", { wpm: 99, difficulty: "expert" });
     await seed("lazy", { wpm: 99, lazyMode: true });
     expect(names((await board(ENGLISH_15)).entries)).toEqual(["plain"]);
+  });
+
+  it("leaves out flagged results, and those that can't be a personal best", async () => {
+    await seed("ok", { wpm: 80 });
+    await seed("flagged", { wpm: 99, flagged: true });
+    await seed("funbox", { wpm: 99, pbEligible: false });
+    expect(names((await board(ENGLISH_15)).entries)).toEqual(["ok"]);
   });
 
   const PINYIN_15 = "language=pinyin&mode=time&mode2=15";
@@ -187,9 +234,14 @@ describe("leaderboards", () => {
     ).toBe(0);
   });
 
-  it("lists a pinyin typist once, with their better personal best", async () => {
+  it("lists a pinyin typist once, with their better result", async () => {
     const id = await seed("py", { wpm: 50, language: "pinyin" });
-    await addPb(id, { wpm: 70, acc: 98, language: "pinyin", lazyMode: true });
+    await addResult(id, {
+      wpm: 70,
+      acc: 98,
+      language: "pinyin",
+      lazyMode: true,
+    });
 
     const pinyin = await board(PINYIN_15);
     expect(pinyin.count).toBe(1);
@@ -202,8 +254,8 @@ describe("leaderboards", () => {
 
   it("ranks exact ties the same on the page and in a user's ranks", async () => {
     // same speed, accuracy and time: user id decides, everywhere
-    await seed("tie_b", { wpm: 80, acc: 97, timestamp: 5 });
-    await seed("tie_a", { wpm: 80, acc: 97, timestamp: 5 });
+    await seed("tie_b", { wpm: 80, acc: 97, timestamp: RECENT });
+    await seed("tie_a", { wpm: 80, acc: 97, timestamp: RECENT });
 
     const { entries } = await board(ENGLISH_15);
     expect(entries.map((it) => [it["name"], it["rank"]])).toEqual([
@@ -287,7 +339,7 @@ describe("leaderboards", () => {
       const response = await call(
         env,
         "GET",
-        `/api/leaderboards/rank?${query}`,
+        `/api/leaderboards/rank?${query}&period=${period}`,
         {
           headers: { Cookie: cookie },
         },
@@ -336,7 +388,7 @@ describe("leaderboards", () => {
           await call(env, "GET", "/api/users", { headers: { Cookie: cookie } })
         ).json<Json>()
       )["data"] as Json;
-      expect(user["allTimeLbs"]).toEqual({
+      expect(user[ranksField]).toEqual({
         time: {
           "60": { english: { rank: 2, count: 3 } },
           "15": { chinese_simplified: { rank: 1, count: 1 } },
@@ -357,5 +409,105 @@ describe("leaderboards", () => {
       );
       expect(response.status).toBe(401);
     });
+  });
+});
+
+describe("the two periods", () => {
+  const ENGLISH_15 = "language=english&mode=time&mode2=15";
+  let env: Env;
+  let cookie: string;
+  beforeEach(async () => {
+    env = makeEnv();
+    cookie = await signUpWithProfile(env);
+  });
+
+  const DAY = 24 * HOUR_MS;
+
+  /** Imports results of the signed in user: any age, unlike a saved test. */
+  async function importResults(
+    results: { wpm: number; age: number }[],
+  ): Promise<void> {
+    const response = await call(env, "POST", "/api/results/import", {
+      headers: { Cookie: cookie },
+      body: JSON.stringify({
+        results: results.map(({ wpm, age }) => ({
+          timestamp: Date.now() - age,
+          mode: "time",
+          mode2: "15",
+          language: "english",
+          punctuation: false,
+          numbers: false,
+          difficulty: "normal",
+          lazyMode: false,
+          funbox: [],
+          wpm,
+          rawWpm: wpm + 1,
+          acc: 97,
+          consistency: 80,
+          testDuration: 15,
+          charStats: [100, 0, 0, 0],
+          pbEligible: true,
+        })),
+      }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      data: { imported: results.length },
+    });
+  }
+
+  async function speeds(query: string): Promise<unknown[]> {
+    const response = await call(
+      env,
+      "GET",
+      `/api/leaderboards?${ENGLISH_15}${query}`,
+    );
+    expect(response.status).toBe(200);
+    const { data } = await response.json<{ data: { entries: Json[] } }>();
+    return data.entries.map((it) => it["wpm"]);
+  }
+
+  it("ranks this week's best on one, the personal best on the other", async () => {
+    await importResults([
+      { wpm: 120, age: 30 * DAY },
+      { wpm: 90, age: 2 * DAY },
+      { wpm: 95, age: DAY },
+      { wpm: 80, age: 0 },
+    ]);
+    expect(await speeds("&period=last7Days")).toEqual([95]);
+    expect(await speeds("&period=allTime")).toEqual([120]);
+    // as upstream's clients ask
+    expect(await speeds("")).toEqual([120]);
+  });
+
+  it("drops results over 7 days old from the 7 day board only", async () => {
+    await importResults([
+      { wpm: 100, age: 7 * DAY + 1000 },
+      { wpm: 90, age: 8 * DAY },
+      { wpm: 80, age: 9 * DAY },
+      { wpm: 70, age: 10 * DAY },
+    ]);
+    expect(await speeds("&period=last7Days")).toEqual([]);
+    expect(await speeds("&period=allTime")).toEqual([100]);
+
+    await importResults([{ wpm: 60, age: 7 * DAY - 60_000 }]);
+    expect(await speeds("&period=last7Days")).toEqual([60]);
+
+    const profile = await call(env, "GET", "/api/users/tester/profile");
+    expect(await profile.json()).toMatchObject({
+      data: {
+        last7DaysLbs: { time: { "15": { english: { rank: 1, count: 1 } } } },
+        allTimeLbs: { time: { "15": { english: { rank: 1, count: 1 } } } },
+      },
+    });
+  });
+
+  it("refuses an unknown period", async () => {
+    const response = await call(
+      env,
+      "GET",
+      `/api/leaderboards?${ENGLISH_15}&period=last30Days`,
+    );
+    expect(response.status).toBe(404);
   });
 });

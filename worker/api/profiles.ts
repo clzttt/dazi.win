@@ -11,7 +11,7 @@ import { Hono } from "hono";
 
 import * as schema from "../db/schema";
 import { createDb } from "./auth";
-import { getAllTimeRanks } from "./leaderboards";
+import { getBoardRanks } from "./leaderboards";
 import {
   type AppEnv,
   ApiError,
@@ -68,13 +68,18 @@ export const profilesRoutes = new Hono<AppEnv>()
     if (profile.banned) {
       return c.json({ message: "Profile retrieved: banned user", data: shown });
     }
+    const [allTimeLbs, last7DaysLbs] = await Promise.all([
+      getBoardRanks(db, profile.id, "allTime"),
+      getBoardRanks(db, profile.id, "last7Days"),
+    ]);
     return c.json({
       message: "Profile retrieved",
       data: {
         ...shown,
         uid: profile.id,
         details: { bio: profile.bio ?? "" },
-        allTimeLbs: await getAllTimeRanks(db, profile.id),
+        allTimeLbs,
+        last7DaysLbs,
       },
     });
   })

@@ -1,0 +1,1 @@
+CREATE INDEX `results_leaderboard_idx` ON `results` (`mode`,`mode2`,`language`,`timestamp`);

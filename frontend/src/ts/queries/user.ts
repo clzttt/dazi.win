@@ -98,6 +98,7 @@ async function fetchUser(): Promise<UserData> {
       (userData as { membership?: unknown }).membership,
     ),
     allTimeLbs: userData.allTimeLbs,
+    last7DaysLbs: userData.last7DaysLbs,
     testActivity: userData.testActivity,
     lbMemory: userData.lbMemory,
   };

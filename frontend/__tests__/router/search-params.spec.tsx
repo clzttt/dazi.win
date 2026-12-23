@@ -144,6 +144,22 @@ describe("search params", () => {
       });
     });
 
+    it("opens on the last 7 days after the all-time board, keeping the rest", async () => {
+      const first = renderLeaderboards({
+        url: "/leaderboards?type=allTime&mode=time&mode2=60&language=pinyin",
+      });
+      await first.app.settle();
+      expect(first.shown()).toMatchObject({ selection: { type: "allTime" } });
+      cleanupApp();
+
+      const { app } = renderLeaderboards({ url: "/leaderboards" });
+      await app.settle();
+
+      expect(app.url()).toBe(
+        "/leaderboards?type=last7Days&mode=time&mode2=60&language=pinyin&page=1",
+      );
+    });
+
     it("writes selection changes to the url without a history entry", async () => {
       const { app, shown, leaderboard } = renderLeaderboards({ url: "/about" });
       await app.settle();

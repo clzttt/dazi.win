@@ -276,6 +276,8 @@ export const UserSchema = z.object({
   favoriteQuotes: FavoriteQuotesSchema.optional(),
   lbMemory: UserLbMemorySchema.optional(),
   allTimeLbs: AllTimeLbsSchema,
+  /** ranks on the last 7 days' leaderboards */
+  last7DaysLbs: AllTimeLbsSchema.optional(),
   inventory: UserInventorySchema.optional(),
   banned: z.boolean().optional(),
   lbOptOut: z.boolean().optional(),
@@ -311,6 +313,7 @@ export const UserProfileSchema = UserSchema.pick({
   isPremium: true,
   inventory: true,
   allTimeLbs: true,
+  last7DaysLbs: true,
   testActivity: true,
 })
   .extend({

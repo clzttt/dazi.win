@@ -1,10 +1,11 @@
 /**
- * All-time leaderboards (@monkeytype/contracts leaderboards paths,
+ * Leaderboards (@monkeytype/contracts leaderboards paths,
  * /api/leaderboards): public, read only. A board is one language and test
- * length, ranked by personal bests set with the plain settings (no
- * punctuation or numbers, normal difficulty, no lazy mode but in pinyin),
- * each user's best one. Personal bests come only from results that passed
- * the server's checks (results.ts); banned users are left out. English as
+ * length over a period (`period`: the last 7 days, which the site shows
+ * first, or all time), ranked by each user's best result with the plain
+ * settings (no punctuation or numbers, normal difficulty, no lazy mode but
+ * in pinyin). Only results that may be a personal best and passed the
+ * server's checks (results.ts) count; banned users are left out. English as
  * upstream, and Chinese and pinyin.
  */
 import { type SQL, sql } from "drizzle-orm";
@@ -27,19 +28,26 @@ export const LEADERBOARD_LANGUAGES = [
   "pinyin",
 ] as const;
 export const LEADERBOARD_MODE2 = ["15", "60"] as const;
+/** The contract's LeaderboardPeriod (packages/schemas). */
+const LEADERBOARD_PERIODS = ["last7Days", "allTime"] as const;
+type LeaderboardPeriod = (typeof LEADERBOARD_PERIODS)[number];
 /** Boards that take lazy mode too: pinyin is typed without tones by default
  * (the app turns lazy mode on for it), so most of its results are lazy. */
 export const LAZY_MODE_LANGUAGES = ["pinyin"] as const;
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
 type Board = {
   language: (typeof LEADERBOARD_LANGUAGES)[number];
   mode2: (typeof LEADERBOARD_MODE2)[number];
+  period: LeaderboardPeriod;
 };
 
 const BoardSchema = z.object({
   language: z.enum(LEADERBOARD_LANGUAGES),
   mode: z.literal("time"),
   mode2: z.enum(LEADERBOARD_MODE2),
+  period: z.enum(LEADERBOARD_PERIODS).default("allTime"),
 });
 
 const PageSchema = z.object({
@@ -72,35 +80,59 @@ export type LeaderboardEntry = {
 };
 
 /**
- * The boards' entries, one per user and board (their best: a pinyin typist
- * can have a lazy and a non-lazy personal best): `filter` narrows them (one
- * board, the mode2s and languages to rank across). Users with less typing
- * time than the site's minimum are left out: typing time as their profile
- * shows it (getTypingStats: time away from the keyboard doesn't count).
+ * What a period's boards rank, as `r`: the personal bests of all time, or
+ * the last 7 days' results that may be one (someone's best of the week needn't
+ * be their personal best).
  */
-function boardEntries(filter: SQL): SQL {
+function periodSource(
+  period: LeaderboardPeriod,
+  now: number,
+): { table: SQL; raw: SQL; filter: SQL } {
+  return period === "allTime"
+    ? { table: sql`personal_bests`, raw: sql`r.raw`, filter: sql`true` }
+    : {
+        table: sql`results`,
+        raw: sql`r.raw_wpm`,
+        filter: sql`r.pb_eligible = 1 and r.flagged = 0
+          and r.timestamp >= ${now - SEVEN_DAYS_MS}`,
+      };
+}
+
+/**
+ * A period's entries, one per user and board (their best: a pinyin typist
+ * can have a lazy and a non-lazy one): `filter` narrows them (one
+ * board, the mode2s and languages to rank across). Users with less typing
+ * time than the site's minimum are left out: all their typing time, as their
+ * profile shows it (getTypingStats: time away from the keyboard doesn't
+ * count). It's summed once a user, after their best is picked.
+ */
+function boardEntries(period: LeaderboardPeriod, filter: SQL): SQL {
+  const now = Date.now();
+  const source = periodSource(period, now);
   const minTime = CONFIGURATION.leaderboards.minTimeTyping;
-  return sql`select * from (
-      select pb.user_id, u.username as name, pb.mode2, pb.language,
-        pb.wpm, pb.acc, pb.raw, pb.consistency, pb.timestamp,
-        ${premiumSql(sql`pb.user_id`, Date.now())} as is_premium,
-        row_number() over (partition by pb.user_id, pb.mode2, pb.language
-          order by pb.wpm desc, pb.acc desc, pb.timestamp asc) as best
-      from personal_bests pb join users u on u.id = pb.user_id
-      where pb.mode = 'time' and pb.punctuation = 0 and pb.numbers = 0
-        and pb.difficulty = 'normal' and u.banned = 0
-        and (pb.lazy_mode = 0 or pb.language in (select value
+  return sql`select best.*, ${premiumSql(sql`best.user_id`, now)} as is_premium
+    from (
+      select r.user_id, u.username as name, r.mode2, r.language,
+        r.wpm, r.acc, ${source.raw} as raw, r.consistency, r.timestamp,
+        row_number() over (partition by r.user_id, r.mode2, r.language
+          order by r.wpm desc, r.acc desc, r.timestamp asc) as nth
+      from ${source.table} r join users u on u.id = r.user_id
+      where r.mode = 'time' and r.punctuation = 0 and r.numbers = 0
+        and r.difficulty = 'normal' and u.banned = 0
+        and ${source.filter}
+        and (r.lazy_mode = 0 or r.language in (select value
           from json_each(${JSON.stringify(LAZY_MODE_LANGUAGES)})))
         and ${filter}
-        and (${minTime} = 0 or (select coalesce(sum(r.test_duration
-            + coalesce(r.data_json ->> '$.incompleteTestSeconds', 0)
-            - coalesce(r.data_json ->> '$.afkDuration', 0)), 0)
-          from results r where r.user_id = pb.user_id) >= ${minTime})
-    ) where best = 1`;
+    ) best
+    where best.nth = 1
+      and (${minTime} = 0 or (select coalesce(sum(t.test_duration
+          + coalesce(t.data_json ->> '$.incompleteTestSeconds', 0)
+          - coalesce(t.data_json ->> '$.afkDuration', 0)), 0)
+        from results t where t.user_id = best.user_id) >= ${minTime})`;
 }
 
 const oneBoard = (board: Board): SQL =>
-  sql`pb.mode2 = ${board.mode2} and pb.language = ${board.language}`;
+  sql`r.mode2 = ${board.mode2} and r.language = ${board.language}`;
 
 /** Total: exact ties go by user id, so a page's ranks and findRanks agree. */
 const RANKING = sql`order by wpm desc, acc desc, timestamp asc, user_id asc`;
@@ -126,7 +158,7 @@ export async function getLeaderboard(
   page: number,
   pageSize: number,
 ): Promise<{ count: number; entries: LeaderboardEntry[] }> {
-  const entries = boardEntries(oneBoard(board));
+  const entries = boardEntries(board.period, oneBoard(board));
   const [total, rows] = await Promise.all([
     db.get<{ count: number }>(sql`select count(*) as count from (${entries})`),
     db.all<EntryRow>(
@@ -147,11 +179,12 @@ type RankRow = EntryRow & {
   count: number;
 };
 
-/** Where the user is on the boards `filter` picks, each with its size. One
+/** Where the user is on the period's boards `filter` picks, each with its size. One
  * query: each board ranked, then the user's rows. */
 async function findRanks(
   db: Db,
   userId: string,
+  period: LeaderboardPeriod,
   filter: SQL,
 ): Promise<RankRow[]> {
   return db.all<RankRow>(
@@ -159,7 +192,7 @@ async function findRanks(
         select *,
           row_number() over (partition by mode2, language ${RANKING}) as rank,
           count(*) over (partition by mode2, language) as count
-        from (${boardEntries(filter)})
+        from (${boardEntries(period, filter)})
       ) where user_id = ${userId}`,
   );
 }
@@ -170,27 +203,29 @@ export async function getRank(
   userId: string,
   board: Board,
 ): Promise<(LeaderboardEntry & { count: number }) | null> {
-  const [row] = await findRanks(db, userId, oneBoard(board));
+  const [row] = await findRanks(db, userId, board.period, oneBoard(board));
   return row === undefined
     ? null
     : { ...toEntry(row, row.rank), count: row.count };
 }
 
 /**
- * The user's ranks on every board (`allTimeLbs` of the user and their
- * profile): mode2 -> language -> rank and board size.
+ * The user's ranks on every board of a period (`allTimeLbs` and
+ * `last7DaysLbs` of the user and their profile): mode2 -> language -> rank and board size.
  */
-export async function getAllTimeRanks(
+export async function getBoardRanks(
   db: Db,
   userId: string,
+  period: LeaderboardPeriod,
 ): Promise<{
   time: Record<string, Record<string, { rank: number; count: number }>>;
 }> {
   const rows = await findRanks(
     db,
     userId,
-    sql`pb.mode2 in (select value from json_each(${JSON.stringify(LEADERBOARD_MODE2)}))
-      and pb.language in (select value from json_each(${JSON.stringify(LEADERBOARD_LANGUAGES)}))`,
+    period,
+    sql`r.mode2 in (select value from json_each(${JSON.stringify(LEADERBOARD_MODE2)}))
+      and r.language in (select value from json_each(${JSON.stringify(LEADERBOARD_LANGUAGES)}))`,
   );
   const time: Record<
     string,

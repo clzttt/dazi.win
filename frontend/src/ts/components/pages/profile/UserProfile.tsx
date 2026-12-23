@@ -2,6 +2,7 @@ import type { Language } from "@monkeytype/schemas/languages";
 
 import { PersonalBest, PersonalBests } from "@monkeytype/schemas/shared";
 import {
+  AllTimeLbs,
   RankAndCount,
   UserProfile as UserProfileType,
 } from "@monkeytype/schemas/users";
@@ -42,15 +43,14 @@ export function UserProfile(props: {
       />
       <Show when={!props.profile.banned && !props.profile.lbOptOut}>
         {/* each board language the user is on (worker/api/leaderboards.ts) */}
-        <For each={Object.keys(LEADERBOARD_LANGUAGE_NAMES) as Language[]}>
-          {(language) => (
-            <LeaderboardPosition
-              language={language}
-              top15={props.profile.allTimeLbs?.time?.["15"]?.[language]}
-              top60={props.profile.allTimeLbs?.time?.["60"]?.[language]}
-            />
-          )}
-        </For>
+        <LeaderboardPositions
+          ranks={props.profile.last7DaysLbs}
+          board={tr("近 7 天榜", "last 7 days")}
+        />
+        <LeaderboardPositions
+          ranks={props.profile.allTimeLbs}
+          board={tr("历史总榜", "all-time")}
+        />
       </Show>
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <PbCard
@@ -93,8 +93,26 @@ export function UserProfile(props: {
   );
 }
 
+/** The user's ranks on one period's boards, a row a language. */
+function LeaderboardPositions(props: {
+  ranks?: DeepReadonly<AllTimeLbs>;
+  board: string;
+}): JSXElement {
+  return (
+    <For each={Object.keys(LEADERBOARD_LANGUAGE_NAMES) as Language[]}>
+      {(language) => (
+        <LeaderboardPosition
+          title={`${leaderboardLanguageName(language)} ${props.board}`}
+          top15={props.ranks?.time?.["15"]?.[language]}
+          top60={props.ranks?.time?.["60"]?.[language]}
+        />
+      )}
+    </For>
+  );
+}
+
 function LeaderboardPosition(props: {
-  language: Language;
+  title: string;
   top15?: RankAndCount;
   top60?: RankAndCount;
 }): JSXElement {
@@ -102,10 +120,7 @@ function LeaderboardPosition(props: {
     <Show when={props.top15 !== undefined || props.top60 !== undefined}>
       <div class="grid w-full grid-cols-1 items-center gap-4 rounded bg-sub-alt p-4 text-sub md:grid-cols-2 lg:grid-cols-3">
         <span class="text-center md:col-span-2 lg:col-span-1">
-          {tr(
-            `${leaderboardLanguageName(props.language)} 排行榜`,
-            `${leaderboardLanguageName(props.language)} leaderboard`,
-          )}
+          {props.title}
         </span>
         <Show when={props.top15 !== undefined}>
           <div class="grid grid-cols-2 gap-x-4">

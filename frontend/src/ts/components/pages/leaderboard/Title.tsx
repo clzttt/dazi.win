@@ -32,7 +32,9 @@ export function Title(props: {
         return `Weekly XP${friends} Leaderboard`;
       }
       const mode = props.selection.mode === "time" ? "Time" : "Words";
-      const type = props.selection.type === "daily" ? "Daily" : "All-time";
+      const type = { last7Days: "7-Day", allTime: "All-time", daily: "Daily" }[
+        props.selection.type
+      ];
       return [type, language, mode, `${props.selection.mode2}${friends}`]
         .filter((part) => part !== "")
         .join(" ")
@@ -46,8 +48,12 @@ export function Title(props: {
       props.selection.mode === "time"
         ? `${props.selection.mode2} 秒`
         : `${props.selection.mode2} 词`;
-    const type = props.selection.type === "daily" ? "每日" : "";
-    return `${language} ${mode}${type}${friend}排行榜`;
+    const board = {
+      last7Days: `近 7 天${friend}排行榜`,
+      allTime: `历史${friend}总榜`,
+      daily: `每日${friend}排行榜`,
+    }[props.selection.type];
+    return `${language} ${mode} ${board}`;
   });
 
   const subTitle = createMemo(() => {

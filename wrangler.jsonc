@@ -56,6 +56,14 @@
     // secret (TURNSTILE_SECRET_KEY, `wrangler secret put`) is set too; the
     // page reads the key at run time (GET /api/auth/captcha)
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGyx67pQSrzjkoNX",
+    // Waffo (WeChat Pay, Alipay; worker/api/billing/waffo.ts): none of these
+    // is secret. The API key is (WAFFO_PRIVATE_KEY, `wrangler secret put`),
+    // and nothing is sold through Waffo without it
+    "WAFFO_MODE": "live",
+    "WAFFO_MERCHANT_ID": "MER_0nroxwZHI1GfdSbXiLHIbr",
+    "WAFFO_STORE_ID": "STO_32DAfaJmmmqaEx9yQ5sJ5J",
+    "WAFFO_PRODUCT_YEAR": "PROD_2dB674jcTjpX9w5EzD5QWa",
+    "WAFFO_PRODUCT_LIFETIME": "PROD_7XguFSAHUfiW56Xv8kznAV",
   },
   "routes": [
     { "pattern": "dazi.win", "custom_domain": true },

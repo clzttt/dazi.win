@@ -105,6 +105,18 @@ const keyBytes = (key: string): Uint8Array<ArrayBuffer> =>
       .replace(/\s+/g, ""),
   );
 
+/** Our key as Web Crypto reads it: a "BEGIN RSA PRIVATE KEY" (PKCS#1) is
+ * wrapped as PKCS#8. */
+function privateKeyBytes(key: string): Uint8Array<ArrayBuffer> {
+  const der = keyBytes(key);
+  if (!key.includes("BEGIN RSA")) return der;
+  const length = (n: number): number[] =>
+    n < 128 ? [n] : n < 256 ? [0x81, n] : [0x82, n >> 8, n & 255];
+  const rsa = [0x30, 13, 6, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 13, 1, 1, 1, 5, 0];
+  const body = [2, 1, 0, ...rsa, 4, ...length(der.length), ...der];
+  return new Uint8Array([0x30, ...length(body.length), ...body]);
+}
+
 type Json = Record<string, unknown>;
 
 const obj = (value: unknown): Json | undefined =>
@@ -119,7 +131,7 @@ export function createWaffo(env: Env, language = "zh-Hans"): BillingProvider {
   async function sign(message: string): Promise<string> {
     const key = await crypto.subtle.importKey(
       "pkcs8",
-      keyBytes(env.WAFFO_PRIVATE_KEY ?? ""),
+      privateKeyBytes(env.WAFFO_PRIVATE_KEY ?? ""),
       RSA,
       false,
       ["sign"],

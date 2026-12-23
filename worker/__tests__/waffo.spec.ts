@@ -1,5 +1,6 @@
 import {
   createHash,
+  createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
   sign,
@@ -150,7 +151,20 @@ describe("waffo", () => {
     expect(await wallets()).toEqual(["lifetime"]);
   });
 
-  it("starts a signed checkout with WeChat Pay and Alipay only", async () => {
+  it.each([
+    ["PKCS#8", ours.privateKey],
+    [
+      "bare base64",
+      ours.privateKey.replace(/-----[^-]+-----/g, "").replace(/\s+/g, ""),
+    ],
+    [
+      "PKCS#1",
+      createPrivateKey(ours.privateKey)
+        .export({ type: "pkcs1", format: "pem" })
+        .toString(),
+    ],
+  ])("starts a signed checkout, the key as %s", async (_, privateKey) => {
+    env = { ...env, WAFFO_PRIVATE_KEY: privateKey };
     const calls: { url: string; init: RequestInit }[] = [];
     vi.stubGlobal(
       "fetch",

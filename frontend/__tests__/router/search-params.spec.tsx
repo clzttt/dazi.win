@@ -79,6 +79,16 @@ describe("search params", () => {
   });
 
   describe("leaderboards", () => {
+    // first: the later tests leave a last shown selection
+    it("opens on the english 60 second board of the last 7 days", async () => {
+      const { app } = renderLeaderboards({ url: "/leaderboards" });
+      await app.settle();
+
+      expect(app.url()).toBe(
+        "/leaderboards?type=last7Days&mode=time&mode2=60&language=english&page=1",
+      );
+    });
+
     it("shows the selection from the url", async () => {
       const { app, shown } = renderLeaderboards({
         url: "/leaderboards?type=daily&mode=time&mode2=60&language=spanish&yesterday=t&page=3",
@@ -118,7 +128,7 @@ describe("search params", () => {
         selection: {
           type: "daily",
           mode: "time",
-          mode2: "15",
+          mode2: "60",
           language: "english",
           friendsOnly: false,
           previous: false,

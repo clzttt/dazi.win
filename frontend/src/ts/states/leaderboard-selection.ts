@@ -109,7 +109,7 @@ export function toSelection(search: LeaderboardSearch): Selection {
     type: search.type,
     friendsOnly,
     mode: search.mode ?? "time",
-    mode2: search.mode2 ?? "15",
+    mode2: search.mode2 ?? "60",
     language: search.language ?? "english",
     previous: search.type === "daily" && (search.yesterday ?? false),
   };
@@ -117,12 +117,14 @@ export function toSelection(search: LeaderboardSearch): Selection {
 
 function lsSelection(): ReturnType<typeof createLocalStorageSignal<Selection>> {
   return createLocalStorageSignal<Selection>({
-    key: "leaderboardSelector",
+    // not upstream's "leaderboardSelector": it holds the former default (15
+    // seconds) for everyone who opened the page before, chosen or not
+    key: "leaderboardSelection",
     schema: SelectionSchema,
     fallback: {
       type: "last7Days",
       mode: "time",
-      mode2: "15",
+      mode2: "60",
       language: "english",
       friendsOnly: false,
       previous: false,

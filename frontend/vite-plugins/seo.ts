@@ -431,6 +431,7 @@ function siteFooter(): string {
     `<a href="/terms-of-service">条款</a>`,
     `<a href="/security-policy">安全</a>`,
     `<a href="${REPO_URL}" target="_blank" rel="noopener">源代码</a>`,
+    `<a href="mailto:support@dazi.win">support@dazi.win</a>`,
   ];
   return `<footer><p>${links.join(" · ")}</p><p>© 2026 打字赢（dazi.win） · 以 GPL-3.0 许可证开源</p></footer>`;
 }

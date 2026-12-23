@@ -48,6 +48,15 @@ export function Footer(): JSXElement {
           />
           <Button
             variant="text"
+            text="support@dazi.win"
+            fa={{
+              icon: "fa-at",
+              fixedWidth: true,
+            }}
+            href="mailto:support@dazi.win"
+          />
+          <Button
+            variant="text"
             text="github"
             fa={{
               icon: "fa-code",

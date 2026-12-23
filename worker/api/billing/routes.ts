@@ -2,10 +2,11 @@
  * Pro membership, on /api/billing:
  *
  * - GET  /plans: the plans on sale and their prices (public)
- * - POST /checkout: a Creem checkout for a plan (signed in, same origin)
+ * - POST /checkout: a checkout for a plan (signed in, same origin): Creem's,
+ *   or with `pay: "wallet"` Waffo's (WeChat Pay, Alipay)
  * - POST /portal: the customer's Creem billing portal (signed in, same origin)
- * - POST /webhook/creem: Creem's events (signed by Creem: no origin check,
- *   see origin.ts). Each event id is handled once.
+ * - POST /webhook/creem, /webhook/waffo: the providers' events (signed by
+ *   them: no origin check, see origin.ts). Each event id is handled once.
  *
  * The success page (/pricing?checkout=success) grants nothing: Pro comes
  * from the webhook only, which writes the subscriptions table.
@@ -31,13 +32,21 @@ import {
   getPublicPlans,
   isBillingEnabled,
   isPlanId,
+  type PlanId,
   planOfProduct,
 } from "./plans";
 import { applyBillingEvent, findCustomerId } from "./subscriptions";
+import type { BillingProvider } from "./types";
+import {
+  checkoutLanguage,
+  createWaffo,
+  getWalletProducts,
+  isWaffoEnabled,
+} from "./waffo";
 
 const NOT_ON_SALE = "会员功能尚未开放";
 
-/** A webhook body's limit: Creem's events are a few kB. */
+/** A webhook body's limit: events are a few kB. */
 const MAX_WEBHOOK_BYTES = 256 * 1024;
 
 async function readRawBody(c: AppContext): Promise<string> {
@@ -50,6 +59,65 @@ async function readRawBody(c: AppContext): Promise<string> {
   return text;
 }
 
+/** One delivery of a provider's webhook: verified, recorded, applied. */
+async function receiveWebhook(
+  c: AppContext,
+  provider: BillingProvider,
+): Promise<Response> {
+  // the signature covers these exact bytes: read them before any parsing
+  const rawBody = await readRawBody(c);
+  if (!(await provider.verifyWebhook(rawBody, c.req.raw.headers))) {
+    throw new ApiError(401, "签名无效");
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    throw new ApiError(400, "请求格式错误");
+  }
+  const event = provider.parseWebhook(body, (productId) =>
+    planOfProduct(c.env, productId),
+  );
+  if (event === undefined) throw new ApiError(400, "请求格式错误");
+
+  const db = createDb(c.env);
+  const recorded = await db
+    .insert(schema.billingEvents)
+    .values({
+      eventId: event.id,
+      provider: provider.id,
+      eventType: event.type,
+      payloadJson: rawBody,
+    })
+    .onConflictDoNothing()
+    .returning({ eventId: schema.billingEvents.eventId });
+  if (recorded.length === 0) {
+    return c.json({ received: true, duplicate: true });
+  }
+
+  try {
+    const outcome = await applyBillingEvent(db, provider.id, event);
+    if (event.change?.kind === "revoke" && outcome === "unknown subscription") {
+      // a refund ahead of its purchase, if the provider keeps no order:
+      // refused, so that it comes again once the purchase is here
+      if (provider.id === "waffo") {
+        throw new ApiError(503, "订单尚未到达，请稍后重试");
+      }
+    }
+    if (outcome !== "applied" && outcome !== "no change") {
+      // answered 200 all the same: a retry wouldn't change it
+      console.warn(`[billing] ${event.type} ${event.id}: ${outcome}`);
+    }
+  } catch (error) {
+    // not handled after all: the provider's retry gets another go
+    await db
+      .delete(schema.billingEvents)
+      .where(eq(schema.billingEvents.eventId, event.id));
+    throw error;
+  }
+  return c.json({ received: true });
+}
+
 export const billingRoutes = new Hono<AppEnv>()
   .get("/plans", (c) =>
     c.json({ enabled: isBillingEnabled(c.env), plans: getPublicPlans(c.env) }),
@@ -59,7 +127,11 @@ export const billingRoutes = new Hono<AppEnv>()
     const { user, db } = await requireProfile(c);
     const body = await readJson(c);
     const plan = body["plan"];
-    const productId = isPlanId(plan) ? getPlanProducts(c.env)[plan] : undefined;
+    const byWallet = body["pay"] === "wallet";
+    const products: Partial<Record<PlanId, string>> = byWallet
+      ? getWalletProducts(c.env)
+      : getPlanProducts(c.env);
+    const productId = isPlanId(plan) ? products[plan] : undefined;
     if (!isPlanId(plan) || productId === undefined) {
       throw new ApiError(422, "没有这个会员方案");
     }
@@ -73,7 +145,10 @@ export const billingRoutes = new Hono<AppEnv>()
     ) {
       throw new ApiError(409, "你已经是 Pro 会员了");
     }
-    const checkoutUrl = await createCreem(c.env).createCheckout({
+    const provider = byWallet
+      ? createWaffo(c.env, checkoutLanguage(c.req.header("Accept-Language")))
+      : createCreem(c.env);
+    const checkoutUrl = await provider.createCheckout({
       productId,
       successUrl: `${getSiteUrl(c.env)}/pricing?checkout=success`,
       email: isSet(user.email ?? undefined) ? (user.email ?? "") : undefined,
@@ -95,50 +170,9 @@ export const billingRoutes = new Hono<AppEnv>()
     if (!isSet(c.env.CREEM_WEBHOOK_SECRET)) {
       throw new ApiError(503, "Webhook 尚未配置");
     }
-    // the signature covers these exact bytes: read them before any parsing
-    const rawBody = await readRawBody(c);
-    const creem = createCreem(c.env);
-    if (!(await creem.verifyWebhook(rawBody, c.req.raw.headers))) {
-      throw new ApiError(401, "签名无效");
-    }
-    let body: unknown;
-    try {
-      body = JSON.parse(rawBody);
-    } catch {
-      throw new ApiError(400, "请求格式错误");
-    }
-    const event = creem.parseWebhook(body, (productId) =>
-      planOfProduct(c.env, productId),
-    );
-    if (event === undefined) throw new ApiError(400, "请求格式错误");
-
-    const db = createDb(c.env);
-    const recorded = await db
-      .insert(schema.billingEvents)
-      .values({
-        eventId: event.id,
-        provider: creem.id,
-        eventType: event.type,
-        payloadJson: rawBody,
-      })
-      .onConflictDoNothing()
-      .returning({ eventId: schema.billingEvents.eventId });
-    if (recorded.length === 0) {
-      return c.json({ received: true, duplicate: true });
-    }
-
-    try {
-      const outcome = await applyBillingEvent(db, creem.id, event);
-      if (outcome !== "applied" && outcome !== "no change") {
-        // answered 200 all the same: a retry wouldn't change it
-        console.warn(`[billing] ${event.type} ${event.id}: ${outcome}`);
-      }
-    } catch (error) {
-      // not handled after all: the retry Creem sends gets another go
-      await db
-        .delete(schema.billingEvents)
-        .where(eq(schema.billingEvents.eventId, event.id));
-      throw error;
-    }
-    return c.json({ received: true });
+    return receiveWebhook(c, createCreem(c.env));
+  })
+  .post("/webhook/waffo", async (c) => {
+    if (!isWaffoEnabled(c.env)) throw new ApiError(503, "Webhook 尚未配置");
+    return receiveWebhook(c, createWaffo(c.env));
   });

@@ -248,12 +248,14 @@ describe("billing", () => {
             price: "$2.99",
             interval: "month",
             recommended: false,
+            wallet: false,
           },
           {
             id: "lifetime",
             price: "$39.99",
             interval: "once",
             recommended: true,
+            wallet: false,
           },
         ],
       });

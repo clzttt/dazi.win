@@ -23,6 +23,18 @@ export type Env = {
   CREEM_PRODUCT_MONTHLY?: string;
   CREEM_PRODUCT_YEARLY?: string;
   CREEM_PRODUCT_LIFETIME?: string;
+  /** Waffo (WeChat Pay, Alipay): "live", else test mode, which stays off on
+   * dazi.win */
+  WAFFO_MODE?: string;
+  WAFFO_MERCHANT_ID?: string;
+  WAFFO_STORE_ID?: string;
+  /** our API key, of the same mode */
+  WAFFO_PRIVATE_KEY?: string;
+  /** a year paid once, and lifetime: each sold only when it's set */
+  WAFFO_PRODUCT_YEAR?: string;
+  WAFFO_PRODUCT_LIFETIME?: string;
+  /** tests only: Waffo's own keys are in waffo.ts */
+  WAFFO_WEBHOOK_PUBLIC_KEY?: string;
 };
 
 /** A sign-in method, as the client knows it (`AuthMethodInfo.id`). */

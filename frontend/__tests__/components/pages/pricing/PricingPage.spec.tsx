@@ -125,8 +125,36 @@ describe("PricingPage", () => {
     renderPage();
     fireEvent.click(await waitFor(() => button("选择年付")));
     await waitFor(() => {
-      expect(mocks.goToCheckout).toHaveBeenCalledWith("yearly");
+      expect(mocks.goToCheckout).toHaveBeenCalledWith("yearly", "card");
     });
+  });
+
+  it("offers WeChat Pay and Alipay on the plans sold that way", async () => {
+    setTestUserId("u1");
+    mocks.plans = async () => ({
+      ...ON_SALE,
+      plans: ON_SALE.plans.map((plan) => ({
+        ...plan,
+        wallet: plan.id !== "monthly",
+      })),
+    });
+    renderPage();
+    const wallet = await waitFor(() =>
+      screen.getAllByRole("button", { name: "微信 / 支付宝" }),
+    );
+    expect(wallet).toHaveLength(2);
+    expect(screen.getByText(/付一次用 365 天/)).toBeInTheDocument();
+    expect(screen.getByText(/Waffo/)).toBeInTheDocument();
+    fireEvent.click(wallet[0] as HTMLElement);
+    await waitFor(() => {
+      expect(mocks.goToCheckout).toHaveBeenCalledWith("yearly", "wallet");
+    });
+  });
+
+  it("doesn't mention WeChat Pay or Alipay while they are off", async () => {
+    renderPage();
+    await screen.findByText("$2.99");
+    expect(screen.queryByText(/支付宝/)).toBeNull();
   });
 
   it("shows a renewing member their plan and the billing portal, no plans", async () => {

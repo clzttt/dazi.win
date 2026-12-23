@@ -24,6 +24,8 @@ const MembershipSchema = z.object({
   currentPeriodEnd: z.number().optional(),
   /** canceled: Pro until currentPeriodEnd, no renewal */
   cancelAtPeriodEnd: z.boolean().optional(),
+  /** paid once (WeChat Pay, Alipay): never renewed, so nothing canceled */
+  oneTime: z.boolean().optional(),
   /** bought before: the Creem billing portal has their orders and invoices */
   hasBillingPortal: z.boolean().optional(),
   /** the user's purchases, latest first */
@@ -34,6 +36,7 @@ const MembershipSchema = z.object({
         status: z.string(),
         currentPeriodEnd: z.number().optional(),
         cancelAtPeriodEnd: z.boolean(),
+        oneTime: z.boolean().optional(),
         updatedAt: z.number(),
       }),
     )
@@ -88,6 +91,12 @@ export function describeMembership(membership: Membership | undefined): string {
   }
   const end = format(membership.currentPeriodEnd, "yyyy-MM-dd");
   const plan = planName(membership.plan);
+  if (membership.oneTime === true) {
+    return tr(
+      `Pro ${plan}，有效期至 ${end}，到期不续费`,
+      `Pro ${plan}, valid until ${end}, doesn't renew`,
+    );
+  }
   return membership.cancelAtPeriodEnd === true
     ? tr(
         `Pro ${plan}，已取消自动续费，${end} 到期`,
@@ -108,7 +117,10 @@ export function purchaseStatus(purchase: Purchase, now = Date.now()): string {
   if (purchase.status === "expired" || (end !== undefined && end < now)) {
     return tr("已到期", "Expired");
   }
-  if (purchase.status === "canceled" || purchase.cancelAtPeriodEnd) {
+  if (
+    purchase.oneTime !== true &&
+    (purchase.status === "canceled" || purchase.cancelAtPeriodEnd)
+  ) {
     return tr("已取消续费", "Renewal canceled");
   }
   if (purchase.status === "active" || purchase.status === "trialing") {

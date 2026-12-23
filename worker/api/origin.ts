@@ -5,7 +5,7 @@
  */
 
 /** The account endpoints. External callbacks and webhooks (signed by their
- * sender, not sent by the site: /api/billing/webhook/creem) must stay out
+ * sender, not sent by the site: /api/billing/webhook/*) must stay out
  * of this list. */
 const GUARDED_PATHS = [
   "/api/users",

@@ -25,12 +25,20 @@ const NOTE: Record<BillingPlan["interval"], string> = {
   ),
 };
 
-/** A plan on sale: its price, and the button to buy it. */
+const WALLET_YEAR_NOTE = tr(
+  "微信 / 支付宝付一次用 365 天，到期不续费",
+  "WeChat Pay / Alipay: pay once for 365 days, never renews",
+);
+
+/** A plan on sale: its price, and the buttons to buy it (by card; by WeChat
+ * Pay or Alipay where the plan is sold that way). */
 export function PlanCard(props: {
   plan: BillingPlan;
   buttonText: string;
   disabled: boolean;
   onChoose: () => void;
+  walletText: string;
+  onChooseWallet: () => void;
 }): JSXElement {
   return (
     <div
@@ -52,7 +60,15 @@ export function PlanCard(props: {
         <span class="text-4xl text-text">{props.plan.price}</span>
         <span class="text-sub">{UNIT[props.plan.interval]}</span>
       </div>
-      <div class="flex-1 text-xs text-sub">{NOTE[props.plan.interval]}</div>
+      {/* two lines on every card, so that the buttons line up */}
+      <div class="flex flex-col gap-1 text-xs text-sub sm:min-h-9">
+        <div>{NOTE[props.plan.interval]}</div>
+        <Show
+          when={props.plan.wallet === true && props.plan.interval === "year"}
+        >
+          <div>{WALLET_YEAR_NOTE}</div>
+        </Show>
+      </div>
       <Button
         text={props.buttonText}
         class={cn(
@@ -66,6 +82,14 @@ export function PlanCard(props: {
         disabled={props.disabled}
         onClick={() => props.onChoose()}
       />
+      <Show when={props.plan.wallet === true}>
+        <Button
+          text={props.walletText}
+          class="w-full py-2.5 font-medium ring-1 ring-sub/45 transition-colors [--themable-button-bg:var(--bg-color)] [--themable-button-hover-bg:var(--main-color)] [--themable-button-hover-text:var(--bg-color)] [--themable-button-text:var(--text-color)] hover:ring-main"
+          disabled={props.disabled}
+          onClick={() => props.onChooseWallet()}
+        />
+      </Show>
     </div>
   );
 }

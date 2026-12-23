@@ -78,6 +78,13 @@ function MembershipAndBilling() {
   const hasPortal = (): boolean => membership()?.hasBillingPortal === true;
 
   const hint = (): string => {
+    // WeChat Pay and Alipay have no portal: one payment, a receipt by email
+    if (!hasPortal() && (membership()?.history ?? []).length > 0) {
+      return tr(
+        "微信和支付宝购买的收据由 Waffo 发送到你付款时填写的邮箱。",
+        "Receipts for WeChat Pay and Alipay purchases are emailed by Waffo to the address given at checkout.",
+      );
+    }
     if (!hasPortal()) {
       return tr(
         "了解 Pro 会员的权益和价格。",

@@ -7,7 +7,10 @@ import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import * as schema from "../../db/schema";
 import type { Db } from "../auth";
-import type { BillingEvent } from "./types";
+import { getMembership } from "../common";
+import type { BillingEvent, SubscriptionChange } from "./types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "applied", or why the event changed nothing. */
 export type ApplyOutcome =
@@ -47,6 +50,10 @@ export async function applyBillingEvent(
       )
       .returning({ id: schema.subscriptions.id });
     return revoked.length > 0 ? "applied" : "unknown subscription";
+  }
+
+  if (change.kind === "purchase") {
+    return addPurchase(db, provider, change, eventTime);
   }
 
   const existing = await db
@@ -115,6 +122,49 @@ export async function applyBillingEvent(
     // two deliveries racing: the first one's row stands
     .onConflictDoNothing();
   return "applied";
+}
+
+/** A purchase that doesn't renew: its row, once per order (a redelivery
+ * can't undo a refund). Days start when the Pro already paid for ends, so
+ * buying early loses none. */
+async function addPurchase(
+  db: Db,
+  provider: string,
+  change: Extract<SubscriptionChange, { kind: "purchase" }>,
+  paidAt: Date,
+): Promise<ApplyOutcome> {
+  if (change.userId === undefined) return "unknown user";
+  const user = await db
+    .select({ id: schema.authUsers.id })
+    .from(schema.authUsers)
+    .where(eq(schema.authUsers.id, change.userId))
+    .get();
+  if (user === undefined) return "unknown user";
+
+  let end: Date | null = null;
+  if (change.days !== undefined) {
+    const { currentPeriodEnd = 0 } = await getMembership(db, user.id);
+    end = new Date(
+      Math.max(paidAt.getTime(), currentPeriodEnd) + change.days * DAY_MS,
+    );
+  }
+  const added = await db
+    .insert(schema.subscriptions)
+    .values({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      provider,
+      providerSubId: change.providerSubId,
+      plan: change.plan,
+      status: "active",
+      currentPeriodEnd: end,
+      // nothing renews: another plan may be bought at any time
+      cancelAtPeriodEnd: end !== null,
+      updatedAt: paidAt,
+    })
+    .onConflictDoNothing()
+    .returning({ id: schema.subscriptions.id });
+  return added.length > 0 ? "applied" : "no change";
 }
 
 /** The provider's customer id of the user's latest subscription. */

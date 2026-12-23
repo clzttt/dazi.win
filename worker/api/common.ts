@@ -96,6 +96,8 @@ export type MembershipHistoryEntry = {
   /** ms; none: lifetime */
   currentPeriodEnd?: number;
   cancelAtPeriodEnd: boolean;
+  /** paid once (WeChat Pay, Alipay): never renewed, so nothing canceled */
+  oneTime: boolean;
   updatedAt: number;
 };
 
@@ -105,6 +107,7 @@ export type Membership = {
   isPro: boolean;
   currentPeriodEnd?: number;
   cancelAtPeriodEnd?: boolean;
+  oneTime?: boolean;
   /** bought before (a Creem customer): the billing portal has their orders */
   hasBillingPortal: boolean;
   /** latest first, at most HISTORY_SIZE */
@@ -129,6 +132,9 @@ function isProRow(row: SubscriptionRow, now: number): boolean {
   }
   return row.status === "canceled" && end !== undefined && end >= now;
 }
+
+/** Waffo sells only single payments (billing/waffo.ts). */
+const isOneTime = (row: SubscriptionRow): boolean => row.provider === "waffo";
 
 /** `isProRow` in SQL, over the subscriptions aliased `s`. */
 export function premiumSql(userIdColumn: SQL, now: number): SQL {
@@ -165,6 +171,7 @@ export async function getMembership(
       status: row.status,
       currentPeriodEnd: row.currentPeriodEnd?.getTime(),
       cancelAtPeriodEnd: row.cancelAtPeriodEnd || row.status === "canceled",
+      oneTime: isOneTime(row),
       updatedAt: row.updatedAt.getTime(),
     })),
   };
@@ -178,6 +185,7 @@ export async function getMembership(
     currentPeriodEnd: pro.currentPeriodEnd?.getTime(),
     // canceled: no renewal, Pro until currentPeriodEnd
     cancelAtPeriodEnd: pro.cancelAtPeriodEnd || pro.status === "canceled",
+    oneTime: isOneTime(pro),
     ...account,
   };
 }

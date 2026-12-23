@@ -1,6 +1,6 @@
 /**
- * A payment provider, as the billing routes use it (Creem today: creem.ts).
- * Another provider implements the same calls and maps its webhook events to
+ * A payment provider, as the billing routes use it: Creem (cards: creem.ts)
+ * and Waffo (WeChat Pay, Alipay: waffo.ts). Another provider implements the same calls and maps its webhook events to
  * `BillingEvent`s; the routes and the subscriptions table stay as they are.
  */
 import type { PlanId } from "./plans";
@@ -59,6 +59,16 @@ export type SubscriptionChange =
       /** null: no end (lifetime); undefined: unchanged */
       currentPeriodEnd: Date | null | undefined;
       cancelAtPeriodEnd: boolean;
+    }
+  | {
+      /** one payment, nothing that renews: a row is added once per order */
+      kind: "purchase";
+      providerSubId: string;
+      userId: string | undefined;
+      plan: PlanId;
+      /** Pro for this long, after any Pro already paid for; undefined: for
+       * good (lifetime) */
+      days: number | undefined;
     }
   | {
       /** a refund or dispute: Pro taken back */

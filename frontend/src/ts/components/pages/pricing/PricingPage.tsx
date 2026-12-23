@@ -9,7 +9,7 @@ import {
   Switch,
 } from "solid-js";
 
-import type { BillingPlan, PlanId } from "../../../billing/api";
+import type { BillingPlan, PayBy, PlanId } from "../../../billing/api";
 
 import { isAuthenticated } from "../../../auth/state";
 import { goToBillingPortal, goToCheckout } from "../../../billing/actions";
@@ -33,6 +33,8 @@ import { PaymentStatus } from "./PaymentStatus";
 import { PlanCard } from "./PlanCard";
 import { PlanComparison } from "./PlanComparison";
 
+const REDIRECTING = tr("正在前往支付…", "Redirecting to checkout…");
+
 /**
  * /pricing: Free and Pro, the plans on sale, a member's plan, and the
  * return from the checkout (?checkout=success). Pro shows once the server
@@ -42,7 +44,10 @@ export function PricingPage(): JSXElement {
   const { search, replace } = useRouteSearch("/pricing");
   const plansQuery = useQuery(() => getBillingPlansQueryOptions());
   const [payment, setPayment] = createSignal<"pending" | PaymentOutcome>();
-  const [busyPlan, setBusyPlan] = createSignal<PlanId>();
+  const [busyPlan, setBusyPlan] = createSignal<{
+    plan: PlanId;
+    payBy: PayBy;
+  }>();
 
   const membership = (): Membership | undefined => getUserData()?.membership;
   const [portalBusy, setPortalBusy] = createSignal(false);
@@ -59,23 +64,32 @@ export function PricingPage(): JSXElement {
     }).then(setPayment);
   });
 
-  const choose = async (plan: PlanId): Promise<void> => {
+  const choose = async (plan: PlanId, payBy: PayBy): Promise<void> => {
     if (!isAuthenticated()) {
       await navigate({ to: "/login" });
       return;
     }
-    setBusyPlan(plan);
-    await goToCheckout(plan);
+    setBusyPlan({ plan, payBy });
+    await goToCheckout(plan, payBy);
     setBusyPlan(undefined);
   };
 
+  const isBusy = (plan: BillingPlan, payBy: PayBy): boolean =>
+    busyPlan()?.plan === plan.id && busyPlan()?.payBy === payBy;
+
   const buttonText = (plan: BillingPlan): string => {
-    if (busyPlan() === plan.id) {
-      return tr("正在前往支付…", "Redirecting to checkout…");
-    }
+    if (isBusy(plan, "card")) return REDIRECTING;
     if (!isAuthenticated()) return tr("登录后购买", "Sign in to buy");
     return tr(`选择${planName(plan.id)}`, `Choose ${planName(plan.id)}`);
   };
+
+  const walletText = (plan: BillingPlan): string =>
+    isBusy(plan, "wallet")
+      ? REDIRECTING
+      : tr("微信 / 支付宝", "WeChat Pay / Alipay");
+
+  const hasWallet = (): boolean =>
+    plansQuery.data?.plans.some((plan) => plan.wallet === true) === true;
 
   return (
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-4">
@@ -129,7 +143,9 @@ export function PricingPage(): JSXElement {
                       plan={plan}
                       buttonText={buttonText(plan)}
                       disabled={busyPlan() !== undefined}
-                      onChoose={() => void choose(plan.id)}
+                      onChoose={() => void choose(plan.id, "card")}
+                      walletText={walletText(plan)}
+                      onChooseWallet={() => void choose(plan.id, "wallet")}
                     />
                   )}
                 </For>
@@ -163,15 +179,20 @@ export function PricingPage(): JSXElement {
 
       <footer class="flex flex-col gap-1 text-xs text-sub">
         <p>
-          {tr(
-            "价格以美元计。支付由 Creem 作为经销商（Merchant of Record）处理，可能按你所在地区另含税费；打字赢不会接触你的银行卡信息。",
-            "Prices are in USD. Payments are handled by Creem as the Merchant of Record and may include taxes for your region; 打字赢 never sees your card details.",
-          )}
+          {hasWallet()
+            ? tr(
+                "价格以美元计。银行卡支付由 Creem、微信和支付宝支付由 Waffo 作为经销商（Merchant of Record）处理，可能按你所在地区另含税费；微信和支付宝按结账页显示的人民币金额付款。打字赢不会接触你的付款信息。",
+                "Prices are in USD. Card payments are handled by Creem, WeChat Pay and Alipay by Waffo, each as the Merchant of Record, and may include taxes for your region; WeChat Pay and Alipay charge the CNY amount shown at checkout. 打字赢 never sees your payment details.",
+              )
+            : tr(
+                "价格以美元计。支付由 Creem 作为经销商（Merchant of Record）处理，可能按你所在地区另含税费；打字赢不会接触你的银行卡信息。",
+                "Prices are in USD. Payments are handled by Creem as the Merchant of Record and may include taxes for your region; 打字赢 never sees your card details.",
+              )}
         </p>
         <p>
           {tr(
-            "月付和年付到期自动续费，可随时在「管理订阅与账单」中取消，取消后会员保留到当期结束。退款与其他说明见",
-            "Monthly and yearly plans renew automatically. Cancel anytime under “Manage subscription and billing”; Pro stays active until the end of the current period. For refunds and more, see the ",
+            "银行卡购买的月付和年付到期自动续费，可随时在「管理订阅与账单」中取消，取消后会员保留到当期结束。退款与其他说明见",
+            "Monthly and yearly plans bought by card renew automatically. Cancel anytime under “Manage subscription and billing”; Pro stays active until the end of the current period. For refunds and more, see the ",
           )}
           <a class="text-main" href="/terms-of-service#billing">
             {tr("服务条款", "terms of service")}

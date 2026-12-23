@@ -15,6 +15,8 @@ const PlanSchema = z.object({
   /** "once": a lifetime purchase */
   interval: z.enum(["month", "year", "once"]),
   recommended: z.boolean(),
+  /** also sold by WeChat Pay and Alipay, as one payment */
+  wallet: z.boolean().optional(),
 });
 export type BillingPlan = z.infer<typeof PlanSchema>;
 export type PlanId = BillingPlan["id"];
@@ -64,12 +66,18 @@ export async function fetchPlans(): Promise<BillingPlans> {
   return request("/plans", PlansSchema);
 }
 
+/** "card": Creem; "wallet": WeChat Pay or Alipay, by Waffo */
+export type PayBy = "card" | "wallet";
+
 /** A checkout for the plan: the payment page to go to. */
-export async function createCheckout(plan: PlanId): Promise<string> {
+export async function createCheckout(
+  plan: PlanId,
+  payBy: PayBy = "card",
+): Promise<string> {
   const answer = await request(
     "/checkout",
     z.object({ checkoutUrl: z.string().url() }),
-    post({ plan }),
+    post(payBy === "wallet" ? { plan, pay: "wallet" } : { plan }),
   );
   return answer.checkoutUrl;
 }

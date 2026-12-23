@@ -1,11 +1,16 @@
 /**
- * Leaving for Creem: the checkout of a plan, or the billing portal. A
+ * Leaving for the checkout of a plan, or Creem's billing portal. A
  * failure shows a notification and the page stays.
  */
 import { tr } from "../i18n";
 import { hideLoaderBar, showLoaderBar } from "../states/loader-bar";
 import { showErrorNotification } from "../states/notifications";
-import { createCheckout, createPortalLink, type PlanId } from "./api";
+import {
+  createCheckout,
+  createPortalLink,
+  type PayBy,
+  type PlanId,
+} from "./api";
 
 async function leaveFor(
   getUrl: () => Promise<string>,
@@ -23,9 +28,12 @@ async function leaveFor(
   }
 }
 
-export async function goToCheckout(plan: PlanId): Promise<void> {
+export async function goToCheckout(
+  plan: PlanId,
+  payBy: PayBy = "card",
+): Promise<void> {
   return leaveFor(
-    async () => createCheckout(plan),
+    async () => createCheckout(plan, payBy),
     tr("无法打开支付页面", "Couldn't open checkout"),
   );
 }

@@ -48,6 +48,14 @@ describe("membership", () => {
       }),
     ).toBe("Pro 年付，已取消自动续费，2027-01-15 到期");
     expect(describeMembership(lifetime)).toBe("Pro 终身会员，永久有效");
+    expect(
+      describeMembership({
+        ...monthly,
+        plan: "yearly",
+        cancelAtPeriodEnd: true,
+        oneTime: true,
+      }),
+    ).toBe("Pro 年付，有效期至 2027-01-15，到期不续费");
   });
 
   it("lets the user buy unless lifetime or renewing", () => {
@@ -91,6 +99,10 @@ describe("purchases", () => {
     expect(purchaseStatus(purchase("past_due", end), now)).toBe("扣款失败");
     expect(purchaseStatus(purchase("paused", end), now)).toBe("已暂停");
     expect(purchaseStatus(purchase("active", undefined), now)).toBe("生效中");
+    // paid once: active, not a canceled renewal
+    expect(
+      purchaseStatus({ ...purchase("active", end, true), oneTime: true }, now),
+    ).toBe("生效中");
   });
 
   it("says a purchase in a line", () => {

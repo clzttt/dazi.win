@@ -1,11 +1,12 @@
 /**
  * The Pro plans: what each costs, as the pricing page shows it, and which
  * ones this deployment sells (those with a Creem product set). To change a
- * price, change it here and on the product in Creem: the page reads it from
+ * price, change it here and on the products in Creem and Waffo: the page reads it from
  * GET /api/billing/plans. Also update frontend/content/pricing.md, the
  * page's prerendered copy for search engines (prices and the free/Pro table).
  */
 import { type Env, isSet } from "../env";
+import { getWalletProducts } from "./waffo";
 
 export const PLAN_IDS = ["monthly", "yearly", "lifetime"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
@@ -21,9 +22,11 @@ export type PublicPlan = {
   /** "once": a lifetime purchase, no renewals */
   interval: "month" | "year" | "once";
   recommended: boolean;
+  /** also sold by WeChat Pay and Alipay, as one payment */
+  wallet: boolean;
 };
 
-const PLANS: Record<PlanId, Omit<PublicPlan, "id">> = {
+const PLANS: Record<PlanId, Omit<PublicPlan, "id" | "wallet">> = {
   monthly: { price: "$2.99", interval: "month", recommended: false },
   yearly: { price: "$24.99", interval: "year", recommended: false },
   lifetime: { price: "$39.99", interval: "once", recommended: true },
@@ -65,8 +68,10 @@ export function isBillingEnabled(env: Env): boolean {
 export function getPublicPlans(env: Env): PublicPlan[] {
   if (!isBillingEnabled(env)) return [];
   const products = getPlanProducts(env);
+  const wallet: Partial<Record<PlanId, string>> = getWalletProducts(env);
   return PLAN_IDS.filter((id) => products[id] !== undefined).map((id) => ({
     id,
     ...PLANS[id],
+    wallet: wallet[id] !== undefined,
   }));
 }

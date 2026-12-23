@@ -52,3 +52,17 @@ CREEM_WEBHOOK_SECRET=
 CREEM_PRODUCT_MONTHLY=
 CREEM_PRODUCT_YEARLY=
 CREEM_PRODUCT_LIFETIME=
+
+# ---- Waffo Pancake (waffo.ai: Pro by WeChat Pay and Alipay, beside Creem).
+# On when Creem is on and the merchant, the store, the API key and at least
+# one product are set. WAFFO_MODE "live" takes real money; anything else is
+# test mode, which never runs on dazi.win. The key is the private key of the
+# same mode (PKCS#8, PEM or its bare base64). Webhook URL:
+# <BETTER_AUTH_URL>/api/billing/webhook/waffo, events order.completed,
+# refund.succeeded, chargeback.filed
+WAFFO_MODE=test
+WAFFO_MERCHANT_ID=
+WAFFO_STORE_ID=
+WAFFO_PRIVATE_KEY=
+WAFFO_PRODUCT_YEAR=
+WAFFO_PRODUCT_LIFETIME=

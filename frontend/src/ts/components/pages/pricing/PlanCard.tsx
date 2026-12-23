@@ -73,12 +73,12 @@ export function PlanCard(props: {
       />
       <Show when={props.hasWalletRow}>
         {/* a line on every card, so that the buttons line up */}
-        <div class="-mt-1 flex justify-center text-xs sm:min-h-6">
+        <div class="-mt-1 flex justify-end text-xs sm:min-h-6">
           <Show when={props.plan.wallet === true}>
             <Button
               variant="text"
               text={props.walletText}
-              class="py-1 underline decoration-sub/50 underline-offset-4"
+              class="px-0 py-1 underline decoration-sub/50 underline-offset-4"
               disabled={props.disabled}
               onClick={() => props.onChooseWallet()}
             />

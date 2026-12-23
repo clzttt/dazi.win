@@ -28,7 +28,7 @@ import {
   leaderboardLanguageName,
 } from "../leaderboard/Sidebar";
 import { ActivityCalendar } from "./ActivityCalendar";
-import { BadgeEmbed } from "./BadgeEmbed";
+import { ShareCard } from "./ShareCard";
 import { UserDetails } from "./UserDetails";
 
 export function UserProfile(props: {
@@ -72,7 +72,10 @@ export function UserProfile(props: {
           (props.isAccountPage === true || props.profile.uid === getUserId())
         }
       >
-        <BadgeEmbed name={props.profile.name} />
+        <ShareCard
+          name={props.profile.name}
+          time={props.profile.personalBests.time}
+        />
       </Show>
       <Show when={props.profile.lbOptOut}>
         <span class="text-center text-xs text-sub">

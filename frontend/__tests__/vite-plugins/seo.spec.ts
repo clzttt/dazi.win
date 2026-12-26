@@ -1,7 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { readUrlAction } from "../../src/ts/url-actions/action";
+import { testSettingsAction } from "../../src/ts/url-actions/actions/test-settings";
 import { __testing, seo } from "../../vite-plugins/seo";
+
+//mock modules to avoid dependencies
+vi.mock("../../src/ts/test/test-logic", () => ({
+  restartTest: vi.fn(),
+}));
 
 const {
   forMode,
@@ -13,6 +20,8 @@ const {
   renderSitemap,
   renderLlmsTxt,
   jsonLd,
+  practiceLink,
+  practiceWords,
 } = __testing;
 
 const pages = loadPages(false);
@@ -34,6 +43,7 @@ const GUIDES = [
   "/guide/wubi-typing",
   "/guide/kids-typing",
   "/guide/code-typing",
+  "/guide/typing-articles",
 ];
 
 /** The site paths a page's Markdown links to. */
@@ -313,6 +323,53 @@ describe("renderGuidePage", () => {
     expect(count(html, /<h1>/g)).toBe(1);
     expect(html).toContain('<a href="/guide/typing-speed">');
     expect(html).not.toContain('<a href="/guide/wpm">');
+  });
+});
+
+describe("practice texts", () => {
+  it("cuts Chinese after punctuation, other languages at spaces", () => {
+    expect(
+      practiceWords("他说，“走吧。”于是——\n走了！", "chinese_simplified"),
+    ).toEqual(["他说，", "“走吧。”", "于是——", "走了！"]);
+    expect(practiceWords("a new nation,\nNow we", "english")).toEqual([
+      "a",
+      "new",
+      "nation,",
+      "Now",
+      "we",
+    ]);
+  });
+
+  it("links to the test with the text, as the app reads it", () => {
+    const link = practiceLink("山不在高，有仙则名。", "chinese_simplified");
+    const read = readUrlAction(testSettingsAction, {
+      testSettings: link.replace("/?testSettings=", ""),
+    });
+    expect(read).toMatchObject({
+      success: true,
+      data: {
+        mode: "custom",
+        language: "chinese_simplified",
+        customText: {
+          text: ["山不在高，", "有仙则名。"],
+          mode: "repeat",
+          limit: { mode: "word", value: 2 },
+        },
+      },
+    });
+  });
+
+  it("shows each text with its link, and leaves other code alone", () => {
+    const html = renderGuidePage(
+      page("/guide/typing-articles"),
+      pages,
+      "/css/s.css",
+    );
+    expect(count(html, /<blockquote class="practice">/g)).toBe(9);
+    expect(count(html, /" rel="nofollow">用这篇练习<\/a>/g)).toBe(9);
+    expect(renderGuidePage(page("/guide/wpm"), pages, "/css/s.css")).toContain(
+      "<pre><code>WPM = ",
+    );
   });
 });
 

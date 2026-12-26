@@ -13,10 +13,16 @@
  * - `virtual:seo-content`: the home page text, also shown below the test.
  */
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
-import { marked } from "marked";
+import { Marked } from "marked";
 import type { Plugin } from "vite";
 import { ANALYTICS_TAGS } from "./google-tag";
+
+// CommonJS without named exports for Node, which loads this file directly
+const { compressToURI } = createRequire(import.meta.url)(
+  "lz-ts",
+) as typeof import("lz-ts");
 
 const SITE = "https://dazi.win";
 const SITE_NAME = "打字赢";
@@ -206,9 +212,66 @@ const markdownPath = (pagePath: string): string =>
 const htmlFile = (pagePath: string): string =>
   pagePath === "/" ? "index.html" : `${pagePath.slice(1)}.html`;
 
+/**
+ * A practice text cut into what the test shows as words, each typed with a
+ * space after it: clauses for Chinese (it has no spaces), words otherwise.
+ */
+function practiceWords(text: string, language: string): string[] {
+  const spaced = language.startsWith("chinese")
+    ? text.replace(/\s+/g, "").replace(/[，。！？；：…—]+[”’）》]*/g, "$& ")
+    : text;
+  return spaced.trim().split(/\s+/);
+}
+
+/** Opens the test with `text`: a shared test settings link, in the format of
+ * src/ts/url-actions/actions/test-settings.ts. */
+function practiceLink(text: string, language: string): string {
+  const words = practiceWords(text, language);
+  const customText = {
+    text: words,
+    mode: "repeat",
+    limit: { mode: "word", value: words.length },
+    pipeDelimiter: false,
+  };
+  const settings = [
+    "custom",
+    null,
+    customText,
+    false, // punctuation
+    false, // numbers
+    language,
+    null,
+    null,
+  ];
+  return `/?testSettings=${compressToURI(JSON.stringify(settings))}`;
+}
+
+const PRACTICE_LANG = /^practice (\w+)$/;
+
+const markdownParser = new Marked({
+  gfm: true,
+  useNewRenderer: true,
+  renderer: {
+    // ```practice <language>: a text with a link to type it in the test
+    code({ text, lang }) {
+      const language = PRACTICE_LANG.exec(lang ?? "")?.[1];
+      if (language === undefined) return false;
+      const paragraphs = text
+        .split(/\n+/)
+        .map((it) => `<p>${escapeHtml(it)}</p>`)
+        .join("");
+      return (
+        `<blockquote class="practice">${paragraphs}</blockquote>` +
+        // nofollow: every link is the home page again
+        `<p><a href="${practiceLink(text, language)}" rel="nofollow">用这篇练习</a></p>`
+      );
+    },
+  },
+});
+
 /** Markdown to HTML; external links open in a new tab. */
 function renderMarkdown(markdown: string): string {
-  const html = marked.parse(markdown, { async: false, gfm: true }) as string;
+  const html = markdownParser.parse(markdown, { async: false }) as string;
   return html.replace(
     /<a href="(https?:\/\/(?!dazi\.win)[^"]+)"/g,
     '<a href="$1" target="_blank" rel="noopener"',
@@ -494,6 +557,7 @@ main th{background:var(--sub-alt-color);font-weight:400;color:var(--text-color)}
 main pre{background:var(--sub-alt-color);padding:1rem;border-radius:.5rem;overflow-x:auto}
 main code,main pre{font-family:'Roboto Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 main ul,main ol{padding-left:1.5rem}
+main .practice{margin:1rem 0;padding:.25rem 1.25rem;border-left:3px solid var(--sub-alt-color)}
 .updated{color:var(--sub-color);font-size:.85rem;margin-top:2.5rem}
 .related{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--sub-alt-color)}
 .related h2{margin-top:0}
@@ -736,4 +800,6 @@ export const __testing = {
   renderLlmsTxt,
   renderLlmsFull,
   jsonLd,
+  practiceLink,
+  practiceWords,
 };

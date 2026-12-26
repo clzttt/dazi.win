@@ -24,6 +24,10 @@ A `## 常见问题` section with `### question` headings also becomes schema.org
 FAQPage data. `index.md` is shown below the typing test as well, so keep it
 true to what the page does.
 
+A code block marked `practice <language>` (a word list's name, like
+`chinese_simplified`) is a text to type: it renders as a quote with a link
+that opens the test with it (`guide/typing-articles.md`).
+
 Text that holds only with or without accounts goes between markers, each on
 its own line: `<!-- offline -->` … `<!-- /offline -->` is kept in offline
 builds (no `BACKEND_URL`), `<!-- online -->` … `<!-- /online -->` in online

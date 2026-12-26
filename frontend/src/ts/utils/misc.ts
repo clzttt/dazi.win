@@ -431,7 +431,7 @@ export function updateTitle(title?: string): void {
 
   if (title === undefined || title === "") {
     document.title = tr(
-      `${local}打字赢｜在线打字速度测试-英文/中文/拼音打字练习`,
+      `${local}打字赢｜在线打字测试与打字练习-中英文、拼音打字速度测试`,
       `${local}打字赢 | Online typing speed test - English, Chinese and Pinyin`,
     );
   } else {

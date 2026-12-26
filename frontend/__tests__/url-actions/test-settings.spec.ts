@@ -8,6 +8,8 @@ import * as TestState from "../../src/ts/states/test";
 import * as CustomText from "../../src/ts/test/engine/custom-text";
 import { FunboxName } from "@monkeytype/schemas/configs";
 import { CustomTextSettings } from "@monkeytype/schemas/results";
+import { applyUiLanguage } from "../../src/ts/i18n";
+import { setAutoCpm } from "../../src/ts/states/speed-unit";
 import { readUrlAction } from "../../src/ts/url-actions/action";
 import {
   SharedTestSettings,
@@ -235,6 +237,40 @@ describe("testSettingsAction", () => {
     expect(setConfigMock).toHaveBeenCalledWith("quoteLength", [-2]);
     expect(setSelectedQuoteIdMock).toHaveBeenCalledWith(512);
     expect(restartTestMock).toHaveBeenCalled();
+  });
+  it("shows Chinese in characters a minute, without saving the unit", async () => {
+    UpdateConfig.setConfig("typingSpeedUnit", "wpm", { nosave: true });
+    setConfigMock.mockClear();
+
+    await applyTestSettings(urlData({ language: "chinese_simplified" }));
+
+    expect(setConfigMock).toHaveBeenCalledWith("typingSpeedUnit", "cpm", {
+      nosave: true,
+    });
+  });
+  it("shows other languages in wpm again if cpm was only for Chinese", async () => {
+    UpdateConfig.setConfig("typingSpeedUnit", "cpm", { nosave: true });
+    setAutoCpm(true);
+    setConfigMock.mockClear();
+
+    await applyTestSettings(urlData({ language: "english" }));
+
+    expect(setConfigMock).toHaveBeenCalledWith("typingSpeedUnit", "wpm", {
+      nosave: true,
+    });
+  });
+  it("keeps the unit the user picked for other languages", async () => {
+    UpdateConfig.setConfig("typingSpeedUnit", "cpm", { nosave: true });
+    setAutoCpm(false);
+    setConfigMock.mockClear();
+
+    await applyTestSettings(urlData({ language: "english" }));
+
+    expect(setConfigMock).not.toHaveBeenCalledWith(
+      "typingSpeedUnit",
+      expect.anything(),
+      expect.anything(),
+    );
   });
   it("sets punctuation", async () => {
     //GIVEN
@@ -465,13 +501,25 @@ describe("testSettingsAction", () => {
     });
 
     //WHEN
-    await applyTestSettings(url);
+    applyUiLanguage("en");
+    try {
+      await applyTestSettings(url);
+    } finally {
+      applyUiLanguage("zh");
+    }
 
     //THEN
     expect(notifySuccessMock).toHaveBeenCalledWith(expect.anything(), {
       durationMs: 10000,
       useInnerHtml: true,
     });
+  });
+  it("adds a short notification in the Chinese interface", async () => {
+    await applyTestSettings(urlData({ language: "english" }));
+
+    expect(notifySuccessMock).toHaveBeenCalledWith(
+      "已按链接设置好，直接开始打字",
+    );
   });
 });
 

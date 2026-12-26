@@ -22,7 +22,9 @@ import { z } from "zod";
 
 import { setConfig } from "../../config/setters";
 import { getConfig } from "../../config/store";
+import { isEnglishUi } from "../../i18n";
 import { showSuccessNotification } from "../../states/notifications";
+import { getAutoCpm, prefersCpm, setAutoCpm } from "../../states/speed-unit";
 import { setSelectedQuoteId } from "../../states/test";
 import * as CustomText from "../../test/engine/custom-text";
 import { restartTest } from "../../test/test-logic";
@@ -216,6 +218,17 @@ async function applyTestSettings(settings: SharedTestSettings): Promise<void> {
       nosave: true,
     });
     applied["language"] = settings.language;
+    // the unit follows the language, as when it's picked (config/setters.ts)
+    const unit = getConfig.typingSpeedUnit;
+    if (prefersCpm(settings.language)) {
+      if (unit === "wpm") {
+        setConfig("typingSpeedUnit", "cpm", { nosave: true });
+        setAutoCpm(true);
+      }
+    } else if (unit === "cpm" && getAutoCpm()) {
+      // auto stays on: the saved language is still chinese
+      setConfig("typingSpeedUnit", "wpm", { nosave: true });
+    }
   }
 
   if (settings.difficulty !== undefined) {
@@ -240,10 +253,18 @@ async function applyTestSettings(settings: SharedTestSettings): Promise<void> {
           Misc.escapeHTML(key) + (val ? ": " + Misc.escapeHTML(val) : ""),
       )
       .join("<br />");
-    showSuccessNotification(`Settings applied from URL:<br /><br />${lines}`, {
-      durationMs: 10000,
-      useInnerHtml: true,
-    });
+    if (isEnglishUi()) {
+      showSuccessNotification(
+        `Settings applied from URL:<br /><br />${lines}`,
+        {
+          durationMs: 10000,
+          useInnerHtml: true,
+        },
+      );
+    } else {
+      // the names and values above are English only
+      showSuccessNotification("已按链接设置好，直接开始打字");
+    }
   }
 
   await restartTest({
